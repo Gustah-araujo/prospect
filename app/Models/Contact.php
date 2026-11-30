@@ -22,8 +22,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property string|null $company
  * @property string|null $notes
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
  * @property Carbon|null $deleted_at
  */
 #[Fillable(['user_id', 'name', 'email', 'phone', 'company', 'notes'])]

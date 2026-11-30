@@ -14,6 +14,9 @@
 ## Lessons
 
 - Mapeamento brownfield (2026-11-30): código é boilerplate limpo — só existe `GET /` (Home vazia), User padrão e infra de qualidade. Comandos Cypress `register`/Mailpit prontos aguardando rotas de auth.
+- **Execução da Fase 1 (2026-11-30)**: PHP/Composer/npm no container `wdocker-php85-1`; **Cypress só no host** (container não tem browser) com `CYPRESS_BASE_URL=http://prospect.localhost` (app servido via nginx wdocker, não artisan serve). **`npm run build` é obrigatório antes de rodar E2E** após mudar frontend (nginx serve o bundle, não o dev server). Queue worker `php artisan queue:work` precisa estar rodando para os e-mails (Mailpit localhost:8025).
+- TD5 resolvido em T4: notifications nativas de auth NÃO são queueable — `App\Notifications\VerifyEmail`/`ResetPassword` estendem as nativas + `ShouldQueue`; overrides nos métodos de envio do model User.
+- Código morto: `Components/DynamicIcon.tsx` importa `@/lib/icon-catalog` inexistente (nada o importa hoje; resolver em T17 se for usado).
 
 ## Todos
 

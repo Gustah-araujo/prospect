@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\ContactController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -39,3 +40,20 @@ Route::middleware('auth')->group(function (): void {
 Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
     ->middleware(['signed', 'throttle:6,1'])
     ->name('verification.verify');
+
+// App routes (auth + verified). Declared individually instead of
+// `Route::resource()` because PendingResourceRegistration has no `whereUuid()`
+// and the UUID constraint on `{contact}` is required for the ownership
+// strategy in ContactController (cross-user UUID → 404 before the controller).
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('/contacts', [ContactController::class, 'index'])
+        ->name('contacts.index');
+    Route::post('/contacts', [ContactController::class, 'store'])
+        ->name('contacts.store');
+    Route::put('/contacts/{contact}', [ContactController::class, 'update'])
+        ->whereUuid('contact')
+        ->name('contacts.update');
+    Route::delete('/contacts/{contact}', [ContactController::class, 'destroy'])
+        ->whereUuid('contact')
+        ->name('contacts.destroy');
+});
