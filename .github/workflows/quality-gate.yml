@@ -39,7 +39,21 @@ jobs:
       - name: Install NPM Dependencies
         run: npm ci
 
-      # Pint + PHPMD + PHPStan (composer quality inclui o "analyze")
+      # Cache do result cache do PHPStan (recomendação oficial p/ CI: key por run + restore-keys)
+      # Analises seguintes no mesmo commit viram cache hit; em PRs, só re-analisa arquivos alterados.
+      - name: Cache PHPStan result
+        uses: actions/cache@v4
+        with:
+          path: /tmp/phpstan
+          key: phpstan-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: phpstan-${{ runner.os }}-
+
+      # PHPStan nível 9 com Larastan (phpstan.neon) — sem baseline: qualquer erro reprova o PR.
+      # error-format=github publica os erros como annotations no PR.
+      - name: Run PHPStan (level 9)
+        run: vendor/bin/phpstan analyse --ansi --no-progress --memory-limit=1G --error-format=github
+
+      # Pint + PHPMD + PHPStan (composer quality inclui o "analyze"; aqui é cache hit da etapa anterior)
       - name: Run Composer Quality
         run: composer quality
 
