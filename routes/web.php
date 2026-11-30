@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\OpportunityController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -43,8 +44,9 @@ Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 've
 
 // App routes (auth + verified). Declared individually instead of
 // `Route::resource()` because PendingResourceRegistration has no `whereUuid()`
-// and the UUID constraint on `{contact}` is required for the ownership
-// strategy in ContactController (cross-user UUID → 404 before the controller).
+// and the UUID constraint on `{contact}`/`{opportunity}` is required for the
+// ownership strategy in ContactController/OpportunityController (cross-user
+// UUID → 404 before the controller).
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('/contacts', [ContactController::class, 'index'])
         ->name('contacts.index');
@@ -56,4 +58,18 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::delete('/contacts/{contact}', [ContactController::class, 'destroy'])
         ->whereUuid('contact')
         ->name('contacts.destroy');
+
+    Route::get('/funnel', [OpportunityController::class, 'index'])
+        ->name('funnel.index');
+    Route::post('/opportunities', [OpportunityController::class, 'store'])
+        ->name('opportunities.store');
+    Route::patch('/opportunities/{opportunity}/move', [OpportunityController::class, 'move'])
+        ->whereUuid('opportunity')
+        ->name('opportunities.move');
+    Route::put('/opportunities/{opportunity}', [OpportunityController::class, 'update'])
+        ->whereUuid('opportunity')
+        ->name('opportunities.update');
+    Route::delete('/opportunities/{opportunity}', [OpportunityController::class, 'destroy'])
+        ->whereUuid('opportunity')
+        ->name('opportunities.destroy');
 });
