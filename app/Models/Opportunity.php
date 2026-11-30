@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 
 /**
@@ -44,11 +45,13 @@ class Opportunity extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<Contact, $this> */
     public function contact(): BelongsTo
     {
         return $this->belongsTo(Contact::class);
@@ -58,11 +61,15 @@ class Opportunity extends Model
      * Opportunities of the user for the board: eager-loads the contact
      * (including soft-deleted ones, so cards keep showing the name)
      * and orders by stage and position.
+     *
+     * @param  Builder<Opportunity>  $query
+     * @return Builder<Opportunity>
      */
     public function scopeForBoard(Builder $query, User $user): Builder
     {
         return $query
-            ->with(['contact' => fn (BelongsTo $contactQuery) => $contactQuery->withTrashed()])
+            ->with(['contact' => fn (BelongsTo $contactQuery) => $contactQuery
+                ->withoutGlobalScope(SoftDeletingScope::class)])
             ->where('user_id', $user->id)
             ->orderBy('stage')
             ->orderBy('position');

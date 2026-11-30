@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -17,10 +18,7 @@ class HandleInertiaRequests extends Middleware
         $shared = parent::share($request);
 
         $shared['auth'] = [
-            'user' => $user ? [
-                'name' => $user->name,
-                'email' => $user->email,
-            ] : null,
+            'user' => $user ? (new UserResource($user))->resolve() : null,
         ];
 
         $shared['status'] = session('status');

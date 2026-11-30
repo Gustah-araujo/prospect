@@ -32,11 +32,13 @@ class Contact extends Model
     /** @use HasFactory<ContactFactory> */
     use HasFactory, HasUuids, SoftDeletes;
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<Opportunity, $this> */
     public function opportunities(): HasMany
     {
         return $this->hasMany(Opportunity::class);
