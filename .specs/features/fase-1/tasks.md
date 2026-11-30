@@ -2,7 +2,7 @@
 
 **Design**: `.specs/features/fase-1/design.md`
 **Spec**: `.specs/features/fase-1/spec.md`
-**Status**: Draft
+**Status**: In Progress (T1–T3 ✅ commitados; gates verdes: test/Pint/PHPStan/PHPMD)
 
 ---
 
