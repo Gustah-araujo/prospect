@@ -152,4 +152,4 @@ jobs:
             }
         with:
           model: opencode-go/glm-5.3-flash
-          use_github_token: true
+          # use_github_token: true
