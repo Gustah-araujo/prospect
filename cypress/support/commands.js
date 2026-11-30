@@ -33,7 +33,8 @@ Cypress.Commands.add('getVerificationLink', (email) => {
 });
 
 /**
- * Poll Mailpit until the verification email arrives, then return the link.
+ * Poll Mailpit until an e-mail containing a link matching `linkRegex`
+ * arrives, then return the link.
  *
  * Uses recursive cy.then() chaining (not Cypress.Promise) so retries stay
  * inside Cypress's command queue. Each cy.request() uses failOnStatusCode: false
@@ -41,18 +42,18 @@ Cypress.Commands.add('getVerificationLink', (email) => {
  *
  * Fixes flakiness caused by Mailpit being slow under CI load.
  */
-Cypress.Commands.add('waitForVerificationLink', (email, timeoutMs = 30000) => {
+const pollMailpitForLink = (email, linkRegex, label, timeoutMs = 30000) => {
     const start = Date.now();
 
     const extractLink = (html) => {
-        const match = html.match(/href="([^"]*verify-email[^"]*)"/i);
+        const match = html.match(linkRegex);
         return match ? match[1].replace(/&amp;/g, '&') : null;
     };
 
     const attempt = () => {
         if (Date.now() - start > timeoutMs) {
             throw new Error(
-                `Verification email for ${email} not received within ${timeoutMs}ms`,
+                `E-mail with a ${label} link for ${email} not received within ${timeoutMs}ms`,
             );
         }
 
@@ -96,7 +97,19 @@ Cypress.Commands.add('waitForVerificationLink', (email, timeoutMs = 30000) => {
     };
 
     return attempt();
-});
+};
+
+Cypress.Commands.add('waitForVerificationLink', (email, timeoutMs) =>
+    pollMailpitForLink(email, /href="([^"]*verify-email[^"]*)"/i, 'verification', timeoutMs),
+);
+
+/**
+ * Same polling strategy as waitForVerificationLink, but matches the password
+ * reset route in the e-mail body and returns the reset link.
+ */
+Cypress.Commands.add('waitForPasswordResetLink', (email, timeoutMs) =>
+    pollMailpitForLink(email, /href="([^"]*reset-password[^"]*)"/i, 'password reset', timeoutMs),
+);
 
 /**
  * Open a Radix combobox (Popover + cmdk Select primitive), click an option,
