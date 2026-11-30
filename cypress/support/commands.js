@@ -4,11 +4,11 @@ Cypress.Commands.add(
     'register',
     (email, name = 'Test User', password = 'password123') => {
         cy.visit('/register');
-        cy.get('#name').type(name);
-        cy.get('#email').type(email);
-        cy.get('#password').type(password);
-        cy.get('#password_confirmation').type(password);
-        cy.get('button[type="submit"]').click();
+        cy.get('[data-cy="name-input"]').type(name);
+        cy.get('[data-cy="email-input"]').type(email);
+        cy.get('[data-cy="password-input"]').type(password);
+        cy.get('[data-cy="password-confirmation-input"]').type(password);
+        cy.get('[data-cy="submit-button"]').click();
     },
 );
 
@@ -113,33 +113,6 @@ Cypress.Commands.add('selectCombobox', (triggerSelector, optionText) => {
     cy.get('[data-radix-popper-content-wrapper]').should('not.exist');
 });
 
-Cypress.Commands.add('loginViaSession', (sessionId) => {
-    cy.session(
-        sessionId,
-        () => {
-            const email = `e2e-${Date.now()}@fin.test`;
-
-            cy.visit('/register');
-            cy.get('#name').type('E2E Test User');
-            cy.get('#email').type(email);
-            cy.get('#password').type('password123');
-            cy.get('#password_confirmation').type('password123');
-            cy.get('button[type="submit"]').click();
-
-            cy.waitForVerificationLink(email).then((verifyUrl) => {
-                cy.visit(verifyUrl);
-            });
-            cy.url().should('match', /\/workspace/);
-        },
-        {
-            validate() {
-                cy.visit('/workspace/create');
-                cy.url().should('not.include', '/login');
-            },
-        },
-    );
-});
-
 Cypress.Commands.add(
     'assertToast',
     (expectedType = 'success', expectedMessage = null) => {
@@ -158,8 +131,7 @@ Cypress.Commands.add(
             }
 
             // Toast not yet dispatched — listen for it.
-            // 12s to accommodate heavy DB transactions (e.g., card recurrence
-            // creation inserts 12 buffer transactions in a single DB::transaction).
+            // 12s to accommodate slow actions in heavy DB transactions.
             return new Cypress.Promise((resolve, reject) => {
                 const timeout = setTimeout(() => {
                     win.removeEventListener('toast', handler);
@@ -187,121 +159,27 @@ Cypress.Commands.add(
     },
 );
 
-Cypress.Commands.add(
-    'seedNotifications',
-    (workspaceUuid, count = 3, title = null) => {
-        return cy.get('meta[name="csrf-token"]').then((meta) => {
-            return cy.request({
-                method: 'POST',
-                url: `/w/${workspaceUuid}/testing/notifications`,
-                headers: {
-                    'X-CSRF-TOKEN': meta.attr('content'),
-                },
-                body: { count, title },
-            });
-        });
-    },
-);
-
-Cypress.Commands.add(
-    'triggerFinancialAnalysis',
-    (workspaceUuid, insights = null) => {
-        return cy.get('meta[name="csrf-token"]').then((meta) => {
-            return cy.request({
-                method: 'POST',
-                url: `/w/${workspaceUuid}/testing/financial-analysis`,
-                headers: {
-                    'X-CSRF-TOKEN': meta.attr('content'),
-                },
-                body: insights === null ? {} : { insights },
-            });
-        });
-    },
-);
-
-Cypress.Commands.add('clearNotifications', (workspaceUuid) => {
-    return cy.get('meta[name="csrf-token"]').then((meta) => {
-        return cy.request({
-            method: 'DELETE',
-            url: `/w/${workspaceUuid}/testing/notifications`,
-            headers: {
-                'X-CSRF-TOKEN': meta.attr('content'),
-            },
-        });
-    });
-});
-
-Cypress.Commands.add(
-    'registerAndCreateWorkspace',
-    (workspaceName = 'E2E Workspace') => {
-        const email = `e2e-${Date.now()}@example.com`;
-
-        cy.register(email);
-
-        return cy.waitForVerificationLink(email).then((verifyUrl) => {
-            cy.visit(verifyUrl);
-            cy.url().should('include', '/workspace');
-            cy.get('#name').type(workspaceName);
-            cy.get('button[type="submit"]').click();
-            cy.url().should('match', /\/w\/([a-f0-9-]+)/);
-
-            return cy.url().then((url) => {
-                const uuid = url.match(/\/w\/([a-f0-9-]+)/)[1];
-                return uuid;
-            });
-        });
-    },
-);
-
-Cypress.Commands.add('finResponse', (workspaceUuid, body = {}) => {
+Cypress.Commands.add('seedNotifications', (count = 3, title = null) => {
     return cy.get('meta[name="csrf-token"]').then((meta) => {
         return cy.request({
             method: 'POST',
-            url: `/w/${workspaceUuid}/testing/fin-response`,
+            url: '/testing/notifications',
             headers: {
                 'X-CSRF-TOKEN': meta.attr('content'),
             },
-            body,
+            body: { count, title },
         });
     });
 });
 
-Cypress.Commands.add('finCleanup', (workspaceUuid) => {
+Cypress.Commands.add('clearNotifications', () => {
     return cy.get('meta[name="csrf-token"]').then((meta) => {
         return cy.request({
             method: 'DELETE',
-            url: `/w/${workspaceUuid}/testing/fin-response`,
+            url: '/testing/notifications',
             headers: {
                 'X-CSRF-TOKEN': meta.attr('content'),
             },
         });
     });
-});
-
-Cypress.Commands.add('createAdminSession', (email = 'admin@example.com') => {
-    cy.session(`admin-${email}`, () => {
-        cy.request('GET', '/login').then((loginPage) => {
-            const match = loginPage.body.match(
-                /name=["']csrf-token["'][^>]*content=["']([^"']+)["']/,
-            );
-            if (!match) {
-                throw new Error('CSRF token not found on login page');
-            }
-
-            return cy.request({
-                method: 'POST',
-                url: '/testing/create-admin',
-                headers: {
-                    'X-CSRF-TOKEN': match[1],
-                },
-                body: {
-                    email,
-                    name: 'Admin E2E',
-                    password: 'password123',
-                },
-            });
-        });
-    });
-
-    cy.visit('/admin');
 });
