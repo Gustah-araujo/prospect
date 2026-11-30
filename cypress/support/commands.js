@@ -9,8 +9,40 @@ Cypress.Commands.add(
         cy.get('[data-cy="password-input"]').type(password);
         cy.get('[data-cy="password-confirmation-input"]').type(password);
         cy.get('[data-cy="submit-button"]').click();
+        // Wait for the form POST to settle: the SPA redirect only happens
+        // after the user row is committed, so a following `login` request
+        // cannot race the registration.
+        cy.url().should('match', /\/verify-email$/);
     },
 );
+
+/**
+ * Establish an authenticated session via cy.request instead of the login UI.
+ *
+ * Why: on Electron, Set-Cookie from XHR responses (a UI form submit) is
+ * stored in the browser session but never reaches the proxy cookie jar used
+ * by cy.visit/cy.request, so the session is invisible to the next document
+ * navigation. cy.request responses DO update the shared jar, which both the
+ * browser and cy.visit use. The verification-link document visit (which sets
+ * its own session cookie) keeps working the same as before.
+ */
+Cypress.Commands.add('login', (email, password = 'password123') => {
+    cy.clearCookies();
+    cy.request('/login').then((resp) => {
+        const match = String(resp.body).match(
+            /name="csrf-token" content="([^"]+)"/,
+        );
+        expect(match, 'csrf token found in /login html').to.be.ok;
+        cy.request({
+            method: 'POST',
+            url: '/login',
+            followRedirect: false,
+            headers: { 'X-CSRF-TOKEN': match[1] },
+            form: true,
+            body: { email, password },
+        });
+    });
+});
 
 Cypress.Commands.add('getVerificationLink', (email) => {
     return cy
@@ -25,7 +57,8 @@ Cypress.Commands.add('getVerificationLink', (email) => {
         })
         .then((resp) => {
             const html = resp.body.HTML || resp.body.Text || '';
-            const match = html.match(/href="([^"]*verify-email[^"]*)"/i);
+            // Laravel's signed route is `/email/verify/{id}/{hash}`.
+            const match = html.match(/href="([^"]*\/email\/verify\/[^"]*)"/i);
             if (!match)
                 throw new Error('Verification link not found in email body');
             return match[1].replace(/&amp;/g, '&');
@@ -100,7 +133,12 @@ const pollMailpitForLink = (email, linkRegex, label, timeoutMs = 30000) => {
 };
 
 Cypress.Commands.add('waitForVerificationLink', (email, timeoutMs) =>
-    pollMailpitForLink(email, /href="([^"]*verify-email[^"]*)"/i, 'verification', timeoutMs),
+    pollMailpitForLink(
+        email,
+        /href="([^"]*\/email\/verify\/[^"]*)"/i,
+        'verification',
+        timeoutMs,
+    ),
 );
 
 /**

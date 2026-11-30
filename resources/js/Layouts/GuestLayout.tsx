@@ -16,9 +16,9 @@ export default function GuestLayout({
                         {status}
                     </div>
                 )}
-                <div className="rounded-lg border bg-card p-6 shadow-sm">
+                <main className="rounded-lg border bg-card p-6 shadow-sm">
                     {children}
-                </div>
+                </main>
             </div>
         </div>
     );
