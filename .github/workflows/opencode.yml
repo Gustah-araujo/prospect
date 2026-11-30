@@ -74,58 +74,58 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: mbstring, pdo, pdo_mysql, bcmath
-          coverage: none
+      # - name: Setup PHP
+      #   uses: shivammathur/setup-php@v2
+      #   with:
+      #     php-version: '8.3'
+      #     extensions: mbstring, pdo, pdo_mysql, bcmath
+      #     coverage: none
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
+      # - name: Setup Node.js
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version: '22'
+      #     cache: 'npm'
 
-      - name: Install Composer Dependencies
-        run: composer install --prefer-dist --no-interaction --no-progress
+      # - name: Install Composer Dependencies
+      #   run: composer install --prefer-dist --no-interaction --no-progress
 
-      - name: Install NPM Dependencies
-        run: npm ci
+      # - name: Install NPM Dependencies
+      #   run: npm ci
 
-      - name: Build Assets
-        run: npm run build
+      # - name: Build Assets
+      #   run: npm run build
 
-      - name: Prepare Application Environment
-        run: |
-          cp .env.example .env
-          sed -i 's/^APP_ENV=.*/APP_ENV=testing/' .env
-          sed -i 's/^DB_HOST=.*/DB_HOST=127.0.0.1/' .env
-          sed -i 's/^DB_DATABASE=.*/DB_DATABASE=fin_test/' .env
-          sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=fin_secret/' .env
-          sed -i 's/^MAIL_MAILER=.*/MAIL_MAILER=smtp/' .env
-          sed -i 's/^MAIL_HOST=.*/MAIL_HOST=127.0.0.1/' .env
-          sed -i 's/^MAIL_PORT=.*/MAIL_PORT=1025/' .env
-          php artisan config:clear
-          php artisan migrate --force --seed
+      # - name: Prepare Application Environment
+      #   run: |
+      #     cp .env.example .env
+      #     sed -i 's/^APP_ENV=.*/APP_ENV=testing/' .env
+      #     sed -i 's/^DB_HOST=.*/DB_HOST=127.0.0.1/' .env
+      #     sed -i 's/^DB_DATABASE=.*/DB_DATABASE=fin_test/' .env
+      #     sed -i 's/^DB_PASSWORD=.*/DB_PASSWORD=fin_secret/' .env
+      #     sed -i 's/^MAIL_MAILER=.*/MAIL_MAILER=smtp/' .env
+      #     sed -i 's/^MAIL_HOST=.*/MAIL_HOST=127.0.0.1/' .env
+      #     sed -i 's/^MAIL_PORT=.*/MAIL_PORT=1025/' .env
+      #     php artisan config:clear
+      #     php artisan migrate --force --seed
 
-      - name: Start Laravel Development Server
-        run: |
-          nohup php artisan serve --port=8000 > /tmp/laravel-serve.log 2>&1 &
-          disown
-          echo "Waiting for app to be ready..."
-          for i in $(seq 1 30); do
-            if wget --no-verbose --tries=1 --spider http://localhost:8000/login 2>/dev/null; then
-              echo "✅ Application is ready!"
-              exit 0
-            fi
-            echo "Attempt $i/30 — app not ready yet, retrying in 2s..."
-            sleep 2
-          done
-          echo "❌ Application failed to start"
-          echo "--- Server log ---"
-          cat /tmp/laravel-serve.log
-          exit 1
+      # - name: Start Laravel Development Server
+      #   run: |
+      #     nohup php artisan serve --port=8000 > /tmp/laravel-serve.log 2>&1 &
+      #     disown
+      #     echo "Waiting for app to be ready..."
+      #     for i in $(seq 1 30); do
+      #       if wget --no-verbose --tries=1 --spider http://localhost:8000/login 2>/dev/null; then
+      #         echo "✅ Application is ready!"
+      #         exit 0
+      #       fi
+      #       echo "Attempt $i/30 — app not ready yet, retrying in 2s..."
+      #       sleep 2
+      #     done
+      #     echo "❌ Application failed to start"
+      #     echo "--- Server log ---"
+      #     cat /tmp/laravel-serve.log
+      #     exit 1
 
       - name: Configure git identity
         run: |
