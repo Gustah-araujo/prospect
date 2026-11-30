@@ -30,9 +30,7 @@ class RegisterController extends Controller
 
         Auth::login($user);
 
-        // Notice route (`verification.notice`) lands in T5; the redirect already
-        // points at its future path.
-        return redirect()->to('/verify-email')
+        return redirect()->route('verification.notice')
             ->with('status', 'Cadastro criado! Verifique seu e-mail.');
     }
 }
