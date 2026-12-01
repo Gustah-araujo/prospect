@@ -3,6 +3,7 @@ import {
     ChevronLeft,
     ChevronRight,
     KanbanSquare,
+    Settings,
     Users,
     type LucideIcon,
 } from 'lucide-react';
@@ -33,7 +34,6 @@ interface Props {
 }
 
 export default function AppSidebar({ collapsed, onToggle }: Props) {
-    // Single section: the sales surface (funnel board + contacts list).
     const navigation: NavSection[] = [
         {
             title: 'Vendas',
@@ -49,6 +49,17 @@ export default function AppSidebar({ collapsed, onToggle }: Props) {
                     href: '/contacts',
                     icon: Users,
                     testId: 'nav-contacts',
+                },
+            ],
+        },
+        {
+            title: 'Geral',
+            items: [
+                {
+                    label: 'Configurações',
+                    href: '/configuracoes',
+                    icon: Settings,
+                    testId: 'nav-settings',
                 },
             ],
         },

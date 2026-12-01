@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,10 @@ interface Props {
 /**
  * Create/edit contact dialog (TD2). The parent mounts this component only
  * while it is open, so the form always starts fresh from `contact`.
+ *
+ * Defense in depth (CONF-03 UI): the submit stays disabled while the
+ * agent config is pending even if the dialog somehow opens — the page
+ * buttons and the backend gate are the first two layers.
  */
 export default function ContactForm({ contact, onClose }: Props) {
     const form = useForm<ContactFormData>({
@@ -42,6 +46,8 @@ export default function ContactForm({ contact, onClose }: Props) {
         company: contact?.company ?? '',
         notes: contact?.notes ?? '',
     });
+
+    const configPending = !usePage().props.agent_config.complete;
 
     function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -176,7 +182,7 @@ export default function ContactForm({ contact, onClose }: Props) {
                         </Button>
                         <Button
                             type="submit"
-                            disabled={form.processing}
+                            disabled={form.processing || configPending}
                             data-cy="submit-button"
                         >
                             {form.processing ? 'Salvando...' : 'Salvar'}

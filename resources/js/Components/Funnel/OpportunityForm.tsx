@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,10 @@ interface Props {
  * `opportunity`. The contact picker is the shadcn Popover+Command combobox —
  * the same primitive the E2E `selectCombobox` command expects (clickable
  * trigger + `[role="option"]` items).
+ *
+ * Defense in depth (CONF-03 UI): the submit stays disabled while the
+ * agent config is pending even if the dialog somehow opens — the page
+ * buttons and the backend gate are the first two layers.
  */
 export default function OpportunityForm({
     contacts,
@@ -58,6 +62,8 @@ export default function OpportunityForm({
                 ? String(opportunity.value)
                 : '',
     });
+
+    const configPending = !usePage().props.agent_config.complete;
 
     function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -177,7 +183,7 @@ export default function OpportunityForm({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={form.processing}
+                            disabled={form.processing || configPending}
                             data-cy="submit-button"
                         >
                             {form.processing ? 'Salvando...' : 'Salvar'}

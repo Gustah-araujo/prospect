@@ -1,10 +1,15 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import ContactForm from '@/Components/Contacts/ContactForm';
 import DeleteContactDialog from '@/Components/Contacts/DeleteContactDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
     Table,
     TableBody,
@@ -28,6 +33,10 @@ export default function ContactsIndex({ contacts, search }: Props) {
     const [deletingContact, setDeletingContact] = useState<Contact | null>(
         null,
     );
+
+    // CONF-03 UI: while the agent config is pending the list is
+    // read-only — create/edit/delete actions are disabled.
+    const configPending = !usePage().props.agent_config.complete;
 
     // Debounced search: after 300ms of idle typing, partially reload the
     // contacts prop. Synced back when the prop matches the local state, so
@@ -77,6 +86,18 @@ export default function ContactsIndex({ contacts, search }: Props) {
     const isEmpty = contacts.data.length === 0;
     const { current_page: currentPage, last_page: lastPage } = contacts.meta;
 
+    // The header CTA carries the tooltip only while it is disabled —
+    // once the config is complete there is nothing to explain.
+    const newContactButton = (
+        <Button
+            onClick={openCreate}
+            disabled={configPending}
+            data-cy="new-contact-button"
+        >
+            Novo contato
+        </Button>
+    );
+
     return (
         <AuthenticatedLayout>
             <div className="space-y-6">
@@ -84,9 +105,21 @@ export default function ContactsIndex({ contacts, search }: Props) {
                     <h1 className="text-3xl font-bold tracking-tight">
                         Contatos
                     </h1>
-                    <Button onClick={openCreate} data-cy="new-contact-button">
-                        Novo contato
-                    </Button>
+                    {configPending ? (
+                        <Tooltip>
+                            {/* Span wrapper: a disabled button swallows
+                                pointer events, which would also swallow
+                                the tooltip hover. */}
+                            <TooltipTrigger asChild>
+                                <span>{newContactButton}</span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                Requer configuração do agente
+                            </TooltipContent>
+                        </Tooltip>
+                    ) : (
+                        newContactButton
+                    )}
                 </div>
 
                 <Input
@@ -150,6 +183,7 @@ export default function ContactsIndex({ contacts, search }: Props) {
                                                 <Button
                                                     variant="outline"
                                                     size="sm"
+                                                    disabled={configPending}
                                                     onClick={() =>
                                                         openEdit(contact)
                                                     }
@@ -161,6 +195,7 @@ export default function ContactsIndex({ contacts, search }: Props) {
                                                     variant="ghost"
                                                     size="sm"
                                                     className="text-destructive hover:text-destructive"
+                                                    disabled={configPending}
                                                     onClick={() =>
                                                         setDeletingContact(
                                                             contact,

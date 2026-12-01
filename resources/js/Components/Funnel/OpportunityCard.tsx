@@ -1,4 +1,5 @@
 import { Pencil, Trash2 } from 'lucide-react';
+import { usePage } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
 import type { Opportunity } from '@/types/opportunity';
@@ -27,6 +28,10 @@ function formatClosedAt(isoDate: string): string {
 /**
  * Draggable board card. `data-id`/`data-stage` feed dragula's moves/drop
  * logic; the root carries the E2E selector `opportunity-card-{uuid}`.
+ *
+ * While the agent config is pending (CONF-03 UI) the card is read-only:
+ * edit/delete are disabled and the cursor stops advertising a drag the
+ * board would refuse anyway.
  */
 export default function OpportunityCard({
     opportunity,
@@ -35,6 +40,7 @@ export default function OpportunityCard({
 }: Props) {
     const { id, title, stage, value, closed_at, contact } = opportunity;
     const terminal = isTerminalStage(stage);
+    const actionsDisabled = !usePage().props.agent_config.complete;
 
     return (
         <div
@@ -43,7 +49,7 @@ export default function OpportunityCard({
             data-stage={stage}
             className={cn(
                 'rounded-md border bg-card p-3 shadow-sm',
-                terminal
+                terminal || actionsDisabled
                     ? 'cursor-default'
                     : 'cursor-grab active:cursor-grabbing',
             )}
@@ -58,6 +64,7 @@ export default function OpportunityCard({
                             variant="ghost"
                             size="sm"
                             className="size-6 p-0 text-muted-foreground"
+                            disabled={actionsDisabled}
                             onClick={() => onEdit?.(opportunity)}
                             data-cy="card-edit-button"
                             aria-label="Editar oportunidade"
@@ -68,6 +75,7 @@ export default function OpportunityCard({
                             variant="ghost"
                             size="sm"
                             className="size-6 p-0 text-muted-foreground hover:text-destructive"
+                            disabled={actionsDisabled}
                             onClick={() => onDelete?.(opportunity)}
                             data-cy="card-delete-button"
                             aria-label="Excluir oportunidade"

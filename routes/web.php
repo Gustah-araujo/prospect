@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgentConfigController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -67,6 +68,14 @@ Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 've
 // Business mutations additionally pass the `agent.config` read-only gate
 // (CONF-03): 403 while the agent identity config is pending.
 Route::middleware(['auth', 'verified'])->group(function (): void {
+    // Agent settings (CONF-01): NOT gated by `agent.config` on purpose —
+    // the settings page is the manual unlock path for the read-only gate
+    // and must stay editable while the config is pending (CONF-03.5).
+    Route::get('/configuracoes', [AgentConfigController::class, 'edit'])
+        ->name('agent-config.edit');
+    Route::put('/configuracoes', [AgentConfigController::class, 'update'])
+        ->name('agent-config.update');
+
     Route::get('/contacts', [ContactController::class, 'index'])
         ->name('contacts.index');
     Route::post('/contacts', [ContactController::class, 'store'])

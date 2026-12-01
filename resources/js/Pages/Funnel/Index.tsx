@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
 
+import AgentConfigPendingAlert from '@/Components/Shared/AgentConfigPendingAlert';
 import DeleteOpportunityDialog from '@/Components/Funnel/DeleteOpportunityDialog';
 import FunnelBoard from '@/Components/Funnel/FunnelBoard';
 import OpportunityForm from '@/Components/Funnel/OpportunityForm';
@@ -21,6 +23,11 @@ export default function FunnelIndex({ opportunities, contacts }: Props) {
     const [deletingOpportunity, setDeletingOpportunity] =
         useState<Opportunity | null>(null);
 
+    // CONF-03 UI: while the agent config is pending the board is
+    // read-only — new/edit/delete actions and drags are disabled, the
+    // pending banner (CONF-02) links to the settings page.
+    const configComplete = usePage().props.agent_config.complete;
+
     function openCreateDialog(): void {
         setEditingOpportunity(null);
         setFormOpen(true);
@@ -38,12 +45,15 @@ export default function FunnelIndex({ opportunities, contacts }: Props) {
     return (
         <AuthenticatedLayout>
             <div className="space-y-6">
+                {!configComplete && <AgentConfigPendingAlert />}
+
                 <div className="flex items-center justify-between">
                     <h1 className="text-3xl font-bold tracking-tight">
                         Funil de vendas
                     </h1>
                     <Button
                         onClick={openCreateDialog}
+                        disabled={!configComplete}
                         data-cy="new-opportunity-button"
                     >
                         Nova oportunidade
@@ -54,6 +64,7 @@ export default function FunnelIndex({ opportunities, contacts }: Props) {
                     opportunities={opportunities}
                     onEdit={openEditDialog}
                     onDelete={openDeleteDialog}
+                    agentConfigComplete={configComplete}
                 />
 
                 {formOpen && (

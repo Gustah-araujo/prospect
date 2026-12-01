@@ -55,6 +55,11 @@ describe('Contacts — create (CNT-01)', () => {
         // The agent-config gate (CONF-03) blocks mutations while the
         // config is pending — complete it through the testing route.
         cy.completeAgentConfig();
+        // cy.request does not refresh the Inertia props, and T5 keeps
+        // the create button disabled while the page still sees a pending
+        // config — reload so the fresh `agent_config.complete` prop
+        // re-enables the UI actions.
+        cy.reload();
 
         const contactName = `Ana Silva ${Date.now()}`;
         cy.get('[data-cy="new-contact-button"]').click();

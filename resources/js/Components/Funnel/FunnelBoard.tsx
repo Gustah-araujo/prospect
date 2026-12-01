@@ -23,6 +23,11 @@ interface Props {
     /** Card action handlers (T16 dialog integration) — passed through to cards. */
     onEdit?: (opportunity: Opportunity) => void;
     onDelete?: (opportunity: Opportunity) => void;
+    /**
+     * CONF-03 UI drag gate: cards can't start a drag while the agent
+     * config is pending (the backend move route 403s anyway).
+     */
+    agentConfigComplete: boolean;
 }
 
 function isKnownStage(stage: string): stage is OpportunityStage {
@@ -55,6 +60,7 @@ export default function FunnelBoard({
     opportunities,
     onEdit,
     onDelete,
+    agentConfigComplete,
 }: Props) {
     const [columns, setColumns] = useState<OpportunityColumns>(() =>
         groupOpportunitiesByStage(opportunities),
@@ -198,8 +204,10 @@ export default function FunnelBoard({
         const drake = dragula(containers, {
             moves: (el) => {
                 // Double protection with the backend: terminal cards are
-                // anchored to their column (drag never starts).
-                if (!el) return false;
+                // anchored to their column (drag never starts). While the
+                // agent config is pending (CONF-03), no card may start a
+                // drag — the move route 403s anyway.
+                if (!el || !agentConfigComplete) return false;
                 const stage = (el as HTMLElement).dataset['stage'];
                 return (
                     stage !== undefined &&
@@ -224,7 +232,7 @@ export default function FunnelBoard({
             drake.destroy();
             drakeRef.current = null;
         };
-    }, [handleDrop]);
+    }, [handleDrop, agentConfigComplete]);
 
     return (
         <div data-cy="funnel-board" className="flex gap-4 overflow-x-auto pb-2">
