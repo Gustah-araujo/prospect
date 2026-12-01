@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 @import "tw-animate-css";
+/* Dragula visual feedback (kanban drag): .gu-mirror is the clone that follows
+   the cursor, .gu-transit the ghost at the projected drop slot. .gu-hide is
+   required by dragula's elementFromPoint target detection during the drag. */
+@import 'dragula/dist/dragula.css';
 
 @custom-variant dark (&:is(.dark *));
 

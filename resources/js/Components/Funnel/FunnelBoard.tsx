@@ -208,6 +208,15 @@ export default function FunnelBoard({
             },
         });
 
+        // The mirror is a cloneNode of the card — it duplicates data-cy
+        // selectors and action buttons while dragging. Strip them for E2E
+        // hygiene and keep the clone out of the accessibility tree.
+        drake.on('cloned', (clone, _original, type) => {
+            if (type !== 'mirror') return;
+            clone.removeAttribute('data-cy');
+            clone.setAttribute('aria-hidden', 'true');
+        });
+
         drake.on('drop', handleDrop);
         drakeRef.current = drake;
 
