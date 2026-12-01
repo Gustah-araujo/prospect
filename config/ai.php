@@ -23,6 +23,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Onboarding Fake (app-level)
+    |--------------------------------------------------------------------------
+    |
+    | Deterministic scripted turns for the onboarding chat (E2E suite and
+    | local demos): when true, OnboardingService swaps the agent's model
+    | responses for ScriptedOnboardingAgent replies — the same config
+    | writers, zero LLM calls.
+    |
+    */
+
+    'onboarding_fake' => env('AI_ONBOARDING_FAKE', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Caching
     |--------------------------------------------------------------------------
     |

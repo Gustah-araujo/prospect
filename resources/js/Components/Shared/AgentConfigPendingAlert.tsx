@@ -2,19 +2,12 @@ import { Link } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 
 /**
  * Pending-config banner (CONF-02 UI): fixed at the top of the board
  * content and NOT dismissible — the user can explore every screen, but
  * the reminder stays until the config is completed (via onboarding or
  * the manual settings form).
- *
- * The secondary CTA stays disabled until the onboarding chat ships (T7).
  */
 export default function AgentConfigPendingAlert() {
     return (
@@ -39,23 +32,18 @@ export default function AgentConfigPendingAlert() {
                     </Link>
                 </Button>
 
-                <Tooltip>
-                    {/* Span wrapper: a disabled button swallows pointer
-                        events, which would also swallow the tooltip hover. */}
-                    <TooltipTrigger asChild>
-                        <span>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled
-                                data-cy="alert-onboarding-button"
-                            >
-                                Fazer onboarding
-                            </Button>
-                        </span>
-                    </TooltipTrigger>
-                    <TooltipContent>Em breve</TooltipContent>
-                </Tooltip>
+                {/* The conversational unlock path (ONB-01): the chat is
+                    pulável, so it opens without blocking anything. */}
+                <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    data-cy="alert-onboarding-button"
+                >
+                    <Link href={route('onboarding.show')}>
+                        Fazer onboarding
+                    </Link>
+                </Button>
             </div>
         </div>
     );

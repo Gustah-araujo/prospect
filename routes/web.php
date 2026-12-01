@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OpportunityController;
 use App\Models\User;
 use App\Services\AgentConfigService;
@@ -75,6 +76,22 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('agent-config.edit');
     Route::put('/configuracoes', [AgentConfigController::class, 'update'])
         ->name('agent-config.update');
+
+    // Onboarding chat (ONB-01/03): same group, also NOT gated by
+    // `agent.config` — the chat is the conversational unlock path for
+    // the gate and stays reachable for a completed config (redo).
+    //
+    // Micro-note: the message endpoint uses the Fase 1 numeric throttle
+    // (`throttle:20,1` — 20 turns/minute, keyed by user) instead of the
+    // design's named limiter `onboarding-chat:20,1`; a named limiter
+    // adds a RateLimiter definition with no behavioral difference.
+    Route::get('/onboarding', [OnboardingController::class, 'show'])
+        ->name('onboarding.show');
+    Route::post('/onboarding/message', [OnboardingController::class, 'message'])
+        ->middleware('throttle:20,1')
+        ->name('onboarding.message');
+    Route::post('/onboarding/restart', [OnboardingController::class, 'restart'])
+        ->name('onboarding.restart');
 
     Route::get('/contacts', [ContactController::class, 'index'])
         ->name('contacts.index');

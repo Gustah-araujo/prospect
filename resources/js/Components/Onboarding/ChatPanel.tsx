@@ -1,0 +1,123 @@
+import { useForm } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
+import type { FormEvent } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import type { OnboardingMessage } from '@/types/onboarding';
+
+interface Props {
+    messages: OnboardingMessage[];
+    /** Distinguishes a fresh chat (no conversation yet) from a resumed one. */
+    hasConversation: boolean;
+}
+
+interface ChatFormData {
+    message: string;
+}
+
+/**
+ * The onboarding chat panel (ONB-01): renders the stored transcript —
+ * assistant on the left, user on the right — and sends one message per
+ * turn through the throttled POST endpoint.
+ *
+ * ONB-01.5: only a successful turn clears the input. An agent failure
+ * redirects with a flash error and no validation error, so Inertia
+ * keeps the typed message in the form for an immediate retry.
+ */
+export default function ChatPanel({ messages, hasConversation }: Props) {
+    const form = useForm<ChatFormData>({ message: '' });
+    const scrollRef = useRef<HTMLDivElement>(null);
+
+    // Keep the newest turn in view as the transcript grows.
+    useEffect(() => {
+        const node = scrollRef.current;
+        if (node) {
+            node.scrollTop = node.scrollHeight;
+        }
+    }, [messages.length]);
+
+    function handleSubmit(e: FormEvent<HTMLFormElement>): void {
+        e.preventDefault();
+        form.post(route('onboarding.message'), {
+            onSuccess: (page) => {
+                if (!page.props.flash?.error) {
+                    form.reset('message');
+                }
+            },
+        });
+    }
+
+    return (
+        <div className="flex flex-col rounded-lg border bg-card">
+            <div
+                ref={scrollRef}
+                data-cy="onboarding-messages"
+                className="h-[55vh] space-y-4 overflow-y-auto p-4"
+            >
+                {messages.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        {hasConversation
+                            ? 'Nenhuma mensagem nesta conversa ainda.'
+                            : 'Mande a primeira mensagem para começar — o assistente conduz no seu ritmo, uma pergunta por vez.'}
+                    </p>
+                ) : (
+                    messages.map((message) => (
+                        <div
+                            key={message.id}
+                            data-cy={`chat-message-${message.role}`}
+                            className={cn(
+                                'flex',
+                                message.role === 'user'
+                                    ? 'justify-end'
+                                    : 'justify-start',
+                            )}
+                        >
+                            <div
+                                className={cn(
+                                    'max-w-[80%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm',
+                                    message.role === 'user'
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'bg-muted text-foreground',
+                                )}
+                            >
+                                {message.content}
+                            </div>
+                        </div>
+                    ))
+                )}
+            </div>
+
+            <form
+                onSubmit={handleSubmit}
+                className="space-y-2 border-t p-4"
+                noValidate
+            >
+                <div className="flex items-center gap-2">
+                    <Input
+                        id="onboarding-message"
+                        value={form.data.message}
+                        onChange={(e) =>
+                            form.setData('message', e.target.value)
+                        }
+                        placeholder="Digite sua mensagem…"
+                        data-cy="onboarding-message-input"
+                    />
+                    <Button
+                        type="submit"
+                        disabled={form.processing}
+                        data-cy="submit-button"
+                    >
+                        {form.processing ? 'Enviando...' : 'Enviar'}
+                    </Button>
+                </div>
+                {form.errors.message && (
+                    <p className="text-sm font-medium text-destructive">
+                        {form.errors.message}
+                    </p>
+                )}
+            </form>
+        </div>
+    );
+}

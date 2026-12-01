@@ -1,0 +1,300 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Onboarding;
+
+use App\Ai\Agents\OnboardingAgent;
+use App\Ai\Agents\ScriptedOnboardingAgent;
+use App\Models\AgentConfig;
+use App\Models\User;
+use App\Services\AgentConfigService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
+use Tests\TestCase;
+
+/**
+ * ONB-01 (pulável + conversa persistida + retomada), ONB-02 (fluxo de
+ * simulação via agente roteirizado) e ONB-03 (refazer): a página de chat
+ * de onboarding, o endpoint de mensagem com throttle e o agente
+ * determinístico que substitui o LLM quando `AI_ONBOARDING_FAKE` está
+ * ligado — zero chamadas reais de API.
+ *
+ * Todo teste que atravessa o turno de chat prende `ai.onboarding_fake`
+ * explicitamente: o `.env` local pode ter `AI_ONBOARDING_FAKE=true`, e o
+ * teste não pode depender do ambiente em que roda.
+ */
+class OnboardingChatTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Quatro turnos do roteiro: saudação, serviço, nichos e resposta à
+     * persona — o caminho mínimo que completa a config no modo roteirizado.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    private function scriptedTurns(): array
+    {
+        return [
+            ['oi', 'profissão'],
+            ['Sou consultor financeiro para autônomos', 'nichos'],
+            ['Atendo MEIs e autônomos; não atendo empresas de grande porte', 'Marina'],
+            ['Oi Marina! Sim, entrego semanalmente para escritórios', 'concluído'],
+        ];
+    }
+
+    public function test_onboarding_page_renders_with_an_empty_transcript(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('onboarding.show'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Onboarding/Index')
+                ->where('messages', [])
+                ->where('onboarding_conversation_id', null));
+    }
+
+    public function test_chat_turn_persists_both_messages_and_saves_the_conversation_id(): void
+    {
+        config(['ai.onboarding_fake' => false]);
+
+        $user = User::factory()->create();
+
+        OnboardingAgent::fake(['Olá! Vamos configurar o seu assistente.']);
+
+        $this->actingAs($user)
+            ->post(route('onboarding.message'), ['message' => 'oi'])
+            ->assertRedirect(route('onboarding.show'));
+
+        // RemembersConversations stored both sides of the turn and the
+        // service pointed the config at the conversation (retomada).
+        $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertNotNull($config->onboarding_conversation_id);
+        $this->assertDatabaseHas('agent_conversation_messages', [
+            'conversation_id' => $config->onboarding_conversation_id,
+            'role' => 'user',
+            'content' => 'oi',
+        ]);
+        $this->assertDatabaseHas('agent_conversation_messages', [
+            'conversation_id' => $config->onboarding_conversation_id,
+            'role' => 'assistant',
+            'content' => 'Olá! Vamos configurar o seu assistente.',
+        ]);
+    }
+
+    public function test_the_next_turn_continues_the_same_conversation(): void
+    {
+        config(['ai.onboarding_fake' => false]);
+
+        $user = User::factory()->create();
+
+        OnboardingAgent::fake([
+            'Primeira resposta do assistente.',
+            'Segunda resposta do assistente.',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('onboarding.message'), ['message' => 'oi'])
+            ->assertRedirect(route('onboarding.show'));
+
+        $firstConversationId = AgentConfig::query()->where('user_id', $user->id)->value('onboarding_conversation_id');
+
+        $this->actingAs($user)
+            ->post(route('onboarding.message'), ['message' => 'sou designer'])
+            ->assertRedirect(route('onboarding.show'));
+
+        // The second turn continues the stored conversation — the id is
+        // stable and the transcript accumulates both turns.
+        $secondConversationId = AgentConfig::query()->where('user_id', $user->id)->value('onboarding_conversation_id');
+
+        $this->assertSame($firstConversationId, $secondConversationId);
+
+        $this->actingAs($user)
+            ->get(route('onboarding.show'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('messages', 4));
+    }
+
+    public function test_scripted_flow_completes_the_config_over_http_turns(): void
+    {
+        config(['ai.onboarding_fake' => true]);
+
+        $user = User::factory()->create();
+
+        foreach ($this->scriptedTurns() as [$message, $expectedInReply]) {
+            $this->actingAs($user)
+                ->post(route('onboarding.message'), ['message' => $message])
+                ->assertRedirect(route('onboarding.show'));
+
+            // The scripted reply for each state is canned pt-BR: the
+            // newest assistant row answered what the turn asked for.
+            $latestReply = DB::table('agent_conversation_messages')
+                ->where('role', 'assistant')
+                ->orderByDesc('id')
+                ->value('content');
+
+            $this->assertStringContainsStringIgnoringCase($expectedInReply, (string) $latestReply);
+        }
+
+        // Four turns completed the identity: service, niches, one style
+        // example and the tone summary (ONB-02 via the scripted flow).
+        $this->assertTrue(AgentConfigService::isComplete($user));
+
+        $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertNotNull($config->config_completed_at);
+        $this->assertCount(1, $config->style_examples);
+        $this->assertSame('Cordial, direto e sem jargões técnicos.', $config->tone_summary);
+
+        // The transcript is visible on GET: 8 stored messages (4 turns × 2).
+        $this->actingAs($user)
+            ->get(route('onboarding.show'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('messages', 8));
+    }
+
+    public function test_scripted_agent_walks_the_state_table(): void
+    {
+        $agent = new ScriptedOnboardingAgent;
+        $user = User::factory()->create();
+
+        // State 1 — greeting: acknowledges and asks the profession,
+        // saving nothing yet (the config row does not even exist).
+        $greeting = $agent->reply($user, 'oi');
+
+        $this->assertStringContainsStringIgnoringCase('profissão', $greeting);
+        $this->assertDatabaseCount('agent_configs', 0);
+
+        // State 2 — the substantive message is read literally as the
+        // service answer: canned summary quoting the user + asks niches.
+        $service = $agent->reply($user, 'Sou consultor financeiro para autônomos.');
+
+        $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertStringContainsStringIgnoringCase('consultor financeiro', (string) $config->service_description);
+        $this->assertNull($config->niches);
+        $this->assertStringContainsStringIgnoringCase('nichos', $service);
+
+        // State 3 — the niches answer is saved and the lead persona
+        // scenario is presented (ONB-02).
+        $niches = $agent->reply($user, 'Atendo MEIs e autônomos.');
+
+        $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertStringContainsStringIgnoringCase('MEIs', (string) $config->niches);
+        $this->assertStringContainsStringIgnoringCase('Marina', $niches);
+        $this->assertNull($config->style_examples);
+
+        // State 4 — the persona reply records the style example, saves
+        // the canned tone summary, completes the config and says goodbye.
+        $farewell = $agent->reply($user, 'Oi Marina! Claro que sim.');
+
+        $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertSame('Cordial, direto e sem jargões técnicos.', $config->tone_summary);
+        $this->assertCount(1, $config->style_examples);
+        $this->assertStringContainsStringIgnoringCase('Marina', $config->style_examples[0]['scenario']);
+        $this->assertSame('Oi Marina! Claro que sim.', $config->style_examples[0]['response']);
+        $this->assertNotNull($config->config_completed_at);
+        $this->assertStringContainsStringIgnoringCase('concluído', $farewell);
+
+        // Already complete: farewell again, without any new write.
+        $again = $agent->reply($user, 'obrigado');
+
+        $this->assertStringContainsStringIgnoringCase('concluído', $again);
+        $this->assertCount(1, $config->refresh()->style_examples);
+    }
+
+    public function test_message_endpoint_is_rate_limited(): void
+    {
+        config(['ai.onboarding_fake' => true]);
+
+        $user = User::factory()->create();
+
+        // throttle:20,1 — the first twenty turns go through.
+        for ($i = 0; $i < 20; $i++) {
+            $this->actingAs($user)
+                ->post(route('onboarding.message'), ['message' => "mensagem {$i}"])
+                ->assertRedirect(route('onboarding.show'));
+        }
+
+        $this->actingAs($user)
+            ->post(route('onboarding.message'), ['message' => 'vigésima primeira'])
+            ->assertTooManyRequests();
+    }
+
+    public function test_restart_clears_only_the_conversation(): void
+    {
+        $user = User::factory()->create();
+
+        $config = AgentConfig::factory()->completed()->forUser($user)->create([
+            'onboarding_conversation_id' => '0198f0aa-0000-7000-8000-000000000001',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('onboarding.restart'))
+            ->assertRedirect(route('onboarding.show'));
+
+        // ONB-03: the next turn starts a fresh transcript, but the
+        // learned identity and the completion are NOT deleted.
+        $config->refresh();
+
+        $this->assertNull($config->onboarding_conversation_id);
+        $this->assertNotNull($config->service_description);
+        $this->assertNotNull($config->config_completed_at);
+        $this->assertTrue(AgentConfigService::isComplete($user));
+
+        // The page renders the fresh (empty) transcript for the redo.
+        $this->actingAs($user)
+            ->get(route('onboarding.show'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('messages', []));
+    }
+
+    public function test_provider_failure_shows_the_error_and_touches_nothing(): void
+    {
+        config(['ai.onboarding_fake' => false]);
+
+        $user = User::factory()->create();
+
+        OnboardingAgent::fake(fn (): string => throw new RuntimeException('LLM indisponível'));
+
+        $this->actingAs($user)
+            ->post(route('onboarding.message'), ['message' => 'oi'])
+            ->assertRedirect(route('onboarding.show'))
+            ->assertSessionHas('error', 'O agente não respondeu. Tente novamente.');
+
+        // The config row exists (created up front) but nothing was
+        // recorded: no conversation, no messages, no identity data.
+        $this->assertDatabaseHas('agent_configs', [
+            'user_id' => $user->id,
+            'onboarding_conversation_id' => null,
+            'service_description' => null,
+        ]);
+        $this->assertDatabaseCount('agent_conversations', 0);
+        $this->assertDatabaseCount('agent_conversation_messages', 0);
+    }
+
+    public function test_message_requires_a_non_empty_max_2000_string(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('onboarding.message'), ['message' => ''])
+            ->assertInvalid(['message' => 'Escreva uma mensagem para o assistente.']);
+
+        $this->actingAs($user)
+            ->post(route('onboarding.message'), ['message' => str_repeat('a', 2001)])
+            ->assertInvalid(['message' => 'A mensagem não pode ter mais de 2000 caracteres.']);
+
+        // Validation happens before the service: nothing was persisted.
+        $this->assertDatabaseCount('agent_configs', 0);
+        $this->assertDatabaseCount('agent_conversation_messages', 0);
+    }
+}
