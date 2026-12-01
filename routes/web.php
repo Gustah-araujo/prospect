@@ -60,29 +60,39 @@ Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 've
 // and the UUID constraint on `{contact}`/`{opportunity}` is required for the
 // ownership strategy in ContactController/OpportunityController (cross-user
 // UUID → 404 before the controller).
+//
+// Business mutations additionally pass the `agent.config` read-only gate
+// (CONF-03): 403 while the agent identity config is pending.
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('/contacts', [ContactController::class, 'index'])
         ->name('contacts.index');
     Route::post('/contacts', [ContactController::class, 'store'])
+        ->middleware('agent.config')
         ->name('contacts.store');
     Route::put('/contacts/{contact}', [ContactController::class, 'update'])
         ->whereUuid('contact')
+        ->middleware('agent.config')
         ->name('contacts.update');
     Route::delete('/contacts/{contact}', [ContactController::class, 'destroy'])
         ->whereUuid('contact')
+        ->middleware('agent.config')
         ->name('contacts.destroy');
 
     Route::get('/funnel', [OpportunityController::class, 'index'])
         ->name('funnel.index');
     Route::post('/opportunities', [OpportunityController::class, 'store'])
+        ->middleware('agent.config')
         ->name('opportunities.store');
     Route::patch('/opportunities/{opportunity}/move', [OpportunityController::class, 'move'])
         ->whereUuid('opportunity')
+        ->middleware('agent.config')
         ->name('opportunities.move');
     Route::put('/opportunities/{opportunity}', [OpportunityController::class, 'update'])
         ->whereUuid('opportunity')
+        ->middleware('agent.config')
         ->name('opportunities.update');
     Route::delete('/opportunities/{opportunity}', [OpportunityController::class, 'destroy'])
         ->whereUuid('opportunity')
+        ->middleware('agent.config')
         ->name('opportunities.destroy');
 });

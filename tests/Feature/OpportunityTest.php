@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\AgentConfig;
 use App\Models\Contact;
 use App\Models\Opportunity;
 use App\Models\User;
@@ -14,6 +15,19 @@ use Tests\TestCase;
 class OpportunityTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * User whose agent config is complete — required to pass the
+     * `agent.config` read-only gate on mutation routes (CONF-03).
+     */
+    private function userWithCompletedConfig(): User
+    {
+        $user = User::factory()->create();
+
+        AgentConfig::factory()->completed()->forUser($user)->create();
+
+        return $user;
+    }
 
     public function test_funnel_screen_can_be_rendered(): void
     {
@@ -38,7 +52,7 @@ class OpportunityTest extends TestCase
 
     public function test_user_can_create_opportunity(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $contact = Contact::factory()->for($user)->create();
 
         $response = $this->actingAs($user)->post(route('opportunities.store'), [
@@ -65,7 +79,7 @@ class OpportunityTest extends TestCase
 
     public function test_create_validates_contact_ownership(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $other = User::factory()->create();
         $foreignContact = Contact::factory()->for($other)->create();
 
@@ -80,7 +94,7 @@ class OpportunityTest extends TestCase
 
     public function test_create_rejects_negative_value(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $contact = Contact::factory()->for($user)->create();
 
         $response = $this->actingAs($user)->post(route('opportunities.store'), [
@@ -95,7 +109,7 @@ class OpportunityTest extends TestCase
 
     public function test_user_can_move_opportunity_between_stages(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $contact = Contact::factory()->for($user)->create();
         $first = Opportunity::factory()->forContact($contact)->create([
             'stage' => 'new',
@@ -138,7 +152,7 @@ class OpportunityTest extends TestCase
 
     public function test_moving_to_terminal_stage_sets_closed_at(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $contact = Contact::factory()->for($user)->create();
         $opportunity = Opportunity::factory()->forContact($contact)->create([
             'stage' => 'proposal',
@@ -157,7 +171,7 @@ class OpportunityTest extends TestCase
 
     public function test_terminal_stage_cannot_leave(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $contact = Contact::factory()->for($user)->create();
         $opportunity = Opportunity::factory()->forContact($contact)->create([
             'stage' => 'won',
@@ -179,7 +193,7 @@ class OpportunityTest extends TestCase
 
     public function test_user_cannot_move_other_users_opportunity(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $other = User::factory()->create();
         $contact = Contact::factory()->for($other)->create();
         $opportunity = Opportunity::factory()->forContact($contact)->create([
@@ -200,7 +214,7 @@ class OpportunityTest extends TestCase
 
     public function test_user_cannot_update_or_delete_other_users_opportunity(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $other = User::factory()->create();
         $ownContact = Contact::factory()->for($user)->create();
         $foreignContact = Contact::factory()->for($other)->create();
@@ -270,7 +284,7 @@ class OpportunityTest extends TestCase
 
     public function test_user_can_update_opportunity(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $contact = Contact::factory()->for($user)->create();
         $replacement = Contact::factory()->for($user)->create(['name' => 'Novo Contato']);
         $opportunity = Opportunity::factory()->forContact($contact)->create([
@@ -296,7 +310,7 @@ class OpportunityTest extends TestCase
 
     public function test_user_can_delete_opportunity(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $contact = Contact::factory()->for($user)->create();
         $opportunity = Opportunity::factory()->forContact($contact)->create();
 

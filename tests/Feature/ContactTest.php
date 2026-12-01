@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\AgentConfig;
 use App\Models\Contact;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,6 +14,19 @@ use Tests\TestCase;
 class ContactTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * User whose agent config is complete — required to pass the
+     * `agent.config` read-only gate on mutation routes (CONF-03).
+     */
+    private function userWithCompletedConfig(): User
+    {
+        $user = User::factory()->create();
+
+        AgentConfig::factory()->completed()->forUser($user)->create();
+
+        return $user;
+    }
 
     public function test_contacts_screen_can_be_rendered(): void
     {
@@ -37,7 +51,7 @@ class ContactTest extends TestCase
 
     public function test_user_can_create_contact(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
 
         $response = $this->actingAs($user)->post(route('contacts.store'), [
             'name' => 'Maria Souza',
@@ -62,7 +76,7 @@ class ContactTest extends TestCase
 
     public function test_create_validation_fails(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
 
         $response = $this->actingAs($user)->post(route('contacts.store'), [
             'email' => 'maria@example.com',
@@ -130,7 +144,7 @@ class ContactTest extends TestCase
 
     public function test_user_can_update_contact(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $contact = Contact::factory()->for($user)->create(['name' => 'Nome Antigo']);
 
         $response = $this->actingAs($user)->put(
@@ -150,7 +164,7 @@ class ContactTest extends TestCase
 
     public function test_user_can_delete_contact(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $contact = Contact::factory()->for($user)->create();
 
         $response = $this->actingAs($user)->delete(route('contacts.destroy', $contact));
@@ -163,7 +177,7 @@ class ContactTest extends TestCase
 
     public function test_user_cannot_access_other_users_contact(): void
     {
-        $user = User::factory()->create();
+        $user = $this->userWithCompletedConfig();
         $other = User::factory()->create();
         $contact = Contact::factory()->for($other)->create(['name' => 'Nome Original']);
 
