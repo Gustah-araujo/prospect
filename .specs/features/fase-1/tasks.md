@@ -2,7 +2,7 @@
 
 **Design**: `.specs/features/fase-1/design.md`
 **Spec**: `.specs/features/fase-1/spec.md`
-**Status**: In Progress (T1–T3 ✅ commitados; gates verdes: test/Pint/PHPStan/PHPMD)
+**Status**: Done — 18/18 tasks executadas e commitadas (14 commits). Gates finais: PHPUnit 51 passed · composer/npm quality · build · Cypress 26/26 · cobertura 82,63% (baseline 17,05%). Jornada J1 ponta a ponta verde.
 
 ---
 

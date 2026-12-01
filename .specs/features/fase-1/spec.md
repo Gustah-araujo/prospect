@@ -234,18 +234,18 @@ Movimentação para outro usuário, validação de valor BRL e contato inexisten
 
 | ID | Story | Phase | Status |
 |---|---|---|---|
-| AUTH-01 | P1 Registro + verificação | - | Pending |
-| AUTH-02 | P1 Login/logout | - | Pending |
-| AUTH-03 | P2 Reset de senha | - | Pending |
-| CNT-01 | P1 Criar contato | - | Pending |
-| CNT-02 | P1 Listar/buscar contatos | - | Pending |
-| CNT-03 | P1 Editar/excluir contato | - | Pending |
-| PIPE-01 | P1 Criar oportunidade | - | Pending |
-| PIPE-02 | P1 Funil Kanban | - | Pending |
-| PIPE-03 | P1 Fechar/excluir oportunidade | - | Pending |
-| PIPE-04 | P2 Editar oportunidade | - | Pending |
+| AUTH-01 | P1 Registro + verificação | Implement | Verified |
+| AUTH-02 | P1 Login/logout | Implement | Verified |
+| AUTH-03 | P2 Reset de senha | Implement | Verified |
+| CNT-01 | P1 Criar contato | Implement | Verified |
+| CNT-02 | P1 Listar/buscar contatos | Implement | Verified |
+| CNT-03 | P1 Editar/excluir contato | Implement | Verified |
+| PIPE-01 | P1 Criar oportunidade | Implement | Verified |
+| PIPE-02 | P1 Funil Kanban | Implement | Verified |
+| PIPE-03 | P1 Fechar/excluir oportunidade | Implement | Verified |
+| PIPE-04 | P2 Editar oportunidade | Implement | Verified |
 
-**Coverage:** 10 total, 0 mapped to tasks yet, 10 unmapped (tasks vêm após aprovação da spec). 22 cenários E2E mapeados (ver seção E2E Scenarios); AUTH-03/PIPE-04 como P2 com cenário E2E/feature próprio.
+**Coverage:** 10 total, 10 mapped, 0 unmapped ✅ — verificados por 51 feature tests (PHPUnit) + 26 cenários E2E (Cypress, suite completa verde) + jornada J1 ponta a ponta.
 
 ---
 
