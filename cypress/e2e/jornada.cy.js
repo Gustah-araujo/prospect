@@ -61,12 +61,21 @@ describe('Jornada crítica (J1) — MVP reference journey', () => {
         const opportunityTitle = `Site institucional ${ts}`;
 
         // 1. Register through the UI and consume the queued verification
-        //    e-mail from Mailpit. The signed link verifies, logs the user in
-        //    and redirects straight to the funnel.
+        //    e-mail from Mailpit. The signed link verifies, logs the
+        //    user in and — T8 — lands the pending config on /onboarding.
         cy.register(email);
         cy.waitForVerificationLink(email).then((link) => {
             cy.visit(link);
+            cy.url().should('match', /\/onboarding/);
         });
+
+        // 1.5 T8 setup: the agent-config gate (CONF-03) blocks business
+        //     mutations while the config is pending — and the funnel
+        //     landing below needs a complete config. Complete it through
+        //     the testing route (T4) right after the auto-landing, then
+        //     open the board explicitly.
+        cy.completeAgentConfig();
+        cy.visit('/funnel');
 
         // The verified user lands on the funnel board with its 5 columns.
         cy.url().should('match', /\/funnel/);
@@ -74,11 +83,6 @@ describe('Jornada crítica (J1) — MVP reference journey', () => {
         for (const stage of STAGES) {
             cy.get(columnSelector(stage)).should('exist');
         }
-
-        // 1.5 The agent-config gate (CONF-03) blocks business mutations
-        //     while the config is pending — complete it through the
-        //     testing route (T4) so the journey can proceed.
-        cy.completeAgentConfig();
 
         // 2. First contact through the UI: sidebar → contacts → dialog.
         cy.get('[data-cy="nav-contacts"]').click();

@@ -17,6 +17,10 @@ use Illuminate\Support\Str;
 // Single entry point: every landing lands on a sensible target instead of an
 // empty shell page (TD8). The `home` name is what the guest middleware falls
 // back to for authenticated users hitting guest routes.
+//
+// T8 (ONB-01.1): a verified user whose agent config is still pending is
+// dispatched to the onboarding chat — the chat OPENS on landing, but this is
+// only a dispatch decision: every app route stays freely navigable.
 Route::get('/', function (Request $request) {
     $user = $request->user();
 
@@ -24,9 +28,13 @@ Route::get('/', function (Request $request) {
         return redirect()->route('login');
     }
 
-    return $user->hasVerifiedEmail()
+    if (! $user->hasVerifiedEmail()) {
+        return redirect()->route('verification.notice');
+    }
+
+    return AgentConfigService::isComplete($user)
         ? redirect()->route('funnel.index')
-        : redirect()->route('verification.notice');
+        : redirect()->route('onboarding.show');
 })->name('home');
 
 Route::middleware('guest')->group(function (): void {

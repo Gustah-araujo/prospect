@@ -8,14 +8,14 @@ const uniqueEmail = () => `e2e-${Date.now()}@example.com`;
 
 /**
  * Register a user, consume the verification e-mail from Mailpit and open the
- * contacts page. The signed link verifies, logs the user in and redirects to
- * /funnel — then we navigate to /contacts for the scenarios below.
+ * contacts page. T8: the signed link verifies, logs the user in and lands a
+ * pending-config user on /onboarding — the specs below start from /contacts.
  */
 const registerVerifiedAndOpenContacts = (email) => {
     cy.register(email);
     cy.waitForVerificationLink(email).then((link) => {
-        cy.visit(link); // verifies + logs in → /funnel
-        cy.url().should('match', /\/funnel/);
+        cy.visit(link);
+        cy.url().should('match', /\/onboarding/);
         cy.visit('/contacts');
     });
 };

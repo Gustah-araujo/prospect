@@ -27,7 +27,15 @@ describe('Home — root redirect', () => {
         const email = uniqueEmail();
         cy.register(email);
         cy.waitForVerificationLink(email).then((link) => {
-            cy.visit(link); // verifies + logs in → /funnel
+            // Verifies + logs in → /onboarding (T8 pending landing).
+            cy.visit(link);
+            cy.url().should('match', /\/onboarding/);
+
+            // The root redirect below only targets the funnel for
+            // complete users (T8) — open the config gate first, then
+            // land on the funnel explicitly.
+            cy.completeAgentConfig();
+            cy.visit('/funnel');
         });
         cy.url().should('match', /\/funnel/);
 

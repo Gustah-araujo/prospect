@@ -33,12 +33,16 @@ const cardByTitle = (title) =>
 
 /**
  * Register a user, consume the verification e-mail from Mailpit and open the
- * funnel page (the verification link redirects to /funnel).
+ * funnel page. T8: the verification link lands a pending-config user on
+ * /onboarding — the board is opened explicitly afterwards (specs that need
+ * the config gate open call `cy.completeAgentConfig()` themselves).
  */
 const registerVerifiedAndOpenFunnel = (email) => {
     cy.register(email);
     cy.waitForVerificationLink(email).then((link) => {
         cy.visit(link, { failOnStatusCode: false });
+        cy.url().should('match', /\/onboarding/);
+        cy.visit('/funnel');
         cy.url().should('match', /\/funnel/);
     });
 };

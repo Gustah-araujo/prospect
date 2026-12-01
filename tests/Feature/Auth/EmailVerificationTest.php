@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Auth;
 
+use App\Models\AgentConfig;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
 use Illuminate\Contracts\Queue\ShouldQueue as ShouldQueueContract;
@@ -17,6 +18,17 @@ use Tests\TestCase;
 class EmailVerificationTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * Attach a completed agent config to the given user — post-verify
+     * redirects only target /funnel for complete users (T8, ONB-01.1).
+     */
+    private function withCompletedConfig(User $user): User
+    {
+        AgentConfig::factory()->completed()->forUser($user)->create();
+
+        return $user;
+    }
 
     public function test_verification_screen_can_be_rendered(): void
     {
@@ -32,7 +44,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_email_can_be_verified(): void
     {
-        $user = User::factory()->unverified()->create();
+        $user = $this->withCompletedConfig(User::factory()->unverified()->create());
 
         $verificationUrl = URL::temporarySignedRoute(
             'verification.verify',
@@ -42,6 +54,26 @@ class EmailVerificationTest extends TestCase
 
         $this->get($verificationUrl)
             ->assertRedirect('/funnel')
+            ->assertSessionHas('status', 'E-mail verificado com sucesso!');
+
+        $this->assertTrue($user->refresh()->hasVerifiedEmail());
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_pending_users_are_redirected_to_the_onboarding_after_verification(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())],
+        );
+
+        // ONB-01.1: the chat OPENS right after the verify — the success
+        // flash is kept so the user still sees the confirmation.
+        $this->get($verificationUrl)
+            ->assertRedirect(route('onboarding.show'))
             ->assertSessionHas('status', 'E-mail verificado com sucesso!');
 
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
@@ -66,7 +98,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_already_verified_user_is_redirected(): void
     {
-        $user = User::factory()->create();
+        $user = $this->withCompletedConfig(User::factory()->create());
 
         $this->assertTrue($user->hasVerifiedEmail());
 
@@ -78,6 +110,25 @@ class EmailVerificationTest extends TestCase
 
         $this->get($verificationUrl)
             ->assertRedirect('/funnel')
+            ->assertSessionHas('status', 'E-mail já verificado.');
+
+        $this->assertGuest();
+    }
+
+    public function test_already_verified_pending_users_are_redirected_to_the_onboarding(): void
+    {
+        $user = User::factory()->create();
+
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->getEmailForVerification())],
+        );
+
+        // Same landing decision on the already-verified branch (T8): the
+        // status flash is kept for pending users too.
+        $this->get($verificationUrl)
+            ->assertRedirect(route('onboarding.show'))
             ->assertSessionHas('status', 'E-mail já verificado.');
 
         $this->assertGuest();

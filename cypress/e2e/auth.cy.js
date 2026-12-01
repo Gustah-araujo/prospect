@@ -22,9 +22,15 @@ describe('Auth — registration + verification (AUTH-01)', () => {
         const email = uniqueEmail();
         cy.register(email);
         cy.waitForVerificationLink(email).then((link) => {
-            // The signed link verifies the e-mail, logs the user in and
-            // redirects straight to the funnel.
+            // The signed link verifies the e-mail and logs the user
+            // in — T8 lands a pending-config user on /onboarding.
             cy.visit(link);
+            cy.url().should('match', /\/onboarding/);
+
+            // "Enters the app" (T8 setup): complete the config through
+            // the testing route so the app landing is the funnel.
+            cy.completeAgentConfig();
+            cy.visit('/funnel');
             cy.url().should('match', /\/funnel/);
             cy.get('main').should('exist');
             cy.get('[data-cy="new-opportunity-button"]').should('be.visible');
@@ -50,7 +56,13 @@ describe('Auth — login (AUTH-02)', () => {
         const email = uniqueEmail();
         cy.register(email);
         cy.waitForVerificationLink(email).then((link) => {
-            cy.visit(link); // verifies + logs in → /funnel
+            // Verifies + logs in → /onboarding (T8 pending landing).
+            cy.visit(link);
+            cy.url().should('match', /\/onboarding/);
+
+            // The UI login below asserts the /funnel landing — only
+            // complete users keep it (T8): open the config gate first.
+            cy.completeAgentConfig();
         });
 
         // Log out via request to exercise the login flow itself.
@@ -116,8 +128,10 @@ describe('Auth — logout (AUTH-02 AC-3)', () => {
         const email = uniqueEmail();
         cy.register(email);
         cy.waitForVerificationLink(email).then((link) => {
-            cy.visit(link); // verifies + logs in → /funnel
+            cy.visit(link); // verifies + logs in → /onboarding (T8)
         });
+        // The funnel landing is reached explicitly for pending users.
+        cy.visit('/funnel');
         cy.url().should('match', /\/funnel/);
 
         cy.get('[data-cy="logout-button"]').should('be.visible').click();
@@ -146,7 +160,14 @@ describe('Password reset', () => {
         // the login after the reset must land on the funnel, which is
         // guarded by the `verified` middleware.
         cy.waitForVerificationLink(email).then((link) => {
-            cy.visit(link); // verifies + logs in → /funnel
+            // Verifies + logs in → /onboarding (T8 pending landing).
+            cy.visit(link);
+            cy.url().should('match', /\/onboarding/);
+
+            // The login with the new password at the end of this spec
+            // asserts the /funnel landing — only complete users keep it
+            // (T8): open the config gate first.
+            cy.completeAgentConfig();
         });
 
         // Log out to reach the guest login page and ask for a reset link.

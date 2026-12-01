@@ -1,24 +1,26 @@
-// Onboarding E2E (ONB-01/02/03 — specs O1, O4, O5). The served app runs
+// Onboarding E2E (ONB-01/02/03 — specs O1–O5). The served app runs
 // with AI_ONBOARDING_FAKE=true, so every assistant turn comes from the
 // deterministic ScriptedOnboardingAgent — zero LLM calls, replies stable
 // across runs and across HTTP requests (each request re-resolves the
 // state from the persisted config).
 //
 // Each test registers its own user with a unique e-mail — no shared
-// state between tests. T8 (post-login redirects to /onboarding) is NOT
-// in scope here: every visit is direct, no redirect magic needed.
+// state between tests. T8: the verify redirect now AUTO-LANDS a
+// pending-config user on /onboarding — exactly the state these specs
+// build on (O2/O3 assert the landing itself).
 
 const uniqueEmail = () => `e2e-${Date.now()}@example.com`;
 
 /**
  * Register a user, consume the verification e-mail from Mailpit and end
- * up logged in (the signed link verifies + redirects to the funnel).
+ * up logged in on the onboarding chat (T8: the signed verify link
+ * lands a pending-config user there).
  */
 const registerVerified = (email) => {
     cy.register(email);
     cy.waitForVerificationLink(email).then((link) => {
         cy.visit(link, { failOnStatusCode: false });
-        cy.url().should('match', /\/funnel/);
+        cy.url().should('match', /\/onboarding/);
     });
 };
 
@@ -38,6 +40,81 @@ describe('Onboarding — smoke (ONB-01, spec O1)', () => {
         cy.get('[data-cy="onboarding-skip"]')
             .should('be.visible')
             .and('contain', 'Explorar o sistema primeiro');
+    });
+});
+
+describe('Onboarding — pula + read-only (ONB-01.1, spec O2)', () => {
+    it('auto-lands on the chat after the verify and skipping keeps the app read-only', () => {
+        const email = uniqueEmail();
+        cy.register(email);
+        cy.waitForVerificationLink(email).then((link) => {
+            // T8: the verify redirect OPENS the chat for pending users.
+            cy.visit(link, { failOnStatusCode: false });
+            cy.url().should('match', /\/onboarding/);
+        });
+
+        // Pulável (ONB-01): the skip link leaves the chat any time —
+        // navigation is free, nobody is locked in the flow.
+        cy.get('[data-cy="onboarding-skip"]')
+            .should('be.visible')
+            .and('contain', 'Explorar o sistema primeiro')
+            .click();
+        cy.url().should('match', /\/funnel/);
+
+        // Read-only landing (CONF-03): the alert explains the gate and
+        // the business actions stay disabled — free navigation,
+        // blocked writing.
+        cy.get('[data-cy="agent-config-alert"]').should('be.visible');
+        cy.get('[data-cy="new-opportunity-button"]').should('be.disabled');
+    });
+});
+
+describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
+    it('drives the scripted conversation to completion and unlocks the funnel', () => {
+        const email = uniqueEmail();
+        registerVerified(email);
+
+        // Turn 1 (state 5): a substantive answer IS the service — the
+        // scripted agent records it and asks for the niches.
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Sou consultora de marketing digital para pequenos negócios',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.contains(
+            '[data-cy="chat-message-assistant"]',
+            'quais nichos você atende',
+        ).should('be.visible');
+
+        // Turn 2 (state 3): the niches answer — the persona simulation
+        // with Marina follows.
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Atendo clínicas e restaurantes, não atendo política',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.contains(
+            '[data-cy="chat-message-assistant"]',
+            'Marina, dona de uma floricultura',
+        ).should('be.visible');
+
+        // Turn 3 (state 2): the persona reply — recorded as the style
+        // example; the config completes and the banner appears.
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Oi Marina! Sim, entrego buquês semanais para escritórios com contrato mensal.',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.get('[data-cy="onboarding-complete"]')
+            .should('be.visible')
+            .and('contain', 'Onboarding concluído!');
+
+        // CTA "Ir para o funil": the gate is open — no alert, the
+        // actions are enabled.
+        cy.get('[data-cy="onboarding-complete-cta"]')
+            .should('be.visible')
+            .and('contain', 'Ir para o funil')
+            .click();
+        cy.url().should('match', /\/funnel/);
+        cy.get('[data-cy="agent-config-alert"]').should('not.exist');
+        cy.get('[data-cy="new-opportunity-button"]').should('be.enabled');
     });
 });
 

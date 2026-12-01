@@ -12,12 +12,17 @@ const uniqueEmail = () => `e2e-${Date.now()}@example.com`;
 
 /**
  * Register a user, consume the verification e-mail from Mailpit and land
- * on the funnel (the signed link verifies + logs in and redirects there).
+ * on the funnel. T8: the signed link lands a pending-config user on
+ * /onboarding — S3 (manual unlock) depends on the config STAYING
+ * pending, so the funnel is opened explicitly and nothing is completed
+ * here (specs that need it call `cy.completeAgentConfig()` themselves).
  */
 const registerVerifiedAndOpenFunnel = (email) => {
     cy.register(email);
     cy.waitForVerificationLink(email).then((link) => {
         cy.visit(link, { failOnStatusCode: false });
+        cy.url().should('match', /\/onboarding/);
+        cy.visit('/funnel');
         cy.url().should('match', /\/funnel/);
     });
 };

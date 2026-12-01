@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AgentConfigService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,13 @@ class EmailVerificationController extends Controller
         }
 
         if ($user->hasVerifiedEmail()) {
+            // ONB-01.1: pending config opens the chat on the verify
+            // landing; the status flash is kept in both cases.
+            if (! AgentConfigService::isComplete($user)) {
+                return redirect()->route('onboarding.show')
+                    ->with('status', 'E-mail já verificado.');
+            }
+
             // TODO(funnel): switch to route('funnel.index') when T14 lands.
             return redirect()->to('/funnel')
                 ->with('status', 'E-mail já verificado.');
@@ -41,6 +49,13 @@ class EmailVerificationController extends Controller
         }
 
         Auth::login($user);
+
+        // ONB-01.1: same landing decision on the success branch — the
+        // chat opens for pending users, /funnel for complete ones.
+        if (! AgentConfigService::isComplete($user)) {
+            return redirect()->route('onboarding.show')
+                ->with('status', 'E-mail verificado com sucesso!');
+        }
 
         // TODO(funnel): switch to route('funnel.index') when T14 lands.
         return redirect()->to('/funnel')
