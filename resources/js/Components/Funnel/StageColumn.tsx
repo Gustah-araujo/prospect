@@ -13,6 +13,9 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
      * lives OUTSIDE this element so dragula never treats it as an item.
      */
     registerList: (element: HTMLDivElement | null) => void;
+    /** Card action handlers (T16 dialog integration) — passed through to cards. */
+    onEdit?: (opportunity: Opportunity) => void;
+    onDelete?: (opportunity: Opportunity) => void;
 }
 
 /**
@@ -24,6 +27,8 @@ export default function StageColumn({
     label,
     opportunities,
     registerList,
+    onEdit,
+    onDelete,
     className,
 }: Props) {
     return (
@@ -52,6 +57,8 @@ export default function StageColumn({
                     <OpportunityCard
                         key={opportunity.id}
                         opportunity={opportunity}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
                     />
                 ))}
             </div>

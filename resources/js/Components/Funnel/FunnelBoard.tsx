@@ -20,6 +20,9 @@ import type {
 interface Props {
     /** FLAT list ordered by stage + position (backend `scopeForBoard`). */
     opportunities: Opportunity[];
+    /** Card action handlers (T16 dialog integration) — passed through to cards. */
+    onEdit?: (opportunity: Opportunity) => void;
+    onDelete?: (opportunity: Opportunity) => void;
 }
 
 function isKnownStage(stage: string): stage is OpportunityStage {
@@ -48,7 +51,11 @@ function cloneColumns(columns: OpportunityColumns): OpportunityColumns {
  * Fresh props (the PATCH redirects back to funnel.index) reconcile the
  * state; `onError` rolls back to the pre-drag snapshot (design TD3/TD4).
  */
-export default function FunnelBoard({ opportunities }: Props) {
+export default function FunnelBoard({
+    opportunities,
+    onEdit,
+    onDelete,
+}: Props) {
     const [columns, setColumns] = useState<OpportunityColumns>(() =>
         groupOpportunitiesByStage(opportunities),
     );
@@ -139,6 +146,23 @@ export default function FunnelBoard({ opportunities }: Props) {
         }
 
         const snapshot = cloneColumns(current);
+
+        // Restore the dragged node to its ORIGINAL slot before letting React
+        // re-render: dragula already moved the node across containers, but
+        // React owns this DOM — its commit would `removeChild` the node from
+        // the source container (where it no longer lives) and throw
+        // NotFoundError, killing the whole render. React re-applies the move
+        // right after from `next` (deletion + insertion against the restored
+        // order is deterministic). Intra-column reorders stay in the same
+        // container, which React reconciles safely on its own.
+        const sourceContainer = listRefs.current[previousStage];
+        if (previousStage !== undefined && sourceContainer) {
+            sourceContainer.insertBefore(
+                el,
+                sourceContainer.children[previousIndex] ?? null,
+            );
+        }
+
         setColumns(next);
 
         router.patch(
@@ -202,6 +226,8 @@ export default function FunnelBoard({ opportunities }: Props) {
                     label={STAGE_LABELS[stage]}
                     opportunities={columns[stage]}
                     registerList={(element) => registerList(stage, element)}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
                 />
             ))}
         </div>

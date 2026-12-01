@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\MoveOpportunityRequest;
 use App\Http\Requests\StoreOpportunityRequest;
 use App\Http\Requests\UpdateOpportunityRequest;
+use App\Http\Resources\ContactResource;
 use App\Http\Resources\OpportunityResource;
 use App\Models\Opportunity;
 use App\Models\User;
@@ -41,6 +42,13 @@ class OpportunityController extends Controller
 
         return Inertia::render('Funnel/Index', [
             'opportunities' => OpportunityResource::collection($opportunities),
+            // T16 deviation (accepted): the opportunity combobox needs the
+            // user's full contact list on the funnel page — there is no
+            // contacts endpoint the SPA could call here, so the board page
+            // ships it as an extra prop (ContactResource, name-ordered).
+            'contacts' => ContactResource::collection(
+                $this->owner($request)->contacts()->orderBy('name')->get(),
+            ),
         ]);
     }
 

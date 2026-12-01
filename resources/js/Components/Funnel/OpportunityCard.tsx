@@ -1,3 +1,6 @@
+import { Pencil, Trash2 } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
 import type { Opportunity } from '@/types/opportunity';
 import { isTerminalStage } from '@/types/opportunity';
 import { formatCurrency } from '@/lib/format-currency';
@@ -5,6 +8,10 @@ import { cn } from '@/lib/utils';
 
 interface Props {
     opportunity: Opportunity;
+    /** Opens the edit dialog (T16 — wired through FunnelBoard). */
+    onEdit?: (opportunity: Opportunity) => void;
+    /** Opens the delete confirmation (T16 — wired through FunnelBoard). */
+    onDelete?: (opportunity: Opportunity) => void;
 }
 
 /**
@@ -21,7 +28,11 @@ function formatClosedAt(isoDate: string): string {
  * Draggable board card. `data-id`/`data-stage` feed dragula's moves/drop
  * logic; the root carries the E2E selector `opportunity-card-{uuid}`.
  */
-export default function OpportunityCard({ opportunity }: Props) {
+export default function OpportunityCard({
+    opportunity,
+    onEdit,
+    onDelete,
+}: Props) {
     const { id, title, stage, value, closed_at, contact } = opportunity;
     const terminal = isTerminalStage(stage);
 
@@ -38,7 +49,33 @@ export default function OpportunityCard({ opportunity }: Props) {
             )}
         >
             <div data-cy="opportunity-card">
-                <p className="text-sm font-medium">{title}</p>
+                <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 truncate text-sm font-medium">
+                        {title}
+                    </p>
+                    <div className="flex shrink-0 gap-1">
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="size-6 p-0 text-muted-foreground"
+                            onClick={() => onEdit?.(opportunity)}
+                            data-cy="card-edit-button"
+                            aria-label="Editar oportunidade"
+                        >
+                            <Pencil className="size-3.5" />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="size-6 p-0 text-muted-foreground hover:text-destructive"
+                            onClick={() => onDelete?.(opportunity)}
+                            data-cy="card-delete-button"
+                            aria-label="Excluir oportunidade"
+                        >
+                            <Trash2 className="size-3.5" />
+                        </Button>
+                    </div>
+                </div>
                 <div className="mt-1 flex items-baseline justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
                         {contact.name}
