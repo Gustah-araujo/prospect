@@ -1,5 +1,11 @@
 import { cn } from '@/lib/utils';
-import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    KanbanSquare,
+    Users,
+    type LucideIcon,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -27,7 +33,26 @@ interface Props {
 }
 
 export default function AppSidebar({ collapsed, onToggle }: Props) {
-    const navigation: NavSection[] = [];
+    // Single section: the sales surface (funnel board + contacts list).
+    const navigation: NavSection[] = [
+        {
+            title: 'Vendas',
+            items: [
+                {
+                    label: 'Funil',
+                    href: '/funnel',
+                    icon: KanbanSquare,
+                    testId: 'nav-funnel',
+                },
+                {
+                    label: 'Contatos',
+                    href: '/contacts',
+                    icon: Users,
+                    testId: 'nav-contacts',
+                },
+            ],
+        },
+    ];
 
     function isActive(item: NavItem) {
         if (item.exact) {
@@ -103,7 +128,7 @@ export default function AppSidebar({ collapsed, onToggle }: Props) {
                                     return (
                                         <Tooltip key={item.testId}>
                                             <TooltipTrigger asChild>
-                                                <span data-testid={item.testId}>
+                                                <span data-cy={item.testId}>
                                                     {link}
                                                 </span>
                                             </TooltipTrigger>
@@ -118,7 +143,10 @@ export default function AppSidebar({ collapsed, onToggle }: Props) {
                                 }
 
                                 return (
-                                    <span data-testid={item.testId}>
+                                    <span
+                                        key={item.testId}
+                                        data-cy={item.testId}
+                                    >
                                         {link}
                                     </span>
                                 );

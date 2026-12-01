@@ -6,10 +6,23 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\OpportunityController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Home'))->name('home');
+// Single entry point: every landing lands on a sensible target instead of an
+// empty shell page (TD8). The `home` name is what the guest middleware falls
+// back to for authenticated users hitting guest routes.
+Route::get('/', function (Request $request) {
+    $user = $request->user();
+
+    if ($user === null) {
+        return redirect()->route('login');
+    }
+
+    return $user->hasVerifiedEmail()
+        ? redirect()->route('funnel.index')
+        : redirect()->route('verification.notice');
+})->name('home');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');

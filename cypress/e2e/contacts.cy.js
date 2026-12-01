@@ -8,14 +8,14 @@ const uniqueEmail = () => `e2e-${Date.now()}@example.com`;
 
 /**
  * Register a user, consume the verification e-mail from Mailpit and open the
- * contacts page. The verification link redirects to /funnel, which does not
- * exist yet (T14) and answers 404 — the session is established anyway.
- * TODO(funnel): drop the /contacts fallback visit once T14 ships.
+ * contacts page. The signed link verifies, logs the user in and redirects to
+ * /funnel — then we navigate to /contacts for the scenarios below.
  */
 const registerVerifiedAndOpenContacts = (email) => {
     cy.register(email);
     cy.waitForVerificationLink(email).then((link) => {
-        cy.visit(link, { failOnStatusCode: false });
+        cy.visit(link); // verifies + logs in → /funnel
+        cy.url().should('match', /\/funnel/);
         cy.visit('/contacts');
     });
 };

@@ -9,8 +9,8 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { Menu } from 'lucide-react';
-import { usePage } from '@inertiajs/react';
+import { LogOut, Menu } from 'lucide-react';
+import { router, usePage } from '@inertiajs/react';
 
 interface Props {
     collapsed: boolean;
@@ -58,6 +58,19 @@ export default function AppHeader({ onToggle, sidebar }: Props) {
                     </BreadcrumbItem>
                 </BreadcrumbList>
             </Breadcrumb>
+
+            {/* The header only renders inside AuthenticatedLayout, so the
+                user is always signed in here. */}
+            <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto gap-2 text-muted-foreground hover:text-foreground"
+                data-cy="logout-button"
+                onClick={() => router.post(route('logout'))}
+            >
+                <LogOut className="h-4 w-4" />
+                <span>Sair</span>
+            </Button>
         </header>
     );
 }

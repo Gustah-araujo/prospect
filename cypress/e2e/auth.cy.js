@@ -1,13 +1,7 @@
-// Auth E2E (spec A1–A5, A7, A8 + A9 password reset).
+// Auth E2E (spec A1–A8 + A9 password reset).
 //
-// A6 (logout from the app shell) lands with T17 — not implemented here.
 // Each test registers its own user with a unique e-mail
 // (`e2e-${Date.now()}@example.com`), no shared state between tests.
-//
-// KNOWN INTERIM BEHAVIOR (TODO(funnel), resolved in T14/T17): the
-// verification redirect and the post-login redirect target /funnel, which
-// does not exist yet and answers 404. Those tests fall back to /contacts —
-// the first protected route — to prove the session started.
 
 const uniqueEmail = () => `e2e-${Date.now()}@example.com`;
 
@@ -28,16 +22,12 @@ describe('Auth — registration + verification (AUTH-01)', () => {
         const email = uniqueEmail();
         cy.register(email);
         cy.waitForVerificationLink(email).then((link) => {
-            // TODO(funnel): assert the funnel page directly after T14 —
-            // the verification redirect targets /funnel (currently 404).
-            cy.visit(link, { failOnStatusCode: false });
-
-            // Verified + logged in: the first protected route must render
-            // instead of bouncing back to /login or /verify-email.
-            cy.visit('/contacts');
-            cy.url().should('match', /\/contacts$/);
+            // The signed link verifies the e-mail, logs the user in and
+            // redirects straight to the funnel.
+            cy.visit(link);
+            cy.url().should('match', /\/funnel/);
             cy.get('main').should('exist');
-            cy.get('[data-cy="new-contact-button"]').should('be.visible');
+            cy.get('[data-cy="new-opportunity-button"]').should('be.visible');
         });
     });
 
@@ -60,13 +50,10 @@ describe('Auth — login (AUTH-02)', () => {
         const email = uniqueEmail();
         cy.register(email);
         cy.waitForVerificationLink(email).then((link) => {
-            // TODO(funnel): assert the funnel page directly after T14.
-            cy.visit(link, { failOnStatusCode: false }); // verifies + logs in
+            cy.visit(link); // verifies + logs in → /funnel
         });
 
-        // Log out via request to exercise the login flow itself. The session
-        // lives in the shared jar (document visit), so this works without
-        // the UI (the app shell logout button lands in T17 / A6).
+        // Log out via request to exercise the login flow itself.
         cy.request('/verify-email').then((resp) => {
             const match = String(resp.body).match(
                 /name="csrf-token" content="([^"]+)"/,
@@ -81,21 +68,15 @@ describe('Auth — login (AUTH-02)', () => {
         });
 
         cy.visit('/login');
-        cy.intercept('POST', '/login').as('loginPost');
         cy.get('[data-cy="email-input"]').type(email);
         cy.get('[data-cy="password-input"]').type('password123');
         cy.get('[data-cy="submit-button"]').click();
 
-        // TODO(funnel): assert the funnel page directly after T14. The
-        // backend answers a valid login with a redirect to the intended
-        // /funnel route (currently a non-Inertia 404), and Inertia falls
-        // back to a full page reload of the form URL — so the observable
-        // assertion is the redirect response itself. A failed attempt would
-        // instead re-render the login form (never redirecting to /funnel).
-        cy.wait('@loginPost').its('response').then((resp) => {
-            expect(resp.statusCode).to.eq(302);
-            expect(resp.headers.location).to.include('/funnel');
-        });
+        // A valid login starts the session and lands the user on the
+        // funnel board; an invalid one would stay on /login with an error.
+        cy.url().should('match', /\/funnel/);
+        cy.get('main').should('exist');
+        cy.get('[data-cy="new-opportunity-button"]').should('be.visible');
     });
 
     it('shows a generic error for invalid login credentials', () => {
@@ -116,18 +97,35 @@ describe('Auth — route protection (AUTH-02)', () => {
 
     it('redirects an authenticated user away from /login to the app', () => {
         const email = uniqueEmail();
-        cy.register(email); // creates the account
+        cy.register(email); // creates the account (still unverified)
 
         // Session via cy.request (see the `login` command).
         cy.login(email);
 
         cy.visit('/login');
-        // Observed behavior: the guest middleware falls back to
-        // route('home') (no 'dashboard' route exists), so authenticated
-        // users land on '/' — currently the Home shell, not a 404.
-        // TODO(funnel)/T17: '/' will redirect to /funnel once T17 ships.
-        cy.url().should('match', /\/$/);
-        cy.get('main').should('exist');
+        // Real behavior: the guest middleware falls back to route('home')
+        // (no 'dashboard' route exists) → '/' → the root redirect resolves
+        // the user state — unverified here, so the verification notice.
+        cy.url().should('match', /\/verify-email$/);
+        cy.get('[data-cy="resend-verification-button"]').should('be.visible');
+    });
+});
+
+describe('Auth — logout (AUTH-02 AC-3)', () => {
+    it('logs out from the app shell and lands on the login page', () => {
+        const email = uniqueEmail();
+        cy.register(email);
+        cy.waitForVerificationLink(email).then((link) => {
+            cy.visit(link); // verifies + logs in → /funnel
+        });
+        cy.url().should('match', /\/funnel/);
+
+        cy.get('[data-cy="logout-button"]').should('be.visible').click();
+        cy.url().should('match', /\/login$/);
+
+        // The session is invalidated: an app route bounces back to login.
+        cy.visit('/contacts');
+        cy.url().should('match', /\/login$/);
     });
 });
 
@@ -144,8 +142,14 @@ describe('Password reset', () => {
         // for the password broker — the user row is all it needs).
         cy.register(email);
 
-        // Registration logs the user in and lands on /verify-email. Guest
-        // routes redirect authenticated users, so log out first.
+        // Verify the account first (consume the queued verification e-mail):
+        // the login after the reset must land on the funnel, which is
+        // guarded by the `verified` middleware.
+        cy.waitForVerificationLink(email).then((link) => {
+            cy.visit(link); // verifies + logs in → /funnel
+        });
+
+        // Log out to reach the guest login page and ask for a reset link.
         cy.get('[data-cy="logout-button"]').click();
         cy.url().should('match', /\/login$/);
 
@@ -181,22 +185,15 @@ describe('Password reset', () => {
         cy.get('[data-cy="submit-button"]').click();
         cy.get('[data-cy="login-error"]').should('be.visible');
 
-        // The new password does authenticate. A UI submit would send the
-        // browser into the (still missing) /funnel route, so prove the
-        // credentials via a direct request instead: a valid login answers
-        // 302 to the intended URL, an invalid one back to /login.
-        cy.get('meta[name="csrf-token"]').then((meta) => {
-            cy.request({
-                method: 'POST',
-                url: '/login',
-                followRedirect: false,
-                headers: { 'X-CSRF-TOKEN': meta.attr('content') },
-                form: true,
-                body: { email, password: newPassword },
-            }).then((resp) => {
-                expect(resp.status).to.eq(302);
-                expect(resp.headers.location).to.include('/funnel');
-            });
-        });
+        // The new password does authenticate — the login lands on the
+        // funnel board. (The failed attempt with the old password above
+        // already proved invalid credentials re-render the login form.)
+        cy.get('[data-cy="email-input"]').clear().type(email);
+        cy.get('[data-cy="password-input"]').clear().type(newPassword);
+        cy.get('[data-cy="submit-button"]').click();
+
+        cy.url().should('match', /\/funnel/);
+        cy.get('main').should('exist');
+        cy.get('[data-cy="new-opportunity-button"]').should('be.visible');
     });
 });

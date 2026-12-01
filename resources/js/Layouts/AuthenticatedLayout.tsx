@@ -82,7 +82,7 @@ export default function AuthenticatedLayout({ children }: Props) {
                 </div>
 
                 <div
-                    className="flex flex-1 flex-col transition-all duration-300"
+                    className="flex min-w-0 flex-1 flex-col transition-all duration-300"
                     style={{
                         marginLeft: `calc(env(safe-area-inset-left) + ${marginLeft})`,
                     }}
