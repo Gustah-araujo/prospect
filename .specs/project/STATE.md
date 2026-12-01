@@ -24,6 +24,7 @@
 - TD5 resolvido em T4: notifications nativas de auth NÃO são queueable — `App\Notifications\VerifyEmail`/`ResetPassword` estendem as nativas + `ShouldQueue`; overrides nos métodos de envio do model User.
 - Código morto: `Components/DynamicIcon.tsx` importa `@/lib/icon-catalog` inexistente (nada o importa hoje; resolver em T17 se for usado).
 - **Fase 1 executada (2026-11-30 → 2026-12-01)**: 18 tasks, 14 commits, sub-agentes coder com TDD e gates entre etapas. Aprendizados: session interruption NÃO mata subagentes em background — antes de re-despachar, confirmar `git status` + arquivos alvo no momento atual (ocorreu colisão de 2 agentes T16, resolvida com abort duplo + validação da árvore). Bugs reais pegos no processo: regex do Mailpit nunca casava com `/email/verify`; crash React `removeChild` na reconciliação pós-drag (dragula move o node antes do setState); `global` indefinido no bundle por causa do dragula (polyfill no vite.config); overflow-x do board esticava o header (min-w-0).
+- **Execução Fase 2 (2026-12-01)**: model default dos sub-agentes coder/explorer (`opencode-go/mimo-v2.5`) indisponível nesta sessão — despachar com override `model: opencode-go/glm-5.3` (usado nas 11 tasks concluídas). T12 cancelado pelo usuário ANTES de escrever (árvore limpa). Guard defensivo do T10 (`transition` com `lead_status` null → 422 'Somente leads podem ser movidos no ciclo.') sem teste — cobrir no T12. Sessão pausada; retomada via `.specs/HANDOFF.md`.
 
 ## Todos
 
@@ -31,7 +32,7 @@
 - [x] Spec da Fase 2 — DONE (2026-12-01): `.specs/features/fase-2/spec.md` + `context.md`; 11 requirements (LEAD-01..04, CONF-01..03, ONB-01..03, NOTIF-01); decisões D9–D10; defaults confirmados por aprovação
 - [x] Design da Fase 2 — DONE (2026-12-01): `.specs/features/fase-2/design.md` — laravel/ai (SDK first-party), provider claude-haiku-5-5 via opencode-go (padrão fin, D11), ciclo do lead como colunas nullable em opportunities, gate read-only via middleware + shared prop, notificações database sync, ScriptedOnboardingAgent p/ E2E, testing routes /testing/*
 - [x] Tasks da Fase 2 — DONE (2026-12-01): 15 tasks em 4 fases com granularidade/diagrama/co-locação validados; merge-forwards explícitos (L2→T11, O2/O3→T8)
-- [ ] Execução da Fase 2 — em progresso (T1 [P] T2 despachados)
+- [ ] Execução da Fase 2 — **PAUSADA em 2026-12-01** no T11 (`4e60b06`): T1–T11 DONE (122 feature tests / 851 assertions, 40/40 E2E, gates verdes); T12 (Potencial + notificações) cancelado limpo → re-despachar; depois {T13 [P] T14} → T15. Retomada: ver `.specs/HANDOFF.md` + Progress Log em `tasks.md`
 - [ ] Limpeza menor: TODO(funnel) nos comentários de LoginController/EmailVerificationController; módulo morto `DynamicIcon.tsx` (`@/lib/icon-catalog` inexistente — usar ou remover)
 - [ ] Considerar `XDEBUG_MODE=coverage` no script composer `test-coverage` (exigido manualmente no container)
 

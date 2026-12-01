@@ -3,6 +3,24 @@
 **Design**: `.specs/features/fase-2/design.md`
 **Status**: Approved (2026-12-01) — execution in progress
 
+**Progress Log**:
+- T1 ✅ DONE (`962bec7`) — laravel/ai ^1.4 + provider opencode + HasConversations; 3 testes; migrations SDK aplicadas ao dev DB
+- T2 ✅ DONE (`b99a1f9`) — enum + 3 migrations + factory + scopes; 5 testes; SPEC_DEVIATION: notifications table precisa `timestamps()` no Laravel 13 (stub do framework); migrations aplicadas ao dev DB pelo orquestrador
+- Orquestrador: árvore validada, 59 tests/355 assertions verdes, `composer quality` + `npm run quality` verdes
+- T3 ✅ DONE (`8e223ae`) — AgentConfigService + middleware `agent.config` + shared props; 15 testes novos (74 total); regressão 403 da Fase 1 corrigida nos setups via factory `completed()`
+- T4 ✅ DONE (`7d1ed67`) — testing routes `/testing/*` (JSON, gate config-based) + `cy.completeAgentConfig()`; flags `.env`/`.env.example`/`phpunit.xml`; **Fase 1 E2E 26/26 verde** (setups com completeAgentConfig); 78 feature tests
+- **Fase A completa** (4/4 tasks)
+- T5 ✅ DONE (`bcada6b`) — Configurações (CONF-01) + alerta pendente (CONF-02) + disables (CONF-03 UI); 84 tests; 29/29 E2E
+- T6 ✅ DONE (`ac8fdda`) — OnboardingAgent (Promptable+RemembersConversations+HasTools, provider opencode) + 3 tools; 7 testes (91 total); descoberta documentada: `Tool::handle(Request)` + erro via ValidationException → re-pergunta do modelo
+- T9 ✅ DONE (`2e922be`) — checkbox "Enviar para os agentes" + `LeadCycleService::createLeadFromContact` (sem duplicata, desmarcar não destrói) + `has_active_lead`; 7 testes (98 total); specs Fase 1 intactas
+- T7 ✅ DONE (`383d483`) — OnboardingService + ScriptedOnboardingAgent (state machine por config, determinístico entre requests) + controller (throttle 20/min) + chat page + CTAs habilitados; 9 testes (107 total); Cypress 32/32 (O1/O4/O5); vendor APIs documentadas (ConversationStore+PaginatesConversations, StoredMessage)
+- T8 ✅ DONE (`4214905`) — redirects pós-login (login/verify/raiz) → onboarding quando config pendente; regressão feature+E2E corrigida; 112 tests; 34/34 E2E (O2 pula→read-only, O3 fluxo completo)
+- **Fase B completa** (T5–T9)
+- T10 ✅ DONE (`8d19743`) — LeadController + MoveLeadRequest + `transition` (terminal 422, promoção p/ funil em Novo) + resource com lead fields; 10 testes (122 total); SPEC_DEVIATION defensiva: guard p/ lead_status null (422 'Somente leads podem ser movidos no ciclo.' — sem teste, cobrir no T12)
+- T11 ✅ DONE (`4e60b06`) — types/lead + Pages/Leads + LeadsBoard (mold FunnelBoard) + badge Qualificado no funil + nav Leads; E2E 6 specs (40/40 total); L6 via técnica 422 do funnel (500 stub abre dialog do Inertia — documentado)
+- T12 ⏸ CANCELADO limpo em 2026-12-01 (usuário pausou a sessão; agente abortado antes de escrever — árvore íntegra em `4e60b06`) — re-despachar com o mesmo escopo + teste do guard T10 (null lead_status → 422)
+- T13 [P] T14 → T15 pendentes (e-mail P2, jornada J2 + suite completa, fechamento)
+
 **Infra de execução** (lições Fase 1 + AGENTS.md):
 
 - PHP/Composer/npm sempre no container: `docker exec -w /var/www/html/prospect wdocker-php85-1 <cmd>`
