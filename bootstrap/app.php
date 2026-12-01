@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAgentConfigComplete;
+use App\Http\Middleware\EnsureTestingRoutesEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'agent.config' => EnsureAgentConfigComplete::class,
+            'testing.routes' => EnsureTestingRoutesEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

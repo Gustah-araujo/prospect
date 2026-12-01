@@ -210,6 +210,29 @@ Cypress.Commands.add(
     },
 );
 
+/**
+ * Complete the CURRENTLY LOGGED-IN user's agent config through the
+ * testing-only route (T4), bypassing the onboarding chat. After this call
+ * the CONF-03 read-only gate is open for the session, so business
+ * mutations (create/edit/delete/move) succeed again — Fase 1 setups use
+ * it to recover from the gate regression.
+ *
+ * Must run while an app page is open (auth + verified): the CSRF token is
+ * read from the current document's meta tag, the same cy.request pattern
+ * as `login`/`seedNotifications`.
+ */
+Cypress.Commands.add('completeAgentConfig', () => {
+    cy.get('meta[name="csrf-token"]').then((meta) => {
+        return cy.request({
+            method: 'POST',
+            url: '/testing/agent-config',
+            headers: {
+                'X-CSRF-TOKEN': meta.attr('content'),
+            },
+        });
+    });
+});
+
 Cypress.Commands.add('seedNotifications', (count = 3, title = null) => {
     return cy.get('meta[name="csrf-token"]').then((meta) => {
         return cy.request({

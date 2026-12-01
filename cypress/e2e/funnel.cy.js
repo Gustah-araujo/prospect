@@ -90,6 +90,11 @@ const setupOpportunityInNew = (title) => {
     const contactName = `Contato ${ts}`;
 
     registerVerifiedAndOpenFunnel(email);
+    // The agent-config gate (CONF-03) blocks mutations while the config
+    // is pending — complete it through the testing route (T4). Applies to
+    // every spec that starts from this helper (drag/rollback/terminal/
+    // delete — all mutate data).
+    cy.completeAgentConfig();
     seedContact({ name: contactName, email: `contato-${ts}@example.com` });
     cy.reload(); // board + combobox props now include the contact
 
@@ -147,6 +152,9 @@ describe('Funnel — create (PIPE-01)', () => {
         const title = `Landing page ${ts}`;
 
         registerVerifiedAndOpenFunnel(email);
+        // Seeding the contact + creating the opportunity are mutations —
+        // open the agent-config gate first (T4).
+        cy.completeAgentConfig();
         seedContact({ name: contactName, email: `ana-${ts}@example.com` });
         cy.reload();
 

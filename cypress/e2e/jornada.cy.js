@@ -75,6 +75,11 @@ describe('Jornada crítica (J1) — MVP reference journey', () => {
             cy.get(columnSelector(stage)).should('exist');
         }
 
+        // 1.5 The agent-config gate (CONF-03) blocks business mutations
+        //     while the config is pending — complete it through the
+        //     testing route (T4) so the journey can proceed.
+        cy.completeAgentConfig();
+
         // 2. First contact through the UI: sidebar → contacts → dialog.
         cy.get('[data-cy="nav-contacts"]').click();
         cy.url().should('match', /\/contacts/);

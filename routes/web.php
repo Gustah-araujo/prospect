@@ -6,8 +6,11 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\OpportunityController;
+use App\Models\User;
+use App\Services\AgentConfigService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 // Single entry point: every landing lands on a sensible target instead of an
 // empty shell page (TD8). The `home` name is what the guest middleware falls
@@ -95,4 +98,70 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->whereUuid('opportunity')
         ->middleware('agent.config')
         ->name('opportunities.destroy');
+});
+
+// Testing-only routes (T4): data setup for the PHPUnit and Cypress suites —
+// the `testing.routes` middleware answers 404 unless `testing_routes.enabled`
+// is on (local dev `.env` and phpunit.xml set TESTING_ROUTES=true; production
+// keeps it off). Deliberately NOT behind the `agent.config` gate: this is the
+// test-side unlock for CONF-03. Responses are plain JSON (no ApiResource):
+// test infra consumed by cy.request, never rendered by the frontend.
+Route::middleware(['auth', 'verified', 'testing.routes'])->group(function (): void {
+    Route::post('/testing/agent-config', function (Request $request) {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(404);
+        }
+
+        AgentConfigService::updateManually($user, [
+            'service_description' => 'Serviço de teste',
+            'niches' => 'Nichos de teste',
+            'tone_summary' => 'Tom de teste',
+        ]);
+
+        return response()->json(['completed' => true]);
+    })->name('testing.agent-config');
+
+    Route::post('/testing/notifications', function (Request $request) {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(404);
+        }
+
+        // Testing-infra payload handling (not business validation): the
+        // Cypress `seedNotifications` command sends `{ count, title }`.
+        $countInput = $request->input('count', 3);
+        $count = is_numeric($countInput) ? (int) $countInput : 3;
+        $count = max(1, min($count, 50));
+        $titleInput = $request->input('title');
+        $title = is_string($titleInput) ? trim($titleInput) : '';
+
+        $user->notifications()->createMany(array_map(
+            fn (): array => [
+                'id' => (string) Str::uuid(),
+                'type' => 'testing',
+                'data' => [
+                    'title' => $title !== '' ? $title : 'Notificação de teste',
+                    'body' => 'Notificação criada pela rota de teste.',
+                ],
+            ],
+            range(1, $count),
+        ));
+
+        return response()->json(['created' => $count]);
+    })->name('testing.notifications');
+
+    Route::delete('/testing/notifications', function (Request $request) {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(404);
+        }
+
+        $user->notifications()->delete();
+
+        return response()->json(['cleared' => true]);
+    })->name('testing.notifications.clear');
 });

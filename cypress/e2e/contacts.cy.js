@@ -52,6 +52,9 @@ describe('Contacts — create (CNT-01)', () => {
     it('creates a contact through the dialog and lists it', () => {
         const email = uniqueEmail();
         registerVerifiedAndOpenContacts(email);
+        // The agent-config gate (CONF-03) blocks mutations while the
+        // config is pending — complete it through the testing route.
+        cy.completeAgentConfig();
 
         const contactName = `Ana Silva ${Date.now()}`;
         cy.get('[data-cy="new-contact-button"]').click();
@@ -74,6 +77,8 @@ describe('Contacts — search (CNT-02)', () => {
     it('filters the list by name and by e-mail', () => {
         const email = uniqueEmail();
         registerVerifiedAndOpenContacts(email);
+        // Seeding contacts is a mutation — open the gate first.
+        cy.completeAgentConfig();
 
         const ts = Date.now();
         const contactA = `Bruno Costa ${ts}`;
@@ -113,6 +118,8 @@ describe('Contacts — edit (CNT-03)', () => {
     it('edits a contact and reflects the change in the list', () => {
         const email = uniqueEmail();
         registerVerifiedAndOpenContacts(email);
+        // Seeding + editing are mutations — open the gate first.
+        cy.completeAgentConfig();
 
         const ts = Date.now();
         const originalName = `Diego Ramos ${ts}`;
@@ -142,6 +149,8 @@ describe('Contacts — delete (CNT-03)', () => {
     it('deletes a contact after confirmation and it leaves the list', () => {
         const email = uniqueEmail();
         registerVerifiedAndOpenContacts(email);
+        // Seeding + deleting are mutations — open the gate first.
+        cy.completeAgentConfig();
 
         const ts = Date.now();
         const contactName = `Eduarda Lima ${ts}`;
