@@ -24,6 +24,7 @@ class StoreContactRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:255'],
             'company' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
+            'send_to_agents' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -39,6 +40,7 @@ class StoreContactRequest extends FormRequest
             'email.max' => 'O e-mail não pode ter mais de 255 caracteres.',
             'phone.max' => 'O telefone não pode ter mais de 255 caracteres.',
             'company.max' => 'A empresa não pode ter mais de 255 caracteres.',
+            'send_to_agents.boolean' => 'O envio para os agentes deve ser verdadeiro ou falso.',
         ];
     }
 }

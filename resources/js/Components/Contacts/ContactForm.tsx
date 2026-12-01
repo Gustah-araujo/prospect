@@ -2,6 +2,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -21,6 +22,7 @@ interface ContactFormData {
     phone: string;
     company: string;
     notes: string;
+    send_to_agents: boolean;
 }
 
 interface Props {
@@ -31,6 +33,22 @@ interface Props {
 }
 
 /**
+ * Initial form data: create starts empty; edit seeds the contact's
+ * current values.
+ *
+ * LEAD-01: `send_to_agents` defaults to CHECKED in create mode and, in
+ * edit mode, reflects whether the contact already has an active lead.
+ */
+const buildInitialData = (contact: Contact | null): ContactFormData => ({
+    name: contact?.name ?? '',
+    email: contact?.email ?? '',
+    phone: contact?.phone ?? '',
+    company: contact?.company ?? '',
+    notes: contact?.notes ?? '',
+    send_to_agents: contact === null ? true : contact.has_active_lead,
+});
+
+/**
  * Create/edit contact dialog (TD2). The parent mounts this component only
  * while it is open, so the form always starts fresh from `contact`.
  *
@@ -39,13 +57,7 @@ interface Props {
  * buttons and the backend gate are the first two layers.
  */
 export default function ContactForm({ contact, onClose }: Props) {
-    const form = useForm<ContactFormData>({
-        name: contact?.name ?? '',
-        email: contact?.email ?? '',
-        phone: contact?.phone ?? '',
-        company: contact?.company ?? '',
-        notes: contact?.notes ?? '',
-    });
+    const form = useForm<ContactFormData>(buildInitialData(contact));
 
     const configPending = !usePage().props.agent_config.complete;
 
@@ -169,6 +181,32 @@ export default function ContactForm({ contact, onClose }: Props) {
                                 {form.errors.notes}
                             </p>
                         )}
+                    </div>
+
+                    <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                            <Checkbox
+                                id="send-to-agents"
+                                checked={form.data.send_to_agents}
+                                onCheckedChange={(checked) =>
+                                    form.setData(
+                                        'send_to_agents',
+                                        checked === true,
+                                    )
+                                }
+                                data-cy="send-to-agents-checkbox"
+                            />
+                            <Label
+                                htmlFor="send-to-agents"
+                                className="cursor-pointer font-normal"
+                            >
+                                Enviar para os agentes
+                            </Label>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            O lead entra na fila dos agentes para pesquisa e
+                            qualificação.
+                        </p>
                     </div>
 
                     <DialogFooter>

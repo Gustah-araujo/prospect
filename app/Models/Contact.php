@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\LeadCycleStatus;
 use Database\Factories\ContactFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -17,6 +18,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property string $id
  * @property int $user_id
+ * @property User $user
  * @property string $name
  * @property string|null $email
  * @property string|null $phone
@@ -42,5 +44,21 @@ class Contact extends Model
     public function opportunities(): HasMany
     {
         return $this->hasMany(Opportunity::class);
+    }
+
+    /**
+     * Whether the contact already has a lead in an ACTIVE pre-qualification
+     * status (nao_enriquecido/enriquecido). Terminal statuses (qualificado/
+     * reprovado) do not count — the contact is free to receive a new lead
+     * after the old one leaves the queue (LEAD-01).
+     */
+    public function hasActiveLead(): bool
+    {
+        return $this->opportunities()
+            ->whereIn('lead_status', [
+                LeadCycleStatus::NotEnriched->value,
+                LeadCycleStatus::Enriched->value,
+            ])
+            ->exists();
     }
 }

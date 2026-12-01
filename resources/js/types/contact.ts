@@ -5,6 +5,8 @@ export interface Contact {
     phone: string | null;
     company: string | null;
     notes: string | null;
+    /** Whether the contact already has an active lead queued for the agents (LEAD-01). */
+    has_active_lead: boolean;
     created_at: string;
     updated_at: string;
 }
