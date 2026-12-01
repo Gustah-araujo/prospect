@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Ai;
+
+use App\Ai\Agents\OnboardingAgent;
+use App\Ai\Tools\CompleteOnboarding;
+use App\Ai\Tools\RecordStyleExample;
+use App\Ai\Tools\SaveServiceProfile;
+use App\Models\AgentConfig;
+use App\Models\User;
+use App\Services\AgentConfigService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Laravel\Ai\Tools\Request;
+use Laravel\Ai\Tools\ToolNameResolver;
+use Tests\TestCase;
+
+/**
+ * ONB-01.2 (LLM interview) / ONB-02 (style simulation): the onboarding
+ * agent chats with the user and records the learned identity incrementally
+ * into AgentConfig through its three tools.
+ *
+ * The agent wiring is exercised under the SDK fake — zero real API calls.
+ * Fakes intercept responses, so the tools are invoked directly, exactly
+ * the way the gateway would ($tool->handle(new Request($arguments))).
+ */
+class OnboardingAgentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    // ------------------------------------------------------------------
+    // Agent wiring (fake gateway — validates Promptable, Remembers
+    // Conversations and the opencode provider plumbing, no HTTP).
+    // ------------------------------------------------------------------
+
+    public function test_agent_returns_canned_response_and_remembers_the_conversation(): void
+    {
+        $user = User::factory()->create();
+
+        OnboardingAgent::fake(['Olá! Vamos configurar seu assistente.']);
+
+        $response = OnboardingAgent::make(user: $user)
+            ->forUser($user)
+            ->prompt('oi', provider: 'opencode');
+
+        $this->assertSame('Olá! Vamos configurar seu assistente.', (string) $response);
+        OnboardingAgent::assertPrompted('oi');
+        OnboardingAgent::assertPromptedTimes(1);
+
+        // RemembersConversations: the turn lands in a stored conversation.
+        $this->assertNotNull($response->conversationId);
+        $this->assertDatabaseHas('agent_conversation_messages', [
+            'conversation_id' => $response->conversationId,
+            'role' => 'user',
+            'content' => 'oi',
+        ]);
+    }
+
+    // ------------------------------------------------------------------
+    // The agent's brain.
+    // ------------------------------------------------------------------
+
+    public function test_instructions_cover_the_full_onboarding_flow(): void
+    {
+        $user = User::factory()->create();
+
+        $instructions = (string) (new OnboardingAgent($user))->instructions();
+
+        $this->assertNotSame('', trim($instructions));
+
+        // The three tools the flow depends on, called by name.
+        foreach (['SaveServiceProfile', 'RecordStyleExample', 'CompleteOnboarding'] as $toolName) {
+            $this->assertStringContainsString($toolName, $instructions);
+        }
+
+        // Interview about profession, service, differentials and niche limits.
+        $this->assertStringContainsStringIgnoringCase('entrevista', $instructions);
+        $this->assertStringContainsStringIgnoringCase('profissão', $instructions);
+        $this->assertStringContainsStringIgnoringCase('nichos', $instructions);
+
+        // Simulation with an enacted lead persona.
+        $this->assertStringContainsStringIgnoringCase('persona', $instructions);
+        $this->assertStringContainsStringIgnoringCase('cenário', $instructions);
+
+        // Ground rules.
+        $this->assertStringContainsStringIgnoringCase('português', $instructions);
+        $this->assertStringContainsStringIgnoringCase('uma pergunta por vez', $instructions);
+    }
+
+    public function test_agent_exposes_the_three_recording_tools_bound_to_the_user(): void
+    {
+        $user = User::factory()->create();
+
+        $tools = [...(new OnboardingAgent($user))->tools()];
+
+        $this->assertCount(3, $tools);
+        $this->assertInstanceOf(SaveServiceProfile::class, $tools[0]);
+        $this->assertInstanceOf(RecordStyleExample::class, $tools[1]);
+        $this->assertInstanceOf(CompleteOnboarding::class, $tools[2]);
+
+        // The names the model calls the tools by, and the user they act for.
+        $this->assertSame('SaveServiceProfile', ToolNameResolver::resolve($tools[0]));
+        $this->assertSame('RecordStyleExample', ToolNameResolver::resolve($tools[1]));
+        $this->assertSame('CompleteOnboarding', ToolNameResolver::resolve($tools[2]));
+
+        foreach ($tools as $tool) {
+            $this->assertSame($user->id, $tool->user->id);
+            $this->assertNotSame('', trim((string) $tool->description()));
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Tools — invoked directly, as the gateway would.
+    // ------------------------------------------------------------------
+
+    public function test_save_service_profile_tool_persists_identity_fields(): void
+    {
+        $user = User::factory()->create();
+
+        $result = (new SaveServiceProfile($user))->handle(new Request([
+            'service_description' => 'Designer de marcas para pequenos negócios, com identidade visual completa e entrega rápida.',
+            'niches' => 'Atende food trucks e lojas de bairro; não atende empresas de tecnologia nem partidos políticos.',
+        ]));
+
+        $this->assertNotSame('', trim((string) $result));
+
+        // Identity persisted, but the config stays incomplete while the
+        // tone summary is still missing (monotonic gate not opened early).
+        $this->assertDatabaseHas('agent_configs', [
+            'user_id' => $user->id,
+            'service_description' => 'Designer de marcas para pequenos negócios, com identidade visual completa e entrega rápida.',
+            'niches' => 'Atende food trucks e lojas de bairro; não atende empresas de tecnologia nem partidos políticos.',
+            'config_completed_at' => null,
+        ]);
+    }
+
+    public function test_record_style_example_tool_appends_scenario_and_response_pairs(): void
+    {
+        $user = User::factory()->create();
+        AgentConfig::factory()->forUser($user)->create();
+
+        $tool = new RecordStyleExample($user);
+
+        $tool->handle(new Request([
+            'scenario' => 'Marina, dona de floricultura, pergunta por mensagem se você entrega buquês semanais para escritórios.',
+            'response' => 'Oi, Marina! Sim, entrego semanalmente para escritórios — quer que eu te mande as opções de hoje?',
+        ]));
+
+        $tool->handle(new Request([
+            'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
+            'response' => 'Entendo, Rafael! O valor já inclui a consultoria completa — posso dividir em três vezes, ajuda?',
+        ]));
+
+        $config = $user->agentConfig()->firstOrFail();
+
+        $this->assertSame([
+            [
+                'scenario' => 'Marina, dona de floricultura, pergunta por mensagem se você entrega buquês semanais para escritórios.',
+                'response' => 'Oi, Marina! Sim, entrego semanalmente para escritórios — quer que eu te mande as opções de hoje?',
+            ],
+            [
+                'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
+                'response' => 'Entendo, Rafael! O valor já inclui a consultoria completa — posso dividir em três vezes, ajuda?',
+            ],
+        ], $config->style_examples);
+    }
+
+    public function test_complete_onboarding_tool_rejects_completion_with_missing_identity(): void
+    {
+        $user = User::factory()->create();
+
+        AgentConfig::factory()->forUser($user)->create([
+            'service_description' => 'Consultor financeiro para autônomos.',
+            'niches' => null,
+        ]);
+
+        try {
+            (new CompleteOnboarding($user))->handle(new Request([
+                'tone_summary' => 'Direto, cordial e objetivo.',
+            ]));
+
+            $this->fail('Expected CompleteOnboarding to reject the completion while niches is missing.');
+        } catch (ValidationException $exception) {
+            // The vendor convention: a ValidationException from a tool is
+            // surfaced to the model as the tool result so it can re-ask.
+            $errors = $exception->errors();
+
+            $this->assertArrayNotHasKey('service_description', $errors);
+            $this->assertArrayHasKey('niches', $errors);
+            $this->assertStringContainsStringIgnoringCase('nichos', implode(' ', $errors['niches']));
+            $this->assertStringContainsString('SaveServiceProfile', implode(' ', $errors['niches']));
+        }
+
+        $this->assertFalse(AgentConfigService::isComplete($user));
+        $this->assertDatabaseHas('agent_configs', [
+            'user_id' => $user->id,
+            'config_completed_at' => null,
+        ]);
+    }
+
+    public function test_complete_onboarding_tool_completes_the_config_when_identity_is_present(): void
+    {
+        $user = User::factory()->create();
+
+        // The agent flow fills service + niches first (ONB-01.2)...
+        (new SaveServiceProfile($user))->handle(new Request([
+            'service_description' => 'Consultor financeiro para autônomos e MEIs.',
+            'niches' => 'Atende autônomos de beleza e food service; não atende condomínios.',
+        ]));
+
+        // ...then observes the tone during the simulation and finishes (ONB-02).
+        $result = (new CompleteOnboarding($user))->handle(new Request([
+            'tone_summary' => 'Cordial, direto e sem jargões técnicos.',
+        ]));
+
+        $this->assertNotSame('', trim((string) $result));
+
+        $config = $user->agentConfig()->firstOrFail();
+
+        $this->assertSame('Cordial, direto e sem jargões técnicos.', $config->tone_summary);
+        $this->assertNotNull($config->config_completed_at);
+        $this->assertTrue(AgentConfigService::isComplete($user));
+    }
+}
