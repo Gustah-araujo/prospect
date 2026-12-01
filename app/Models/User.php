@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Laravel\Ai\Concerns\HasConversations;
 
 /**
  * @property int $id
@@ -31,6 +32,8 @@ use Illuminate\Support\Carbon;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
+    use HasConversations;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
