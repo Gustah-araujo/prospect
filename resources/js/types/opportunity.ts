@@ -1,0 +1,65 @@
+import type { Contact } from '@/types/contact';
+
+export type OpportunityStage =
+    'new' | 'contacted' | 'proposal' | 'won' | 'lost';
+
+/** Column order on the board — mirrors `OpportunityStage` (app/Enums). */
+export const OPPORTUNITY_STAGES: readonly OpportunityStage[] = [
+    'new',
+    'contacted',
+    'proposal',
+    'won',
+    'lost',
+] as const;
+
+/** pt-BR labels for the UI — mirrors `OpportunityStage::label()`. */
+export const STAGE_LABELS: Record<OpportunityStage, string> = {
+    new: 'Novo',
+    contacted: 'Contatado',
+    proposal: 'Proposta',
+    won: 'Ganho',
+    lost: 'Perdido',
+};
+
+/** Terminal stages (won/lost) anchor their cards — drag out is blocked. */
+export function isTerminalStage(stage: OpportunityStage): boolean {
+    return stage === 'won' || stage === 'lost';
+}
+
+/** Shape delivered by `OpportunityResource` as the flat board prop. */
+export interface Opportunity {
+    id: string; // UUID
+    title: string;
+    stage: OpportunityStage;
+    value: number | null;
+    position: number;
+    closed_at: string | null;
+    created_at: string;
+    contact: Contact;
+}
+
+export type OpportunityColumns = Record<OpportunityStage, Opportunity[]>;
+
+/**
+ * Groups the FLAT list delivered by the backend (ordered by stage + position)
+ * into the five board columns, each sorted by position ascending.
+ */
+export function groupOpportunitiesByStage(
+    opportunities: Opportunity[],
+): OpportunityColumns {
+    const columns: OpportunityColumns = {
+        new: [],
+        contacted: [],
+        proposal: [],
+        won: [],
+        lost: [],
+    };
+
+    for (const opportunity of [...opportunities].sort(
+        (a, b) => a.position - b.position,
+    )) {
+        columns[opportunity.stage].push(opportunity);
+    }
+
+    return columns;
+}

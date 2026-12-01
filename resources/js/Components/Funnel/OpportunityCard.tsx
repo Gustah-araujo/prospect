@@ -1,0 +1,67 @@
+import type { Opportunity } from '@/types/opportunity';
+import { isTerminalStage } from '@/types/opportunity';
+import { formatCurrency } from '@/lib/format-currency';
+import { cn } from '@/lib/utils';
+
+interface Props {
+    opportunity: Opportunity;
+}
+
+/**
+ * Formats `closed_at` as dd/mm/yyyy (terminal-stage timestamp).
+ */
+function formatClosedAt(isoDate: string): string {
+    const date = new Date(isoDate);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    return `${day}/${month}/${date.getFullYear()}`;
+}
+
+/**
+ * Draggable board card. `data-id`/`data-stage` feed dragula's moves/drop
+ * logic; the root carries the E2E selector `opportunity-card-{uuid}`.
+ */
+export default function OpportunityCard({ opportunity }: Props) {
+    const { id, title, stage, value, closed_at, contact } = opportunity;
+    const terminal = isTerminalStage(stage);
+
+    return (
+        <div
+            data-cy={`opportunity-card-${id}`}
+            data-id={id}
+            data-stage={stage}
+            className={cn(
+                'rounded-md border bg-card p-3 shadow-sm',
+                terminal
+                    ? 'cursor-default'
+                    : 'cursor-grab active:cursor-grabbing',
+            )}
+        >
+            <div data-cy="opportunity-card">
+                <p className="text-sm font-medium">{title}</p>
+                <div className="mt-1 flex items-baseline justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">
+                        {contact.name}
+                    </span>
+                    {value !== null && (
+                        <span className="text-sm font-semibold">
+                            {formatCurrency(value)}
+                        </span>
+                    )}
+                </div>
+                {terminal && closed_at && (
+                    <p
+                        className={cn(
+                            'mt-2 text-xs font-medium',
+                            stage === 'won'
+                                ? 'text-emerald-600'
+                                : 'text-rose-600',
+                        )}
+                    >
+                        Fechado em {formatClosedAt(closed_at)}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}
