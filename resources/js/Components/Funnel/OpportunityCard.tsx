@@ -38,7 +38,8 @@ export default function OpportunityCard({
     onEdit,
     onDelete,
 }: Props) {
-    const { id, title, stage, value, closed_at, contact } = opportunity;
+    const { id, title, stage, lead_status, value, closed_at, contact } =
+        opportunity;
     const terminal = isTerminalStage(stage);
     const actionsDisabled = !usePage().props.agent_config.complete;
 
@@ -94,6 +95,17 @@ export default function OpportunityCard({
                         </span>
                     )}
                 </div>
+                {/* LEAD-03 promotion: a qualified lead joins the funnel
+                    carrying this badge — a filled primary pill, visually
+                    distinct from the plain emerald/rose terminal text. */}
+                {lead_status === 'qualificado' && (
+                    <span
+                        data-cy="qualified-badge"
+                        className="mt-2 inline-flex w-fit items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                    >
+                        Qualificado
+                    </span>
+                )}
                 {terminal && closed_at && (
                     <p
                         className={cn(

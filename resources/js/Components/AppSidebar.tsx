@@ -4,6 +4,7 @@ import {
     ChevronRight,
     KanbanSquare,
     Settings,
+    Sparkles,
     Users,
     type LucideIcon,
 } from 'lucide-react';
@@ -43,6 +44,12 @@ export default function AppSidebar({ collapsed, onToggle }: Props) {
                     href: '/funnel',
                     icon: KanbanSquare,
                     testId: 'nav-funnel',
+                },
+                {
+                    label: 'Leads',
+                    href: '/leads',
+                    icon: Sparkles,
+                    testId: 'nav-leads',
                 },
                 {
                     label: 'Contatos',

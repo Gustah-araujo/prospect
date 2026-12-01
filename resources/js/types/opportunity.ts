@@ -1,3 +1,4 @@
+import type { LeadCycleStatus } from '@/types/lead';
 import type { Contact } from '@/types/contact';
 
 export type OpportunityStage =
@@ -31,6 +32,9 @@ export interface Opportunity {
     id: string; // UUID
     title: string;
     stage: OpportunityStage;
+    // Lead-cycle fields (LEAD-02): null / false for plain funnel cards.
+    lead_status: LeadCycleStatus | null;
+    is_potential: boolean;
     value: number | null;
     position: number;
     closed_at: string | null;
