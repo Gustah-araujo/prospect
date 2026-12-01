@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\LeadController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OpportunityController;
 use App\Models\User;
@@ -132,6 +133,16 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->whereUuid('opportunity')
         ->middleware('agent.config')
         ->name('opportunities.destroy');
+
+    // Leads board (LEAD-02/03): read view is open (like the funnel board);
+    // only the cycle transition is a business mutation gated by
+    // `agent.config`. Same whereUuid/ownership strategy as above.
+    Route::get('/leads', [LeadController::class, 'index'])
+        ->name('leads.index');
+    Route::patch('/leads/{opportunity}/transition', [LeadController::class, 'transition'])
+        ->whereUuid('opportunity')
+        ->middleware('agent.config')
+        ->name('leads.transition');
 });
 
 // Testing-only routes (T4): data setup for the PHPUnit and Cypress suites —

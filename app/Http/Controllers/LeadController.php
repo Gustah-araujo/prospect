@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\MoveLeadRequest;
+use App\Http\Resources\OpportunityResource;
+use App\Models\Opportunity;
+use App\Models\User;
+use App\Services\LeadCycleService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Leads board controller (LEAD-02/03). `index` returns the user's
+ * pre-qualification leads as a FLAT list ordered by lead status + position
+ * (design decision — the Leads/Index page groups by status client-side);
+ * `transition` is the Kanban drag action and only redirects (the page keeps
+ * state client-side), with the promotion to the funnel handled inside
+ * LeadCycleService::transition.
+ *
+ * Ownership strategy: same as OpportunityController — models are resolved
+ * THROUGH the owner's relation (`findOwnedLead`), so a cross-user UUID is
+ * simply not found — the request never reaches a foreign model and the
+ * response is a 404 with no existence leak. Policies stay registered as a
+ * defense-in-depth check (auto-discovered `App\Policies\OpportunityPolicy`).
+ *
+ * Terminal-status rejection happens inside LeadCycleService::transition as
+ * a ValidationException, rendered as 422 with a pt-BR message on the
+ * `cycle_status` field — the same error shape the frontend already handles.
+ */
+class LeadController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $leads = Opportunity::query()->forLeadsBoard($this->owner($request))->get();
+
+        return Inertia::render('Leads/Index', [
+            'leads' => OpportunityResource::collection($leads),
+        ]);
+    }
+
+    public function transition(MoveLeadRequest $request): RedirectResponse
+    {
+        $lead = $this->findOwnedLead($request);
+
+        $this->authorize('update', $lead);
+
+        LeadCycleService::transition($lead, $request->cycleStatus(), $request->position());
+
+        // No toast/flash on purpose — board mutation pattern (mirrors
+        // opportunities.move: the page keeps its state client-side).
+        return redirect()->route('leads.index');
+    }
+
+    /**
+     * Resolve the lead scoped to the current user; a UUID owned by another
+     * user (or an invalid one) becomes a plain 404.
+     */
+    private function findOwnedLead(Request $request): Opportunity
+    {
+        $lead = $this->owner($request)->opportunities()
+            ->whereKey((string) $request->route('opportunity'))
+            ->first();
+
+        if ($lead === null) {
+            abort(404);
+        }
+
+        return $lead;
+    }
+
+    /**
+     * The `auth` middleware guarantees an authenticated user on these routes.
+     */
+    private function owner(Request $request): User
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(404);
+        }
+
+        return $user;
+    }
+}
