@@ -9,18 +9,23 @@ use App\Http\Resources\OpportunityResource;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Services\LeadCycleService;
+use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Leads board controller (LEAD-02/03). `index` returns the user's
+ * Leads board controller (LEAD-02/03/04). `index` returns the user's
  * pre-qualification leads as a FLAT list ordered by lead status + position
  * (design decision — the Leads/Index page groups by status client-side);
  * `transition` is the Kanban drag action and only redirects (the page keeps
  * state client-side), with the promotion to the funnel handled inside
  * LeadCycleService::transition.
+ *
+ * `markPotential`/`unmarkPotential` (LEAD-04) act on QUALIFIED funnel cards
+ * and redirect back to the funnel with a flash toast (board props re-render
+ * carries the flag + notification).
  *
  * Ownership strategy: same as OpportunityController — models are resolved
  * THROUGH the owner's relation (`findOwnedLead`), so a cross-user UUID is
@@ -54,6 +59,32 @@ class LeadController extends Controller
         // No toast/flash on purpose — board mutation pattern (mirrors
         // opportunities.move: the page keeps its state client-side).
         return redirect()->route('leads.index');
+    }
+
+    public function markPotential(Request $request): RedirectResponse
+    {
+        $lead = $this->findOwnedLead($request);
+
+        $this->authorize('update', $lead);
+
+        LeadCycleService::markPotential($lead);
+
+        Toast::success('Lead marcado como Potencial!');
+
+        return redirect()->route('funnel.index');
+    }
+
+    public function unmarkPotential(Request $request): RedirectResponse
+    {
+        $lead = $this->findOwnedLead($request);
+
+        $this->authorize('update', $lead);
+
+        LeadCycleService::unmarkPotential($lead);
+
+        Toast::success('Lead desmarcado de Potencial!');
+
+        return redirect()->route('funnel.index');
     }
 
     /**

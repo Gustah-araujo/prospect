@@ -308,3 +308,55 @@ describe('Leads — rollback (LEAD-03)', () => {
         );
     });
 });
+
+describe('Leads — potencial + notificações (LEAD-04)', () => {
+    it('marks a qualified card as Potencial, gets notified, and reads the notification', () => {
+        const contactName = `Felipe Potencial ${Date.now()}`;
+        setupLeadInNotEnriched(contactName);
+
+        // Qualify first (promotion flow): the lead leaves the leads board
+        // and joins the funnel carrying the qualified badge.
+        cy.intercept('PATCH', '**/leads/*/transition').as('transitionRequest');
+        dragLeadToColumn(contactName, 'qualificado');
+        cy.wait('@transitionRequest')
+            .its('response.statusCode')
+            .should('satisfy', (code) => code === 200 || code === 303);
+
+        // On the funnel the qualified card exposes the Potencial action.
+        cy.visit('/funnel');
+        cy.get('[data-cy="column-new"]').should('contain', contactName);
+        cy.contains('[data-cy="opportunity-card"]', contactName)
+            .find('[data-cy="card-potential-button"]')
+            .should('be.visible')
+            .click();
+
+        cy.assertToast('success', 'Lead marcado como Potencial!');
+
+        // The card is highlighted with the Potencial badge.
+        cy.contains('[data-cy="opportunity-card"]', contactName)
+            .find('[data-cy="potential-badge"]')
+            .should('be.visible');
+
+        // The database channel is sync — the bell badge shows up right on
+        // the redirect's re-render.
+        cy.get('[data-cy="notifications-bell"]')
+            .find('[data-cy="notifications-badge"]')
+            .should('contain', '1');
+
+        // Open the notifications page from the bell.
+        cy.get('[data-cy="notifications-bell"]').click();
+        cy.url().should('match', /\/notificacoes/);
+        cy.get('[data-cy="notification-item"]').should(
+            'contain',
+            contactName,
+        );
+
+        // Mark it as read: the unread list empties and the bell badge
+        // drops with the next render's shared prop.
+        cy.get('[data-cy="notification-read-button"]').click();
+        cy.get('[data-cy="notification-read-button"]').should('not.exist');
+        cy.get('[data-cy="notifications-bell"]')
+            .find('[data-cy="notifications-badge"]')
+            .should('not.exist');
+    });
+});

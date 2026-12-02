@@ -9,6 +9,7 @@ use App\Enums\OpportunityStage;
 use App\Models\Contact;
 use App\Models\Opportunity;
 use App\Models\User;
+use App\Notifications\LeadMarkedPotential;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -129,5 +130,39 @@ class LeadCycleService
 
             return $lead;
         });
+    }
+
+    /**
+     * Flag a qualified funnel card as Potencial (LEAD-04): sets
+     * `is_potential` and creates the owner's in-app notification — both in
+     * one transaction, so the bell never lights up for a flag that failed
+     * to persist. The database channel is sync on purpose (instant badge,
+     * no worker in dev/E2E).
+     */
+    public static function markPotential(Opportunity $opportunity): void
+    {
+        DB::transaction(function () use ($opportunity): void {
+            $opportunity->forceFill(['is_potential' => true])->save();
+
+            // The notification data carries the contact name — load it
+            // (soft-deleted contacts simply leave the name out).
+            $opportunity->loadMissing('user', 'contact');
+
+            $owner = $opportunity->user;
+
+            // user_id is a non-null FK: every opportunity has its owner.
+            assert($owner instanceof User);
+
+            $owner->notify(new LeadMarkedPotential($opportunity));
+        });
+    }
+
+    /**
+     * Revert the Potencial flag (LEAD-04): a quiet flag-only change — no
+     * notification is created for an unmark.
+     */
+    public static function unmarkPotential(Opportunity $opportunity): void
+    {
+        $opportunity->forceFill(['is_potential' => false])->save();
     }
 }

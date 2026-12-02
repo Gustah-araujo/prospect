@@ -1,10 +1,12 @@
-import { Pencil, Trash2 } from 'lucide-react';
-import { usePage } from '@inertiajs/react';
+import { Pencil, Star, Trash2 } from 'lucide-react';
+import { router, usePage } from '@inertiajs/react';
+import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import type { Opportunity } from '@/types/opportunity';
 import { isTerminalStage } from '@/types/opportunity';
 import { formatCurrency } from '@/lib/format-currency';
+import { dispatchToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -29,19 +31,60 @@ function formatClosedAt(isoDate: string): string {
  * Draggable board card. `data-id`/`data-stage` feed dragula's moves/drop
  * logic; the root carries the E2E selector `opportunity-card-{uuid}`.
  *
+ * LEAD-04: qualified, non-terminal cards gain the Potencial toggle (star).
+ * Marking persists through `leads.potential`, flashes a toast and
+ * redirects back to the funnel — the fresh props carry the flag that
+ * highlights the card (amber tint + badge).
+ *
  * While the agent config is pending (CONF-03 UI) the card is read-only:
- * edit/delete are disabled and the cursor stops advertising a drag the
- * board would refuse anyway.
+ * edit/delete/potential are disabled and the cursor stops advertising a
+ * drag the board would refuse anyway.
  */
 export default function OpportunityCard({
     opportunity,
     onEdit,
     onDelete,
 }: Props) {
-    const { id, title, stage, lead_status, value, closed_at, contact } =
-        opportunity;
+    const {
+        id,
+        title,
+        stage,
+        lead_status,
+        is_potential,
+        value,
+        closed_at,
+        contact,
+    } = opportunity;
     const terminal = isTerminalStage(stage);
     const actionsDisabled = !usePage().props.agent_config.complete;
+    // The Potencial action lives only on qualified cards still moving
+    // through the funnel (terminal funnel stages are frozen history).
+    const canTogglePotential = lead_status === 'qualificado' && !terminal;
+
+    function togglePotential(): void {
+        const options = {
+            preserveScroll: true,
+            onError: () => {
+                // 403 (config flipped pending since render) / 404: Inertia
+                // surfaces them here — the backend does NOT flash on the
+                // mutation, so the error toast is dispatched locally.
+                const message =
+                    'Não foi possível atualizar o Potencial. Tente novamente.';
+                toast.error(message);
+                dispatchToast('error', message);
+            },
+        };
+
+        if (is_potential) {
+            router.delete(
+                route('leads.unpotential', { opportunity: id }),
+                options,
+            );
+            return;
+        }
+
+        router.post(route('leads.potential', { opportunity: id }), {}, options);
+    }
 
     return (
         <div
@@ -50,6 +93,7 @@ export default function OpportunityCard({
             data-stage={stage}
             className={cn(
                 'rounded-md border bg-card p-3 shadow-sm',
+                is_potential && 'border-amber-600/50 bg-amber-600/5',
                 terminal || actionsDisabled
                     ? 'cursor-default'
                     : 'cursor-grab active:cursor-grabbing',
@@ -61,6 +105,33 @@ export default function OpportunityCard({
                         {title}
                     </p>
                     <div className="flex shrink-0 gap-1">
+                        {canTogglePotential && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className={cn(
+                                    'size-6 p-0',
+                                    is_potential
+                                        ? 'text-amber-600'
+                                        : 'text-muted-foreground',
+                                )}
+                                disabled={actionsDisabled}
+                                onClick={togglePotential}
+                                data-cy="card-potential-button"
+                                aria-label={
+                                    is_potential
+                                        ? 'Desmarcar Potencial'
+                                        : 'Marcar como Potencial'
+                                }
+                            >
+                                <Star
+                                    className={cn(
+                                        'size-3.5',
+                                        is_potential && 'fill-current',
+                                    )}
+                                />
+                            </Button>
+                        )}
                         <Button
                             variant="ghost"
                             size="sm"
@@ -97,14 +168,27 @@ export default function OpportunityCard({
                 </div>
                 {/* LEAD-03 promotion: a qualified lead joins the funnel
                     carrying this badge — a filled primary pill, visually
-                    distinct from the plain emerald/rose terminal text. */}
+                    distinct from the plain emerald/rose terminal text.
+                    The Potencial highlight (LEAD-04) stacks next to it as
+                    an amber pill. */}
                 {lead_status === 'qualificado' && (
-                    <span
-                        data-cy="qualified-badge"
-                        className="mt-2 inline-flex w-fit items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
-                    >
-                        Qualificado
-                    </span>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span
+                            data-cy="qualified-badge"
+                            className="inline-flex w-fit items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                        >
+                            Qualificado
+                        </span>
+                        {is_potential && (
+                            <span
+                                data-cy="potential-badge"
+                                className="inline-flex w-fit items-center gap-1 rounded-full bg-amber-600/10 px-2 py-0.5 text-xs font-medium text-amber-600"
+                            >
+                                <Star className="size-3 fill-current" />
+                                Potencial
+                            </span>
+                        )}
+                    </div>
                 )}
                 {terminal && closed_at && (
                     <p

@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OpportunityController;
 use App\Models\User;
@@ -143,6 +144,30 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->whereUuid('opportunity')
         ->middleware('agent.config')
         ->name('leads.transition');
+
+    // Potencial flag (LEAD-04): business mutation on a qualified funnel
+    // card — gated by `agent.config` like every other write.
+    Route::post('/leads/{opportunity}/potential', [LeadController::class, 'markPotential'])
+        ->whereUuid('opportunity')
+        ->middleware('agent.config')
+        ->name('leads.potential');
+    Route::delete('/leads/{opportunity}/potential', [LeadController::class, 'unmarkPotential'])
+        ->whereUuid('opportunity')
+        ->middleware('agent.config')
+        ->name('leads.unpotential');
+
+    // In-app notifications (LEAD-04): deliberately NOT gated by
+    // `agent.config` — marking notifications read is not a business write,
+    // and the bell must stay usable in the read-only mode. The
+    // `{notification}` param is a UUID from the notifications table,
+    // resolved manually inside the controller (no route model binding —
+    // it is not a first-class app model).
+    Route::get('/notificacoes', [NotificationsController::class, 'index'])
+        ->name('notifications.index');
+    Route::post('/notificacoes/{notification}/read', [NotificationsController::class, 'markRead'])
+        ->name('notifications.read');
+    Route::post('/notificacoes/read-all', [NotificationsController::class, 'markAllRead'])
+        ->name('notifications.read-all');
 });
 
 // Testing-only routes (T4): data setup for the PHPUnit and Cypress suites —

@@ -9,8 +9,8 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { LogOut, Menu } from 'lucide-react';
-import { router, usePage } from '@inertiajs/react';
+import { Bell, LogOut, Menu } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
 
 interface Props {
     collapsed: boolean;
@@ -18,8 +18,17 @@ interface Props {
     sidebar?: React.ReactNode;
 }
 
+/**
+ * Unread badge over the bell — `9+` keeps it a compact dot for
+ * badge-hoarding users.
+ */
+function badgeLabel(count: number): string {
+    return count > 9 ? '9+' : String(count);
+}
+
 export default function AppHeader({ onToggle, sidebar }: Props) {
     const { component } = usePage();
+    const unreadCount = usePage().props.unread_notifications_count;
 
     const title = String(component).split('/').pop() || 'Home';
 
@@ -59,18 +68,42 @@ export default function AppHeader({ onToggle, sidebar }: Props) {
                 </BreadcrumbList>
             </Breadcrumb>
 
-            {/* The header only renders inside AuthenticatedLayout, so the
-                user is always signed in here. */}
-            <Button
-                variant="ghost"
-                size="sm"
-                className="ml-auto gap-2 text-muted-foreground hover:text-foreground"
-                data-cy="logout-button"
-                onClick={() => router.post(route('logout'))}
-            >
-                <LogOut className="h-4 w-4" />
-                <span>Sair</span>
-            </Button>
+            <div className="ml-auto flex items-center gap-1">
+                {/* In-app notifications bell (LEAD-04): the badge count is
+                    the CONF-02 shared prop, refreshed on every Inertia
+                    render — the mark-read redirect updates it for free. */}
+                <Button variant="ghost" size="icon" asChild>
+                    <Link
+                        href={route('notifications.index')}
+                        aria-label="Notificações"
+                        data-cy="notifications-bell"
+                        className="relative"
+                    >
+                        <Bell className="h-5 w-5" />
+                        {unreadCount > 0 && (
+                            <span
+                                data-cy="notifications-badge"
+                                className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground"
+                            >
+                                {badgeLabel(unreadCount)}
+                            </span>
+                        )}
+                    </Link>
+                </Button>
+
+                {/* The header only renders inside AuthenticatedLayout, so the
+                    user is always signed in here. */}
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-2 text-muted-foreground hover:text-foreground"
+                    data-cy="logout-button"
+                    onClick={() => router.post(route('logout'))}
+                >
+                    <LogOut className="h-4 w-4" />
+                    <span>Sair</span>
+                </Button>
+            </div>
         </header>
     );
 }
