@@ -7,7 +7,7 @@
 // Two flows in this spec:
 //   1. tone: Settings → "Ajustar configurações" → chat → scripted turn
 //      saves the new tone → back to Settings, the new value persisted;
-//   2. style example: the scripted onboarding records three examples,
+//   2. style example: the scripted onboarding records four examples,
 //      then the adjustment chat removes the first one → Settings
 //      reflects the removal.
 //
@@ -94,9 +94,9 @@ describe('Config adjustment — style example (CONF-04, spec A5)', () => {
         registerVerified(email);
 
         // Drive the scripted onboarding to completion (same turns as
-        // the O3 spec) — the config ends complete with the three
-        // recorded style examples (Marina, Rafael, Camila), the state
-        // the removal flow needs.
+        // the O3 spec) — the config ends complete with the four
+        // recorded style examples (Bruno, Marina, Rafael, Camila),
+        // the state the removal flow needs.
         cy.get('[data-cy="start-onboarding-button"]')
             .should('be.visible')
             .click();
@@ -118,11 +118,20 @@ describe('Config adjustment — style example (CONF-04, spec A5)', () => {
         cy.get('[data-cy="submit-button"]').click();
         cy.contains(
             '[data-cy="chat-message-assistant"]',
+            'Bruno, dono de uma confeitaria',
+        ).should('be.visible');
+
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Oi Bruno! Te explico rapidamente: eu monto o financeiro do seu negócio com fechamento mensal — quer que eu te conte como funciona?',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.contains(
+            '[data-cy="chat-message-assistant"]',
             'Marina, dona de uma floricultura',
         ).should('be.visible');
 
         cy.get('[data-cy="onboarding-message-input"]').type(
-            'Oi Marina! Sim, monto o financeiro da floricultura com fechamento mensal.',
+            'Oi Marina! O valor depende do escopo — se fizer sentido, quem cuida do atendimento detalha tudo com você.',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.contains(
@@ -140,18 +149,18 @@ describe('Config adjustment — style example (CONF-04, spec A5)', () => {
         ).should('be.visible');
 
         cy.get('[data-cy="onboarding-message-input"]').type(
-            'Camila, dá para começar pelo plano essencial e evoluir conforme o resultado.',
+            'Camila, que ótimo! Vou passar seus dados para quem cuida do atendimento — ele te chama por aqui para seguir com os detalhes.',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.get('[data-cy="onboarding-complete"]')
             .should('be.visible')
             .and('contain', 'Onboarding concluído!');
 
-        // Settings shows the three recorded examples before the
+        // Settings shows the four recorded examples before the
         // adjustment.
         cy.get('[data-cy="nav-settings"]').click();
         cy.url().should('match', /\/configuracoes$/);
-        cy.get('[data-cy="style-example"]').should('have.length', 3);
+        cy.get('[data-cy="style-example"]').should('have.length', 4);
 
         // The adjustment chat: ask to remove one example. The start
         // turn is queued — the composer only appears when the polling
@@ -171,12 +180,13 @@ describe('Config adjustment — style example (CONF-04, spec A5)', () => {
             { timeout: 15000 },
         ).should('be.visible');
 
-        // Back to Settings: the removal persisted — two examples left
-        // and the first recorded one (Marina) is the one that went.
+        // Back to Settings: the removal persisted — three examples left
+        // and the first recorded one (Bruno) is the one that went.
         cy.get('[data-cy="nav-settings"]').click();
         cy.url().should('match', /\/configuracoes$/);
-        cy.get('[data-cy="style-example"]').should('have.length', 2);
-        cy.get('[data-cy="style-examples"]').should('not.contain', 'Marina');
+        cy.get('[data-cy="style-example"]').should('have.length', 3);
+        cy.get('[data-cy="style-examples"]').should('not.contain', 'Bruno');
+        cy.get('[data-cy="style-examples"]').should('contain', 'Marina');
         cy.get('[data-cy="style-examples"]').should('contain', 'Rafael');
         cy.get('[data-cy="style-examples"]').should('contain', 'Camila');
     });

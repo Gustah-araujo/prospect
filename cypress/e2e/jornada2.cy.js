@@ -73,8 +73,10 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
         //    machine, same conversation shape as the O3 spec): the
         //    start CTA opens the conversation, then the service answer
         //    IS the service, the niches answer IS the nichos, and the
-        //    replies to the three simulated personas (Marina, Rafael
-        //    cético, Camila com objeção de preço) complete the config.
+        //    replies to the four simulated archetypes (Bruno curioso,
+        //    Marina com dúvidas incluindo preço, Rafael cético e
+        //    Camila interessada — respondida com a mensagem de
+        //    escalação) complete the config.
         cy.get('[data-cy="start-onboarding-button"]')
             .should('be.visible')
             .click();
@@ -98,13 +100,27 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
         cy.get('[data-cy="submit-button"]').click();
         cy.contains(
             '[data-cy="chat-message-assistant"]',
+            'Bruno, dono de uma confeitaria',
+            { timeout: 15000 },
+        ).should('be.visible');
+
+        // Cycle 1 of 4: the Bruno reply (first free message —
+        // contextual introduction, no proposal) is style example #1.
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Oi Bruno! Te explico rapidamente: eu monto o financeiro do seu negócio com fechamento mensal — quer que eu te conte como funciona?',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.contains(
+            '[data-cy="chat-message-assistant"]',
             'Marina, dona de uma floricultura',
             { timeout: 15000 },
         ).should('be.visible');
 
-        // Cycle 1 of 3: the Marina reply is style example #1.
+        // Cycle 2 of 4: the Marina reply (the price doubt, answered
+        // without negotiating — the details go to the human) is style
+        // example #2.
         cy.get('[data-cy="onboarding-message-input"]').type(
-            'Oi Marina! Sim, assumo as contas da floricultura com fechamento mensal.',
+            'Oi Marina! O valor depende do escopo — se fizer sentido, quem cuida do atendimento detalha tudo com você.',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.contains(
@@ -113,7 +129,8 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
             { timeout: 15000 },
         ).should('be.visible');
 
-        // Cycle 2 of 3: the Rafael reply is style example #2.
+        // Cycle 3 of 4: the Rafael reply (the skeptic, handled without
+        // pressure) is style example #3.
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Entendo, Rafael! Mapeio o caixa na primeira reunião e te mostro onde economizar já no primeiro mês.',
         );
@@ -124,12 +141,13 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
             { timeout: 15000 },
         ).should('be.visible');
 
-        // Cycle 3 of 3: the Camila reply is style example #3 — the
-        // third recorded example completes the config. Every turn runs
-        // in a queued job and the polling lands it, so the waits carry
-        // a generous timeout; the banner needs the success reload.
+        // Cycle 4 of 4: the Camila reply is the escalation message —
+        // style example #4, the fourth recorded example completes the
+        // config. Every turn runs in a queued job and the polling
+        // lands it, so the waits carry a generous timeout; the banner
+        // needs the success reload.
         cy.get('[data-cy="onboarding-message-input"]').type(
-            'Camila, dá para começar pelo plano essencial e evoluir conforme o resultado aparecer.',
+            'Camila, que ótimo! Vou passar seus dados para quem cuida do atendimento — ele te chama por aqui para seguir com os detalhes.',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.get('[data-cy="onboarding-complete"]', { timeout: 15000 })

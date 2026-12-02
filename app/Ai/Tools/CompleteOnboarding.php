@@ -32,9 +32,10 @@ class CompleteOnboarding implements Tool
 {
     /**
      * Style rehearsals the interview must record before completion.
-     * Public on purpose: the scripted fake drives its three scenario
-     * cycles by it, and a future delete-example step must reason about
-     * the same threshold.
+     * Public on purpose: a floor for the LLM agent's flow — the
+     * scripted fake walks the four post-template archetypes (above
+     * this floor) — and a future delete-example step must reason
+     * about the same threshold.
      */
     public const MIN_STYLE_EXAMPLES = 3;
 

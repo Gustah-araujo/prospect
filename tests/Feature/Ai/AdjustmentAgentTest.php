@@ -105,6 +105,14 @@ class AdjustmentAgentTest extends TestCase
         $this->assertStringContainsStringIgnoringCase('nunca', $instructions);
         $this->assertStringContainsStringIgnoringCase('confirme', $instructions);
 
+        // The agent scope boundary travels with the adjustments:
+        // recorded style examples stay within the initial-contact
+        // frontier, and an out-of-scope request gets the boundary
+        // explained plus an in-scope alternative offered.
+        $this->assertStringContainsStringIgnoringCase('contato inicial', $instructions);
+        $this->assertStringContainsStringIgnoringCase('escala', $instructions);
+        $this->assertStringContainsStringIgnoringCase('fronteira', $instructions);
+
         // Ground rules.
         $this->assertStringContainsStringIgnoringCase('português', $instructions);
 

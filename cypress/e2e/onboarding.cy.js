@@ -113,11 +113,26 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
             timeout: 15000,
         }).should('be.visible');
 
-        // Turn 2 (state 3): the niches answer — the three-cycle persona
-        // simulation opens with Marina (ONB-02 now requires three style
-        // examples, one per scenario).
+        // Turn 2 (state 3): the niches answer — the four-cycle persona
+        // simulation opens with Bruno (ONB-02 scope: every scenario is
+        // framed as the lead answering the initial template message —
+        // the user's reply is the agent's first FREE message).
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Atendo clínicas e restaurantes, não atendo política',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.contains(
+            '[data-cy="chat-message-assistant"]',
+            'Bruno, dono de uma confeitaria',
+            { timeout: 15000 },
+        ).should('be.visible');
+
+        // Turn 3 (cycle 1 of 4): the Bruno reply — archetype 1 (curious,
+        // no clear interest): contextual introduction, no proposal,
+        // light CTA. Recorded as style example #1; the doubting lead
+        // follows.
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Oi Bruno! Te explico rapidamente: eu crio as campanhas das redes sociais do seu negócio — quer que eu te conte como funciona?',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.contains(
@@ -126,10 +141,12 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
             { timeout: 15000 },
         ).should('be.visible');
 
-        // Turn 3 (cycle 1 of 3): the Marina reply is recorded as style
-        // example #1; the skeptical persona follows.
+        // Turn 4 (cycle 2 of 4): the Marina reply — archetype 2 (doubts,
+        // no declared interest, the price question included): the agent
+        // acknowledges and refers the details to the human, never
+        // negotiating. Style example #2; the skeptic follows.
         cy.get('[data-cy="onboarding-message-input"]').type(
-            'Oi Marina! Sim, entrego buquês semanais para escritórios com contrato mensal.',
+            'Oi Marina! O valor depende do escopo — se fizer sentido, quem cuida do atendimento detalha tudo com você.',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.contains(
@@ -138,8 +155,9 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
             { timeout: 15000 },
         ).should('be.visible');
 
-        // Turn 4 (cycle 2 of 3): the Rafael reply — style example #2;
-        // the price-objection persona closes the rehearsal.
+        // Turn 5 (cycle 3 of 4): the Rafael reply — archetype 3 (no
+        // interest, skeptic): polite handling, no pressure, door open.
+        // Style example #3; the interested lead closes the rehearsal.
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Entendo, Rafael! Te mostro os resultados do primeiro mês e você decide se vale a pena seguir.',
         );
@@ -150,11 +168,13 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
             { timeout: 15000 },
         ).should('be.visible');
 
-        // Turn 5 (cycle 3 of 3): the Camila reply — style example #3;
-        // the config completes and the banner appears (the success
-        // reload refreshes the shared completion state).
+        // Turn 6 (cycle 4 of 4): the Camila reply — archetype 4 (lead
+        // showed interest): the escalation message, the most important
+        // one the agent writes. Style example #4; the config completes
+        // and the banner appears (the success reload refreshes the
+        // shared completion state).
         cy.get('[data-cy="onboarding-message-input"]').type(
-            'Camila, o valor já inclui a entrega e a revisão — posso parcelar em duas vezes, ajuda?',
+            'Camila, que ótimo! Vou passar seus dados para quem cuida do atendimento — ela te chama por aqui para seguir com os detalhes.',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.get('[data-cy="onboarding-complete"]', { timeout: 15000 })

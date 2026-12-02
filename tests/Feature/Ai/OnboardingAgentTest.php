@@ -87,10 +87,27 @@ class OnboardingAgentTest extends TestCase
         $this->assertStringContainsStringIgnoringCase('persona', $instructions);
         $this->assertStringContainsStringIgnoringCase('cenário', $instructions);
 
-        // The rehearsal now spans at least THREE varied scenarios,
-        // each one recorded (ONB-02 upgrade).
-        $this->assertStringContainsStringIgnoringCase('três', $instructions);
-        $this->assertStringContainsStringIgnoringCase('cenários', $instructions);
+        // The rehearsal spans the FOUR post-template archetypes, one
+        // per scenario: the lead already answered the initial template
+        // message, and the user's reply is the agent's first FREE
+        // message (ONB-02 scope upgrade).
+        $this->assertStringContainsStringIgnoringCase('quatro cenários', $instructions);
+        $this->assertStringContainsStringIgnoringCase('template', $instructions);
+        $this->assertStringContainsStringIgnoringCase('curioso', $instructions);
+        $this->assertStringContainsStringIgnoringCase('dúvidas', $instructions);
+        $this->assertStringContainsStringIgnoringCase('não demonstra interesse', $instructions);
+        $this->assertStringContainsStringIgnoringCase('demonstrou interesse', $instructions);
+
+        // The agent scope is an unbreakable principle: initial contact
+        // only, escalation to the human when the lead shows interest,
+        // and no price negotiation by the agent.
+        $this->assertStringContainsStringIgnoringCase('contato inicial', $instructions);
+        $this->assertStringContainsStringIgnoringCase('escala', $instructions);
+        $this->assertStringContainsStringIgnoringCase('negocia', $instructions);
+
+        // Post-interest scenarios are explicitly prohibited, with the
+        // rationale: by then the conversation belongs to the human.
+        $this->assertStringContainsStringIgnoringCase('pós-interesse', $instructions);
 
         // Ground rules.
         $this->assertStringContainsStringIgnoringCase('português', $instructions);
@@ -188,32 +205,32 @@ class OnboardingAgentTest extends TestCase
         $tool = new RecordStyleExample($user);
 
         $tool->handle(new Request([
-            'scenario' => 'Marina, dona de floricultura, pergunta por mensagem se você entrega buquês semanais para escritórios.',
-            'response' => 'Oi, Marina! Sim, entrego semanalmente para escritórios — quer que eu te mande as opções de hoje?',
+            'scenario' => 'Bruno, dono de uma confeitaria, respondeu à mensagem inicial curioso, sem interesse claro: "Como funciona esse atendimento?"',
+            'response' => 'Oi, Bruno! Te explico rapidamente: eu crio as campanhas das suas redes sociais — quer que eu te conte como funciona?',
         ]));
 
         $tool->handle(new Request([
-            'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
-            'response' => 'Entendo, Rafael! O valor já inclui a consultoria completa — posso dividir em três vezes, ajuda?',
+            'scenario' => 'Marina, dona de uma floricultura, respondeu à mensagem inicial com dúvidas, sem interesse declarado: "Como vocês trabalham? E quanto custa?"',
+            'response' => 'Oi, Marina! O valor depende do escopo — se fazer sentido, o dono detalha com você.',
         ]));
 
         $examples = $user->agentConfig()->firstOrFail()->style_examples;
 
         // The scenario/response pairs, in order.
         $this->assertSame(
-            'Marina, dona de floricultura, pergunta por mensagem se você entrega buquês semanais para escritórios.',
+            'Bruno, dono de uma confeitaria, respondeu à mensagem inicial curioso, sem interesse claro: "Como funciona esse atendimento?"',
             $examples[0]['scenario'],
         );
         $this->assertSame(
-            'Oi, Marina! Sim, entrego semanalmente para escritórios — quer que eu te mande as opções de hoje?',
+            'Oi, Bruno! Te explico rapidamente: eu crio as campanhas das suas redes sociais — quer que eu te conte como funciona?',
             $examples[0]['response'],
         );
         $this->assertSame(
-            'Rafael, personal trainer, acha o preço alto e pede desconto.',
+            'Marina, dona de uma floricultura, respondeu à mensagem inicial com dúvidas, sem interesse declarado: "Como vocês trabalham? E quanto custa?"',
             $examples[1]['scenario'],
         );
         $this->assertSame(
-            'Entendo, Rafael! O valor já inclui a consultoria completa — posso dividir em três vezes, ajuda?',
+            'Oi, Marina! O valor depende do escopo — se fazer sentido, o dono detalha com você.',
             $examples[1]['response'],
         );
 
@@ -315,13 +332,13 @@ class OnboardingAgentTest extends TestCase
         $style = new RecordStyleExample($user);
 
         $style->handle(new Request([
-            'scenario' => 'Marina, dona de floricultura, pergunta sobre entrega semanal para escritórios.',
-            'response' => 'Oi, Marina! Sim, entrego semanalmente — quer as opções de hoje?',
+            'scenario' => 'Bruno, dono de uma confeitaria, respondeu à mensagem inicial curioso, sem interesse claro.',
+            'response' => 'Oi, Bruno! Te explico rapidamente — quer que eu te conte como funciona?',
         ]));
 
         $style->handle(new Request([
-            'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
-            'response' => 'Entendo, Rafael! Posso dividir em três vezes, ajuda?',
+            'scenario' => 'Marina, dona de uma floricultura, respondeu à mensagem inicial com dúvidas, incluindo "quanto custa?".',
+            'response' => 'Oi, Marina! O valor depende do escopo — se fazer sentido, o dono detalha com você.',
         ]));
 
         try {
@@ -364,13 +381,13 @@ class OnboardingAgentTest extends TestCase
         $style = new RecordStyleExample($user);
 
         $style->handle(new Request([
-            'scenario' => 'Marina, dona de floricultura, pergunta sobre entrega semanal para escritórios.',
-            'response' => 'Oi, Marina! Sim, entrego semanalmente — quer as opções de hoje?',
+            'scenario' => 'Bruno, dono de uma confeitaria, respondeu à mensagem inicial curioso, sem interesse claro.',
+            'response' => 'Oi, Bruno! Te explico rapidamente — quer que eu te conte como funciona?',
         ]));
 
         $style->handle(new Request([
-            'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
-            'response' => 'Entendo, Rafael! Posso dividir em três vezes, ajuda?',
+            'scenario' => 'Marina, dona de uma floricultura, respondeu à mensagem inicial com dúvidas, incluindo "quanto custa?".',
+            'response' => 'Oi, Marina! O valor depende do escopo — se fazer sentido, o dono detalha com você.',
         ]));
 
         // Blocked with two examples (the tool gate from the test above).
@@ -386,8 +403,8 @@ class OnboardingAgentTest extends TestCase
 
         // The third recorded rehearsal opens the gate.
         $style->handle(new Request([
-            'scenario' => 'Camila, dona de uma papelaria, quer fechar hoje ou procura outro fornecedor.',
-            'response' => 'Fechamos hoje mesmo, Camila! Te mando a proposta em dez minutos.',
+            'scenario' => 'Rafael, dono de uma academia, respondeu à mensagem inicial cético, sem interesse: "Já contratei um serviço parecido e não vi resultado."',
+            'response' => 'Entendo, Rafael! Te mostro os resultados do primeiro mês e você decide.',
         ]));
 
         $result = (new CompleteOnboarding($user))->handle(new Request([
@@ -419,18 +436,18 @@ class OnboardingAgentTest extends TestCase
         $style = new RecordStyleExample($user);
 
         $style->handle(new Request([
-            'scenario' => 'Marina, dona de floricultura, pergunta sobre entrega semanal para escritórios.',
-            'response' => 'Oi, Marina! Sim, entrego semanalmente — quer as opções de hoje?',
+            'scenario' => 'Bruno, dono de uma confeitaria, respondeu à mensagem inicial curioso, sem interesse claro.',
+            'response' => 'Oi, Bruno! Te explico rapidamente — quer que eu te conte como funciona?',
         ]));
 
         $style->handle(new Request([
-            'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
-            'response' => 'Entendo, Rafael! Posso dividir em três vezes, ajuda?',
+            'scenario' => 'Marina, dona de uma floricultura, respondeu à mensagem inicial com dúvidas, incluindo "quanto custa?".',
+            'response' => 'Oi, Marina! O valor depende do escopo — se fazer sentido, o dono detalha com você.',
         ]));
 
         $style->handle(new Request([
-            'scenario' => 'Camila, dona de uma papelaria, quer fechar hoje ou procura outro fornecedor.',
-            'response' => 'Fechamos hoje mesmo, Camila! Te mando a proposta em dez minutos.',
+            'scenario' => 'Camila, dona de uma loja de roupas, respondeu à mensagem inicial demonstrando interesse: "Me interessou! Como seguimos?"',
+            'response' => 'Camila, que ótimo! Vou pedir ao dono para te chamar no WhatsApp e ele segue com você.',
         ]));
 
         // ...then closes with the observed tone (ONB-02).

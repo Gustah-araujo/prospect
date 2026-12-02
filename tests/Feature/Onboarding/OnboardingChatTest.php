@@ -33,10 +33,11 @@ class OnboardingChatTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Seis turnos do roteiro: saudação, serviço, nichos e as três
-     * respostas de persona — o caminho mínimo que completa a config no
-     * modo roteirizado (ONB-02 passou a exigir três exemplos de
-     * estilo, um por cenário simulado).
+     * Sete turnos do roteiro: saudação, serviço, nichos e as quatro
+     * respostas de arquétipo — o caminho mínimo que completa a config
+     * no modo roteirizado (a simulação caminha os quatro arquétipos
+     * pós-template: curioso, com dúvidas, sem interesse e interessado
+     * — a resposta de escalação ao humano).
      *
      * @return list<array{0: string, 1: string}>
      */
@@ -45,10 +46,11 @@ class OnboardingChatTest extends TestCase
         return [
             ['oi', 'profissão'],
             ['Sou consultor financeiro para autônomos', 'nichos'],
-            ['Atendo MEIs e autônomos; não atendo empresas de grande porte', 'Marina'],
-            ['Oi Marina! Sim, entrego semanalmente para escritórios', 'Rafael'],
+            ['Atendo MEIs e autônomos; não atendo empresas de grande porte', 'Bruno'],
+            ['Oi Bruno! Te explico rapidamente: eu monto o financeiro do seu negócio — quer que eu te conte como funciona?', 'Marina'],
+            ['Oi Marina! O valor depende do escopo — se fizer sentido, o dono detalha com você', 'Rafael'],
             ['Entendo, Rafael! Te mostro os resultados no primeiro mês e você decide', 'Camila'],
-            ['Camila, dá para fechar com o plano essencial e evoluir depois', 'concluído'],
+            ['Camila, que ótimo! Vou pedir ao dono para te chamar no WhatsApp', 'concluído'],
         ];
     }
 
@@ -148,22 +150,22 @@ class OnboardingChatTest extends TestCase
             $this->assertStringContainsStringIgnoringCase($expectedInReply, (string) $latestReply);
         }
 
-        // Six turns completed the identity: service, niches, three style
-        // examples (one per simulated scenario) and the tone summary
+        // Seven turns completed the identity: service, niches, four style
+        // examples (one per simulated archetype) and the tone summary
         // (ONB-02 via the scripted flow).
         $this->assertTrue(AgentConfigService::isComplete($user));
 
         $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
 
         $this->assertNotNull($config->config_completed_at);
-        $this->assertCount(3, $config->style_examples);
+        $this->assertCount(4, $config->style_examples);
         $this->assertSame('Cordial, direto e sem jargões técnicos.', $config->tone_summary);
 
-        // The transcript is visible on GET: 12 stored messages (6 turns × 2).
+        // The transcript is visible on GET: 14 stored messages (7 turns × 2).
         $this->actingAs($user)
             ->get(route('onboarding.show'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->has('messages', 12));
+            ->assertInertia(fn (Assert $page) => $page->has('messages', 14));
     }
 
     public function test_scripted_agent_walks_the_state_table(): void
@@ -189,50 +191,68 @@ class OnboardingChatTest extends TestCase
         $this->assertStringContainsStringIgnoringCase('nichos', $service);
 
         // State 3 — the niches answer is saved and the first lead
-        // persona scenario is presented (ONB-02).
+        // archetype is presented (ONB-02): Bruno, curious, framed as
+        // having already answered the initial template message.
         $niches = $agent->reply($user, 'Atendo MEIs e autônomos.');
 
         $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
 
         $this->assertStringContainsStringIgnoringCase('MEIs', (string) $config->niches);
-        $this->assertStringContainsStringIgnoringCase('Marina', $niches);
+        $this->assertStringContainsStringIgnoringCase('Bruno', $niches);
         $this->assertNull($config->style_examples);
 
-        // State 4 (cycle 1 of 3) — the Marina reply records style
-        // example #1 and the skeptical persona follows; nothing is
-        // complete yet.
-        $second = $agent->reply($user, 'Oi Marina! Claro que sim.');
+        // State 4 (cycle 1 of 4) — the Bruno reply records style
+        // example #1 and the doubting persona (with the price
+        // question) follows; nothing is complete yet.
+        $second = $agent->reply($user, 'Oi Bruno! Te explico rapidamente como funciona.');
 
         $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
 
         $this->assertCount(1, $config->style_examples);
-        $this->assertStringContainsStringIgnoringCase('Marina', $config->style_examples[0]['scenario']);
-        $this->assertSame('Oi Marina! Claro que sim.', $config->style_examples[0]['response']);
-        $this->assertStringContainsStringIgnoringCase('Rafael', $second);
+        $this->assertStringContainsStringIgnoringCase('Bruno', $config->style_examples[0]['scenario']);
+        $this->assertSame('Oi Bruno! Te explico rapidamente como funciona.', $config->style_examples[0]['response']);
+        $this->assertStringContainsStringIgnoringCase('Marina', $second);
         $this->assertNull($config->tone_summary);
         $this->assertNull($config->config_completed_at);
 
-        // State 5 (cycle 2 of 3) — example #2 is recorded and the
-        // price-objection persona closes the rehearsal.
-        $third = $agent->reply($user, 'Entendo, Rafael! Te mostro os resultados no primeiro mês.');
+        // State 5 (cycle 2 of 4) — example #2 is recorded (the price
+        // doubt, answered without negotiating — the details go to the
+        // human) and the skeptical persona follows.
+        $third = $agent->reply($user, 'Oi Marina! O valor depende do escopo — se fazer sentido, o dono detalha com você.');
 
         $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
 
         $this->assertCount(2, $config->style_examples);
-        $this->assertStringContainsStringIgnoringCase('Rafael', $config->style_examples[1]['scenario']);
-        $this->assertStringContainsStringIgnoringCase('Camila', $third);
+        $this->assertStringContainsStringIgnoringCase('Marina', $config->style_examples[1]['scenario']);
+        $this->assertStringContainsStringIgnoringCase('Rafael', $third);
         $this->assertNull($config->tone_summary);
 
-        // State 6 (cycle 3 of 3) — example #3 records, the canned tone
-        // summary is saved, the config completes and the agent says
-        // goodbye.
-        $farewell = $agent->reply($user, 'Camila, fechemos com o plano essencial.');
+        // State 6 (cycle 3 of 4) — example #3 is recorded (the
+        // skeptic, handled without pressure) and the interested lead
+        // closes the rehearsal. Three examples already meet the
+        // CompleteOnboarding floor — but the scripted walk only
+        // completes after the fourth archetype, the escalation.
+        $fourth = $agent->reply($user, 'Entendo, Rafael! Te mostro os resultados no primeiro mês.');
+
+        $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertCount(3, $config->style_examples);
+        $this->assertStringContainsStringIgnoringCase('Rafael', $config->style_examples[2]['scenario']);
+        $this->assertStringContainsStringIgnoringCase('Camila', $fourth);
+        $this->assertNull($config->tone_summary);
+        $this->assertNull($config->config_completed_at);
+
+        // State 7 (cycle 4 of 4) — example #4 records (the escalation
+        // reply to the interested lead, the message that hands the
+        // conversation to the human), the canned tone summary is
+        // saved, the config completes and the agent says goodbye.
+        $farewell = $agent->reply($user, 'Camila, que ótimo! Vou pedir ao dono para te chamar no WhatsApp.');
 
         $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
 
         $this->assertSame('Cordial, direto e sem jargões técnicos.', $config->tone_summary);
-        $this->assertCount(3, $config->style_examples);
-        $this->assertStringContainsStringIgnoringCase('Camila', $config->style_examples[2]['scenario']);
+        $this->assertCount(4, $config->style_examples);
+        $this->assertStringContainsStringIgnoringCase('Camila', $config->style_examples[3]['scenario']);
         $this->assertNotNull($config->config_completed_at);
         $this->assertStringContainsStringIgnoringCase('concluído', $farewell);
 
@@ -240,7 +260,7 @@ class OnboardingChatTest extends TestCase
         $again = $agent->reply($user, 'obrigado');
 
         $this->assertStringContainsStringIgnoringCase('concluído', $again);
-        $this->assertCount(3, $config->refresh()->style_examples);
+        $this->assertCount(4, $config->refresh()->style_examples);
     }
 
     /**
