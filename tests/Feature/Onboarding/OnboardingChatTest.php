@@ -18,11 +18,11 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * ONB-01 (pulável + conversa persistida + retomada), ONB-02 (fluxo de
- * simulação via agente roteirizado) e ONB-03 (refazer): a página de chat
- * de onboarding, o endpoint de mensagem com throttle e o agente
- * determinístico que substitui o LLM quando `AI_ONBOARDING_FAKE` está
- * ligado — zero chamadas reais de API.
+ * ONB-01 (pulável + conversa persistida + retomada) e ONB-02 (fluxo de
+ * simulação via agente roteirizado): a página de chat de onboarding, o
+ * endpoint de mensagem com throttle e o agente determinístico que
+ * substitui o LLM quando `AI_ONBOARDING_FAKE` está ligado — zero
+ * chamadas reais de API.
  *
  * Todo teste que atravessa o turno de chat prende `ai.onboarding_fake`
  * explicitamente: o `.env` local pode ter `AI_ONBOARDING_FAKE=true`, e o
@@ -368,34 +368,6 @@ class OnboardingChatTest extends TestCase
         $this->actingAs($user)
             ->post(route('onboarding.message'), ['message' => 'uma a mais'])
             ->assertTooManyRequests();
-    }
-
-    public function test_restart_clears_only_the_conversation(): void
-    {
-        $user = User::factory()->create();
-
-        $config = AgentConfig::factory()->completed()->forUser($user)->create([
-            'onboarding_conversation_id' => '0198f0aa-0000-7000-8000-000000000001',
-        ]);
-
-        $this->actingAs($user)
-            ->post(route('onboarding.restart'))
-            ->assertRedirect(route('onboarding.show'));
-
-        // ONB-03: the next turn starts a fresh transcript, but the
-        // learned identity and the completion are NOT deleted.
-        $config->refresh();
-
-        $this->assertNull($config->onboarding_conversation_id);
-        $this->assertNotNull($config->service_description);
-        $this->assertNotNull($config->config_completed_at);
-        $this->assertTrue(AgentConfigService::isComplete($user));
-
-        // The page renders the fresh (empty) transcript for the redo.
-        $this->actingAs($user)
-            ->get(route('onboarding.show'))
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('messages', []));
     }
 
     public function test_provider_failure_shows_the_error_and_touches_nothing(): void

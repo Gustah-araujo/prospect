@@ -18,9 +18,8 @@ use Throwable;
 /**
  * Onboarding chat (ONB-01): pulável by design — NOT gated by
  * `agent.config` and reachable with any config state, including a
- * completed one (the page then doubles as the ONB-03 redo surface).
- * Ownership is implicit (the conversation and the config are keyed by
- * user_id), so there is no route model binding to scope.
+ * completed one. Ownership is implicit (the conversation and the config
+ * are keyed by user_id), so there is no route model binding to scope.
  */
 class OnboardingController extends Controller
 {
@@ -60,18 +59,6 @@ class OnboardingController extends Controller
         $validated = $request->validated();
 
         return $this->turn(fn () => $this->service->chatTurn($this->owner($request), $validated['message']));
-    }
-
-    /**
-     * ONB-03 (refazer): drop only the conversation pointer — the next
-     * turn starts a fresh transcript while the learned identity stays
-     * until the redo overwrites it.
-     */
-    public function restart(Request $request): RedirectResponse
-    {
-        $this->service->restart($this->owner($request));
-
-        return redirect()->route('onboarding.show');
     }
 
     /**

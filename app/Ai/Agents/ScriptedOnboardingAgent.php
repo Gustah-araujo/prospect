@@ -97,7 +97,7 @@ class ScriptedOnboardingAgent
         $niches = $config?->niches;
 
         if (filled($tone)) {
-            return 'Seu onboarding já está concluído! Se quiser refazer a entrevista, use o botão "Refazer onboarding" em Configurações. E se quiser apenas conversar, estou por aqui!';
+            return 'Seu onboarding já está concluído! Se quiser ajustar os seus dados, use o chat "Ajustar configurações" a partir de Configurações. E se quiser apenas conversar, estou por aqui!';
         }
 
         if (filled($service) && filled($niches)) {

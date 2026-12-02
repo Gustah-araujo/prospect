@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 
 import AgentConfigForm from '@/Components/Settings/AgentConfigForm';
 import { Button } from '@/components/ui/button';
@@ -23,13 +23,6 @@ interface Props {
  * the manual unlock path for the CONF-03 read-only gate.
  */
 export default function AgentSettings({ config }: Props) {
-    // ONB-03 (refazer): drops only the conversation pointer — the chat
-    // page opens with a fresh transcript while the learned identity
-    // stays until the redo overwrites it.
-    function handleRestart(): void {
-        router.post(route('onboarding.restart'));
-    }
-
     return (
         <AuthenticatedLayout>
             <div className="space-y-6">
@@ -44,12 +37,15 @@ export default function AgentSettings({ config }: Props) {
                         </p>
                     </div>
 
-                    <Button
-                        variant="outline"
-                        onClick={handleRestart}
-                        data-cy="restart-onboarding-button"
-                    >
-                        Refazer onboarding
+                    {/* CONF-04: the conversational adjustment path — a
+                        plain link, nothing blocking. */}
+                    <Button asChild variant="outline">
+                        <Link
+                            href={route('config-adjust.show')}
+                            data-cy="adjust-config-button"
+                        >
+                            Ajustar configurações
+                        </Link>
                     </Button>
                 </div>
 

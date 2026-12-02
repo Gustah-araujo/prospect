@@ -12,6 +12,21 @@ interface Props {
     messages: OnboardingMessage[];
     /** Distinguishes a fresh chat (no conversation yet) from a resumed one. */
     hasConversation: boolean;
+    /** POST target that opens the conversation with the fixed start message. */
+    startUrl: string;
+    /** POST target of one composer turn. */
+    messageUrl: string;
+    /** The start CTA (fresh chat only): selector, label and side copy. */
+    startButtonCy: string;
+    startLabel: string;
+    startHint: string;
+    /** Fresh-chat copy rendered in the empty transcript. */
+    emptyHint: string;
+    /** Composer textarea identity (id + data-cy). */
+    inputId: string;
+    inputCy: string;
+    /** Transcript container selector. */
+    messagesCy: string;
 }
 
 interface ChatFormData {
@@ -19,25 +34,39 @@ interface ChatFormData {
 }
 
 /**
- * The onboarding chat panel (ONB-01): renders the stored transcript —
+ * The assistant chat panel, shared by the onboarding (ONB-01) and the
+ * config-adjustment (CONF-04) pages: renders the stored transcript —
  * assistant on the left, user on the right — and sends one message per
- * turn through the throttled POST endpoint. Assistant bubbles render
- * markdown (AgentMessage); user bubbles stay plain text with
- * whitespace-pre-line — only the model's side writes markdown.
+ * turn through the throttled POST endpoint the parent page passes in.
+ * Assistant bubbles render markdown (AgentMessage); user bubbles stay
+ * plain text with whitespace-pre-line — only the model's side writes
+ * markdown.
  *
  * The fresh chat (no transcript, no stored conversation) shows the
- * "Iniciar onboarding" CTA instead of the composer: it opens the
- * conversation with the fixed start message chosen server-side, and a
- * second click is a no-op (guard in OnboardingService).
+ * start CTA instead of the composer: it opens the conversation with the
+ * fixed start message chosen server-side, and a second click is a no-op
+ * (guard in the page's service).
  *
  * Composer keyboard (multi-line friendly): Enter inserts a newline,
  * Ctrl/Cmd+Enter submits — the "Enviar" button stays alongside.
  *
- * ONB-01.5: only a successful turn clears the input. An agent failure
- * redirects with a flash error and no validation error, so Inertia
- * keeps the typed message in the form for an immediate retry.
+ * A failed turn only clears the input on success: the failure redirects
+ * with a flash error and no validation error, so Inertia keeps the
+ * typed message in the form for an immediate retry.
  */
-export default function ChatPanel({ messages, hasConversation }: Props) {
+export default function ChatPanel({
+    messages,
+    hasConversation,
+    startUrl,
+    messageUrl,
+    startButtonCy,
+    startLabel,
+    startHint,
+    emptyHint,
+    inputId,
+    inputCy,
+    messagesCy,
+}: Props) {
     const form = useForm<ChatFormData>({ message: '' });
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -52,7 +81,7 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
     }, [messages.length]);
 
     function submitMessage(): void {
-        form.post(route('onboarding.message'), {
+        form.post(messageUrl, {
             onSuccess: (page) => {
                 if (!page.props.flash?.error) {
                     form.reset('message');
@@ -76,21 +105,21 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
 
     // The start CTA: same Inertia POST + redirect flow as the composer.
     function handleStart(): void {
-        router.post(route('onboarding.start'));
+        router.post(startUrl);
     }
 
     return (
         <div className="flex flex-col rounded-lg border bg-card">
             <div
                 ref={scrollRef}
-                data-cy="onboarding-messages"
+                data-cy={messagesCy}
                 className="h-[55vh] space-y-4 overflow-y-auto p-4"
             >
                 {messages.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         {hasConversation
                             ? 'Nenhuma mensagem nesta conversa ainda.'
-                            : 'O assistente conduz no seu ritmo, uma pergunta por vez — comece quando quiser.'}
+                            : emptyHint}
                     </p>
                 ) : (
                     messages.map((message) => (
@@ -125,15 +154,9 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
 
             {isFreshChat ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
-                    <p className="text-sm text-muted-foreground">
-                        Uma conversa curta para o assistente conhecer o seu
-                        negócio.
-                    </p>
-                    <Button
-                        onClick={handleStart}
-                        data-cy="start-onboarding-button"
-                    >
-                        Iniciar onboarding
+                    <p className="text-sm text-muted-foreground">{startHint}</p>
+                    <Button onClick={handleStart} data-cy={startButtonCy}>
+                        {startLabel}
                     </Button>
                 </div>
             ) : (
@@ -144,7 +167,7 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
                 >
                     <div className="flex items-end gap-2">
                         <Textarea
-                            id="onboarding-message"
+                            id={inputId}
                             rows={2}
                             className="max-h-40 resize-none overflow-y-auto"
                             value={form.data.message}
@@ -153,7 +176,7 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
                             }
                             onKeyDown={handleKeyDown}
                             placeholder="Digite sua mensagem…"
-                            data-cy="onboarding-message-input"
+                            data-cy={inputCy}
                         />
                         <Button
                             type="submit"

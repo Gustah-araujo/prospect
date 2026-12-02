@@ -74,6 +74,15 @@ export default function OnboardingIndex({
                 <ChatPanel
                     messages={messages}
                     hasConversation={onboarding_conversation_id !== null}
+                    startUrl={route('onboarding.start')}
+                    messageUrl={route('onboarding.message')}
+                    startButtonCy="start-onboarding-button"
+                    startLabel="Iniciar onboarding"
+                    startHint="Uma conversa curta para o assistente conhecer o seu negócio."
+                    emptyHint="O assistente conduz no seu ritmo, uma pergunta por vez — comece quando quiser."
+                    inputId="onboarding-message"
+                    inputCy="onboarding-message-input"
+                    messagesCy="onboarding-messages"
                 />
             </div>
         </AuthenticatedLayout>

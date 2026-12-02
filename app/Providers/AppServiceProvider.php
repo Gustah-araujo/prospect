@@ -19,10 +19,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // One 20-turns/minute bucket per user for BOTH onboarding chat
-        // endpoints (the start CTA and the message composer — see
-        // routes/web.php): a named limiter is what makes the two
-        // routes share it, keyed by user id.
+        // One 20-turns/minute bucket per user for every assistant chat
+        // endpoint — the onboarding and the config-adjustment ones (see
+        // routes/web.php): a named limiter is what makes the routes
+        // share it, keyed by user id.
         RateLimiter::for('onboarding-chat', function (Request $request): Limit {
             return Limit::perMinute(20)->by($request->user()?->id ?: $request->ip());
         });

@@ -16,7 +16,9 @@ use Laravel\Ai\Storage\StoredMessage;
  * ONB-01 chat pipeline: drives the onboarding agent through the SDK's
  * normal conversational pipeline (RemembersConversations persists both
  * sides of every turn) and keeps the AgentConfig pointing at the stored
- * conversation so the chat survives logout, skip and redo.
+ * conversation so the chat survives logout and skip. The adjustment
+ * flow (ConfigAdjustmentService) keeps its own conversation pointer —
+ * adjusting never re-opens the onboarding transcript.
  */
 class OnboardingService
 {
@@ -77,19 +79,6 @@ class OnboardingService
         if ($response->conversationId !== null && $response->conversationId !== $config->onboarding_conversation_id) {
             $config->forceFill(['onboarding_conversation_id' => $response->conversationId])->save();
         }
-    }
-
-    /**
-     * ONB-03 (refazer): only drop the conversation pointer — the next
-     * turn starts a fresh transcript. The learned identity and the
-     * completion timestamp are NOT deleted; they are only overwritten
-     * by the completion tool of a future redo.
-     */
-    public function restart(User $user): void
-    {
-        AgentConfig::query()
-            ->where('user_id', $user->id)
-            ->update(['onboarding_conversation_id' => null]);
     }
 
     /**

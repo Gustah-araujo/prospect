@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\ConfigAdjustmentController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\NotificationsController;
@@ -87,11 +88,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::put('/configuracoes', [AgentConfigController::class, 'update'])
         ->name('agent-config.update');
 
-    // Onboarding chat (ONB-01/03): same group, also NOT gated by
+    // Onboarding chat (ONB-01): same group, also NOT gated by
     // `agent.config` — the chat is the conversational unlock path for
-    // the gate and stays reachable for a completed config (redo).
+    // the gate and stays reachable for a completed config.
     //
-    // The two chat-mutation endpoints share the named limiter
+    // The chat-mutation endpoints share the named limiter
     // `onboarding-chat` (20 turns/minute, keyed by user — see
     // AppServiceProvider): one bucket for the start CTA and the
     // message composer, so the fixed start message cannot be used to
@@ -104,8 +105,21 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('/onboarding/message', [OnboardingController::class, 'message'])
         ->middleware('throttle:onboarding-chat')
         ->name('onboarding.message');
-    Route::post('/onboarding/restart', [OnboardingController::class, 'restart'])
-        ->name('onboarding.restart');
+
+    // Conversational config adjustment (CONF-04): reachable only with
+    // a complete config — pending users are redirected to the
+    // onboarding chat, the flow that fills the config in the first
+    // place. The chat-mutation endpoints share the named limiter
+    // `onboarding-chat` with the onboarding chat: one turn bucket per
+    // user, however they talk to the assistant.
+    Route::get('/configuracoes/ajustar', [ConfigAdjustmentController::class, 'show'])
+        ->name('config-adjust.show');
+    Route::post('/configuracoes/ajustar/start', [ConfigAdjustmentController::class, 'start'])
+        ->middleware('throttle:onboarding-chat')
+        ->name('config-adjust.start');
+    Route::post('/configuracoes/ajustar/message', [ConfigAdjustmentController::class, 'message'])
+        ->middleware('throttle:onboarding-chat')
+        ->name('config-adjust.message');
 
     Route::get('/contacts', [ContactController::class, 'index'])
         ->name('contacts.index');
