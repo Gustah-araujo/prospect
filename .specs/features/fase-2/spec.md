@@ -6,10 +6,10 @@ Os agentes de IA da Fase 3 precisam de dois insumos que ainda não existem no pr
 
 ## Goals
 
-- [ ] Leads visíveis e manipuláveis numa **vista "Leads" própria** (kanban por estado do ciclo), com o funil 5 colunas intocado
-- [ ] Identidade do usuário capturada por **onboarding conversacional com LLM real** (pulável; alerta persistente sobre os kanbans + sistema read-only até a config completa), editável e refazível via Configurações
-- [ ] Integração LLM da plataforma (chave própria) isolada atrás de interface, reutilizável pela Fase 3, com custo zero em testes
-- [ ] Quality gates verdes (`composer quality`, `npm run quality`) + smoke test por rota/página
+- [x] Leads visíveis e manipuláveis numa **vista "Leads" própria** (kanban por estado do ciclo), com o funil 5 colunas intocado
+- [x] Identidade do usuário capturada por **onboarding conversacional com LLM real** (pulável; alerta persistente sobre os kanbans + sistema read-only até a config completa), editável e refazível via Configurações
+- [x] Integração LLM da plataforma (chave própria) isolada atrás de interface, reutilizável pela Fase 3, com custo zero em testes
+- [x] Quality gates verdes (`composer quality`, `npm run quality`) + smoke test por rota/página
 
 ## Out of Scope
 
@@ -272,17 +272,17 @@ Os agentes de IA da Fase 3 precisam de dois insumos que ainda não existem no pr
 
 | ID | Story | Phase | Status |
 |---|---|---|---|
-| LEAD-01 | P1 Lead a partir do contato | Design | Pending |
-| LEAD-02 | P1 Vista Leads kanban | Design | Pending |
-| LEAD-03 | P1 Transições manuais do ciclo | Design | Pending |
-| LEAD-04 | P1 Potencial + notificação in-app | Design | Pending |
-| CONF-01 | P1 Configurações do Agente | Design | Pending |
-| CONF-02 | P1 Alerta de config pendente | Design | Pending |
-| CONF-03 | P1 Sistema read-only até config | Design | Pending |
-| ONB-01 | P1 Onboarding conversacional (LLM, pulável) | Design | Pending |
-| ONB-02 | P1 Simulação de conversas | Design | Pending |
-| ONB-03 | P1 Refazer onboarding | Design | Pending |
-| NOTIF-01 | P2 E-mail de Potencial | - | Pending |
+| LEAD-01 | P1 Lead a partir do contato | Design | Verified |
+| LEAD-02 | P1 Vista Leads kanban | Design | Verified |
+| LEAD-03 | P1 Transições manuais do ciclo | Design | Verified |
+| LEAD-04 | P1 Potencial + notificação in-app | Design | Verified |
+| CONF-01 | P1 Configurações do Agente | Design | Verified |
+| CONF-02 | P1 Alerta de config pendente | Design | Verified |
+| CONF-03 | P1 Sistema read-only até config | Design | Verified |
+| ONB-01 | P1 Onboarding conversacional (LLM, pulável) | Design | Verified |
+| ONB-02 | P1 Simulação de conversas | Design | Verified |
+| ONB-03 | P1 Refazer onboarding | Design | Verified |
+| NOTIF-01 | P2 E-mail de Potencial | Executed | Verified |
 
 **Coverage:** 11 total, 11 mapped to stories, 0 unmapped ✅
 
@@ -290,10 +290,10 @@ Os agentes de IA da Fase 3 precisam de dois insumos que ainda não existem no pr
 
 ## Success Criteria
 
-- [ ] Jornada Fase 2 ponta a ponta: registrar → onboarding → criar contato com checkbox → qualificar → funil → Potencial → notificação (J2, mockado)
-- [ ] Usuário novo navega por todas as telas sem config em modo read-only (escritas desabilitadas no UI e rejeitadas no servidor) até completar via onboarding OU preenchimento manual
-- [ ] Funil 5 colunas com **zero regressão** — suite Fase 1 verde (setups via rota testing-only)
-- [ ] Rota testing-only indisponível fora de env de teste (feature test)
-- [ ] Custo de LLM zero em testes (fakes PHPUnit + intercepts E2E); chamadas reais só em uso manual
-- [ ] `composer quality` + `npm run quality` verdes; smoke test por rota/página nova
-- [ ] UI 100% pt-BR
+- [x] Jornada Fase 2 ponta a ponta: registrar → onboarding → criar contato com checkbox → qualificar → funil → Potencial → notificação (J2, mockado)
+- [x] Usuário novo navega por todas as telas sem config em modo read-only (escritas desabilitadas no UI e rejeitadas no servidor) até completar via onboarding OU preenchimento manual
+- [x] Funil 5 colunas com **zero regressão** — suite Fase 1 verde (setups via rota testing-only)
+- [x] Rota testing-only indisponível fora de env de teste (feature test)
+- [x] Custo de LLM zero em testes (fakes PHPUnit + intercepts E2E); chamadas reais só em uso manual
+- [x] `composer quality` + `npm run quality` verdes; smoke test por rota/página nova
+- [x] UI 100% pt-BR

@@ -1,7 +1,7 @@
 # Roadmap
 
-**Current Milestone:** Fase 2 — Agentes IA: Pré-requisitos
-**Status:** Fase 1 COMPLETE (2026-12-01); Fase 2 Spec COMPLETE (2026-12-01) — Design in progress
+**Current Milestone:** Fase 3 — Agentes IA: Orquestração WhatsApp (fecha o MVP)
+**Status:** Fase 1 COMPLETE (2026-12-01); Fase 2 COMPLETE (2026-12-02) — próximo passo: spec da Fase 3
 
 **Definição de MVP (2026-12-01):** MVP = Fase 1 + Fase 2 + Fase 3. O funil Kanban sozinho é commodity e não fecha o MVP — o diferencial do produto é a **orquestração de agentes de IA que qualificam e convertem leads via WhatsApp (API oficial da Meta)**, com o humano fechando o negócio.
 
@@ -34,18 +34,18 @@
 
 ### Features
 
-**Modelagem do ciclo do lead** - PLANNED
+**Modelagem do ciclo do lead** - COMPLETE
 
 - Evolução da Oportunidade: estágio/flags adicionais para ciclo do agente — "Não enriquecido" (recém-cadastrado, ainda sem pesquisa), enriquecido, qualificado (aprovado pelo agente), reprovado/descartado, e "Potencial" (escalado para o humano)
 - Lead Não enriquecido entra no funil automaticamente ao cadastrar contato
 
-**Configurações do Agente** - PLANNED
+**Configurações do Agente** - COMPLETE
 
 - Tela de configurações por usuário: tom de conversa desejado
 - Descrição do serviço do usuário (o que ele faz, diferenciais) e limites das habilidades — ex.: gestor de tráfego focado em lojas de moda e hotelaria (não oferecer serviços para outros nichos)
 - Refazível a qualquer momento (não só no onboarding)
 
-**Onboarding conversacional** - PLANNED
+**Onboarding conversacional** - COMPLETE
 
 - Chatbot dentro da plataforma para usuários novos: agente de onboarding pergunta sobre profissão/serviço e limites do usuário
 - Simulação de conversas com leads: o usuário responde a cenários para o agente aprender o tom de conversa desejado

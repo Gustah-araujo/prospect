@@ -1,7 +1,7 @@
 # Fase 2 — Agentes IA: Pré-requisitos Tasks
 
 **Design**: `.specs/features/fase-2/design.md`
-**Status**: Approved (2026-12-01) — execution in progress
+**Status**: Executed COMPLETE (2026-12-02) — Fase 2 fechada; ver Progress Log
 
 **Progress Log**:
 - T1 ✅ DONE (`962bec7`) — laravel/ai ^1.4 + provider opencode + HasConversations; 3 testes; migrations SDK aplicadas ao dev DB
@@ -18,8 +18,11 @@
 - **Fase B completa** (T5–T9)
 - T10 ✅ DONE (`8d19743`) — LeadController + MoveLeadRequest + `transition` (terminal 422, promoção p/ funil em Novo) + resource com lead fields; 10 testes (122 total); SPEC_DEVIATION defensiva: guard p/ lead_status null (422 'Somente leads podem ser movidos no ciclo.' — sem teste, cobrir no T12)
 - T11 ✅ DONE (`4e60b06`) — types/lead + Pages/Leads + LeadsBoard (mold FunnelBoard) + badge Qualificado no funil + nav Leads; E2E 6 specs (40/40 total); L6 via técnica 422 do funnel (500 stub abre dialog do Inertia — documentado)
-- T12 ⏸ CANCELADO limpo em 2026-12-01 (usuário pausou a sessão; agente abortado antes de escrever — árvore íntegra em `4e60b06`) — re-despachar com o mesmo escopo + teste do guard T10 (null lead_status → 422)
-- T13 [P] T14 → T15 pendentes (e-mail P2, jornada J2 + suite completa, fechamento)
+- T12 ✅ DONE (`4c774ae`, re-despacho pós-pausa) — Potencial + notificações: `markPotential`/`unmarkPotential`, `LeadMarkedPotential` (database sync), `NotificationsController` + `NotificationResource`, sino/badge no header, página `/notificacoes`, ação Potencial + destaque no card qualificado; **guard T10 coberto** (422 null `lead_status`); 12 testes novos (134 total); E2E L6 + smoke notificações (42/42); SPEC_DEVIATIONS: nomes de rota distintos POST/DELETE (`leads.potential`/`leads.unpotential` — design autoritativo), payload superconjunto das duas listas do design; fix de ambiente: queue worker morto desde a pausa → restabelecido
+- T13 ✅ DONE (`0e7c470`) — `LeadMarkedPotentialEmail` (mail + ShouldQueue, actionUrl `route('funnel.index')`, pt-BR) com hook no `markPotential` (dono recebe database sync + e-mail queued); 2 testes novos (136 total); SPEC_DEVIATION: allow-list de `Notification::fake` não funciona no Laravel 13.8 → `tests/Support/PartialNotificationFake.php` (fake só da classe de e-mail, database channel segue real)
+- T14 ✅ DONE (`fde1279`) [P] com T13 — L7 (alerta config pendente nos dois boards + desbloqueio via Configurações) + `jornada2.cy.js` J2 (registra → verifica e-mail → onboarding roteirizado → contato c/ checkbox → qualifica → funil com badge → Potencial → notificação); revisão dos 16 cenários: todos existem e passam (44/44); fix de flake pré-existente no L6 (toast sonner cobre o sino — esperar `[data-sonner-toast]` desmontar, sem `cy.wait(n)`)
+- T15 ✅ DONE (commit do fechamento) — gates finais verdes (136 tests / 981 assertions, `composer quality`, `npm run quality`, E2E 44/44); coverage ratchet **17.05% → 88.51%**; ROADMAP Fase 2 → COMPLETE; STATE requirements 11/11 → Verified; lição: `composer coverage-check --update` não repassa o flag (composer o intercepta) → `php artisan coverage:check --update`
+- **Fase D completa — Fase 2 DONE** (T1–T15)
 
 **Infra de execução** (lições Fase 1 + AGENTS.md):
 
