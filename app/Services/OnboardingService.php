@@ -31,25 +31,6 @@ class OnboardingService
     public const START_MESSAGE = 'Vamos começar o onboarding';
 
     /**
-     * ONB-01 (empty state CTA): open the conversation with the fixed
-     * start message. A conversation that already exists means the chat
-     * is already open — the call is a no-op and the redirect just
-     * re-renders the transcript as-is (double-start guard).
-     */
-    public function start(User $user): void
-    {
-        $conversationId = AgentConfig::query()
-            ->where('user_id', $user->id)
-            ->value('onboarding_conversation_id');
-
-        if (is_string($conversationId)) {
-            return;
-        }
-
-        $this->chatTurn($user, self::START_MESSAGE);
-    }
-
-    /**
      * Run one chat turn for the user: continue their stored conversation
      * (or start one) through the real agent pipeline and persist the
      * conversation id so the next turn — and the next login — resumes

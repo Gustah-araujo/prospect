@@ -30,25 +30,6 @@ class ConfigAdjustmentService
     public const START_MESSAGE = 'Vamos ajustar os meus dados de configurações';
 
     /**
-     * The empty-state CTA: open the conversation with the fixed start
-     * message. A conversation that already exists means the chat is
-     * already open — the call is a no-op and the redirect just
-     * re-renders the transcript as-is (double-start guard).
-     */
-    public function start(User $user): void
-    {
-        $conversationId = AgentConfig::query()
-            ->where('user_id', $user->id)
-            ->value('adjustment_conversation_id');
-
-        if (is_string($conversationId)) {
-            return;
-        }
-
-        $this->chatTurn($user, self::START_MESSAGE);
-    }
-
-    /**
      * Run one chat turn for the user: continue their stored adjustment
      * conversation (or start one) through the real agent pipeline and
      * persist the conversation id so the next turn — and the next

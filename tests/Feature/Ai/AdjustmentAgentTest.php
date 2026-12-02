@@ -14,8 +14,10 @@ use App\Models\AgentConfig;
 use App\Models\User;
 use App\Services\AgentConfigService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Ai\ObjectSchema;
 use Laravel\Ai\Tools\Request;
 use Laravel\Ai\Tools\ToolNameResolver;
 use Tests\TestCase;
@@ -135,6 +137,45 @@ class AdjustmentAgentTest extends TestCase
         foreach ($tools as $tool) {
             $this->assertSame($user->id, $tool->user->id);
             $this->assertNotSame('', trim((string) $tool->description()));
+        }
+    }
+
+    /**
+     * The SDK introspects schema() only on the real LLM call path (the
+     * gateway wraps the returned props in an ObjectSchema to build the
+     * tool definition) — the fake gateway never exercises it, so a
+     * typo'd prop name or a missing required() would break the live
+     * agent invisibly. Build each schema exactly the way the gateway
+     * does and pin it.
+     */
+    public function test_adjustment_tools_expose_llm_ready_schemas(): void
+    {
+        $user = $this->completedUser();
+
+        $tools = [
+            [new UpdateServiceDescription($user), ['service_description']],
+            [new UpdateNicheLimits($user), ['niches']],
+            [new UpdateToneSummary($user), ['tone_summary']],
+            [new DeleteStyleExample($user), ['example_id']],
+            [new RecordStyleExample($user), ['scenario', 'response']],
+        ];
+
+        foreach ($tools as [$tool, $props]) {
+            $schema = (new ObjectSchema($tool->schema(new JsonSchemaTypeFactory)))->toSchema();
+
+            // An object schema with exactly the expected props — no
+            // typo'd keys, no extras for the model to hallucinate on.
+            $this->assertSame('object', $schema['type']);
+            $this->assertSame($props, array_keys($schema['properties']));
+
+            // Every prop is required: an adjustment cannot be applied
+            // without the exact value to write.
+            $this->assertSame($props, $schema['required']);
+
+            foreach ($props as $prop) {
+                $this->assertSame('string', $schema['properties'][$prop]['type']);
+                $this->assertNotSame('', trim((string) $schema['properties'][$prop]['description']));
+            }
         }
     }
 

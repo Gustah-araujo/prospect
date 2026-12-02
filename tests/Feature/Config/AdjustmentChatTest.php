@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Config;
 
 use App\Ai\Agents\AdjustmentAgent;
+use App\Ai\Agents\ScriptedAdjustmentAgent;
 use App\Models\AgentConfig;
 use App\Models\User;
 use App\Services\AgentConfigService;
@@ -247,6 +248,68 @@ class AdjustmentChatTest extends TestCase
         $this->assertTrue(AgentConfigService::isComplete($user));
         $this->assertTrue($completedAt->equalTo($config->config_completed_at));
         $this->assertSame([], $config->style_examples);
+    }
+
+    /**
+     * The scripted state machine walked directly — deterministic, no
+     * HTTP, no queue. Covers the two dialogue paths the HTTP walk
+     * tests never drive: the nothing-removable refusal (the config's
+     * only example is a legacy row without an id) and the generic
+     * fallback for a message that matches no keyword.
+     */
+    public function test_scripted_agent_walks_the_full_state_table(): void
+    {
+        $agent = new ScriptedAdjustmentAgent;
+
+        $user = User::factory()->create();
+
+        // A completed config whose single style example predates the
+        // per-example id: nothing in it is removable by id.
+        AgentConfig::factory()->completed()->forUser($user)->create([
+            'style_examples' => [
+                ['scenario' => 'Legado sem id.', 'response' => 'Resposta legado.'],
+            ],
+        ]);
+
+        $config = fn (): AgentConfig => AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
+
+        // State 1 — the fixed start CTA is a turn-opener, never read as
+        // data: the machine answers with the adjustment question.
+        $opener = $agent->reply($user, ConfigAdjustmentService::START_MESSAGE);
+
+        $this->assertStringContainsStringIgnoringCase('o que você quer', $opener);
+
+        // State 2 (nothing removable) — the legacy example carries no
+        // id, so the removal is refused in pt-BR and the row is left
+        // exactly as it was (the write-side normalization only runs on
+        // an actual write).
+        $refusal = $agent->reply($user, 'Quero remover um exemplo de estilo');
+
+        $this->assertStringContainsStringIgnoringCase('não encontrei', $refusal);
+        $this->assertCount(1, $config()->style_examples);
+        $this->assertArrayNotHasKey('id', $config()->style_examples[0]);
+
+        // State 3 — the tone request IS the tone: quoted verbatim into
+        // the canned summary, and nothing else moves.
+        $tone = $agent->reply($user, 'Quero um tom mais formal e objetivo');
+
+        $this->assertStringContainsStringIgnoringCase('tom de conversa', $tone);
+        $this->assertSame(
+            'Tom ajustado na conversa: Quero um tom mais formal e objetivo',
+            $config()->tone_summary,
+        );
+
+        // State 4 — anything else: the generic adjustment question,
+        // with no write.
+        $generic = $agent->reply($user, 'oi');
+
+        $this->assertStringContainsStringIgnoringCase('Claro!', $generic);
+
+        $after = $config();
+
+        $this->assertSame('Criação de sites institucionais para pequenos negócios.', $after->service_description);
+        $this->assertSame('Clínicas, restaurantes e escritórios de advocacia.', $after->niches);
+        $this->assertCount(1, $after->style_examples);
     }
 
     public function test_adjust_endpoints_share_the_rate_limit_bucket_with_onboarding(): void

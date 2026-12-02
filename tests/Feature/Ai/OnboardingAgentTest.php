@@ -12,8 +12,10 @@ use App\Models\AgentConfig;
 use App\Models\User;
 use App\Services\AgentConfigService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Ai\ObjectSchema;
 use Laravel\Ai\Tools\Request;
 use Laravel\Ai\Tools\ToolNameResolver;
 use Tests\TestCase;
@@ -117,6 +119,42 @@ class OnboardingAgentTest extends TestCase
         }
     }
 
+    /**
+     * The SDK introspects schema() only on the real LLM call path (the
+     * gateway wraps the returned props in an ObjectSchema to build the
+     * tool definition) — the fake gateway never exercises it, so a
+     * typo'd prop name or a missing required() would break the live
+     * agent invisibly. Build each schema exactly the way the gateway
+     * does and pin it.
+     */
+    public function test_onboarding_tools_expose_llm_ready_schemas(): void
+    {
+        $user = User::factory()->create();
+
+        $tools = [
+            [new SaveServiceProfile($user), ['service_description', 'niches']],
+            [new RecordStyleExample($user), ['scenario', 'response']],
+            [new CompleteOnboarding($user), ['tone_summary']],
+        ];
+
+        foreach ($tools as [$tool, $props]) {
+            $schema = (new ObjectSchema($tool->schema(new JsonSchemaTypeFactory)))->toSchema();
+
+            // An object schema with exactly the expected props — no
+            // typo'd keys, no extras for the model to hallucinate on.
+            $this->assertSame('object', $schema['type']);
+            $this->assertSame($props, array_keys($schema['properties']));
+
+            // Every prop is required: the interview cannot skip one.
+            $this->assertSame($props, $schema['required']);
+
+            foreach ($props as $prop) {
+                $this->assertSame('string', $schema['properties'][$prop]['type']);
+                $this->assertNotSame('', trim((string) $schema['properties'][$prop]['description']));
+            }
+        }
+    }
+
     // ------------------------------------------------------------------
     // Tools — invoked directly, as the gateway would.
     // ------------------------------------------------------------------
@@ -216,6 +254,51 @@ class OnboardingAgentTest extends TestCase
             'user_id' => $user->id,
             'config_completed_at' => null,
         ]);
+    }
+
+    /**
+     * The first identity branch of the completion gate: a blank service
+     * description refuses with the single steering message that points
+     * the model back to the interview (SaveServiceProfile), even when
+     * the niches and the three style examples are already in place.
+     */
+    public function test_complete_onboarding_tool_rejects_completion_without_a_service_description(): void
+    {
+        $user = User::factory()->create();
+
+        AgentConfig::factory()->forUser($user)->create([
+            'service_description' => null,
+            'niches' => 'Atende food trucks e lojas de bairro.',
+            'style_examples' => [
+                ['id' => (string) Str::uuid(), 'scenario' => 'Cenário um.', 'response' => 'Resposta um.'],
+                ['id' => (string) Str::uuid(), 'scenario' => 'Cenário dois.', 'response' => 'Resposta dois.'],
+                ['id' => (string) Str::uuid(), 'scenario' => 'Cenário três.', 'response' => 'Resposta três.'],
+            ],
+        ]);
+
+        try {
+            (new CompleteOnboarding($user))->handle(new Request([
+                'tone_summary' => 'Direto, cordial e objetivo.',
+            ]));
+
+            $this->fail('Expected CompleteOnboarding to reject the completion while service_description is missing.');
+        } catch (ValidationException $exception) {
+            // Niches and the three examples are already recorded, so the
+            // blank service description is the ONLY rule that fires.
+            $errors = $exception->errors();
+
+            $this->assertSame(['service_description'], array_keys($errors));
+            $this->assertStringContainsStringIgnoringCase('descrição do serviço', implode(' ', $errors['service_description']));
+            $this->assertStringContainsString('SaveServiceProfile', implode(' ', $errors['service_description']));
+        }
+
+        // The refusal wrote nothing: still pending, no tone summary.
+        $this->assertFalse(AgentConfigService::isComplete($user));
+
+        $config = $user->agentConfig()->firstOrFail();
+
+        $this->assertNull($config->tone_summary);
+        $this->assertNull($config->config_completed_at);
     }
 
     public function test_complete_onboarding_tool_rejects_completion_with_fewer_than_three_style_examples(): void
