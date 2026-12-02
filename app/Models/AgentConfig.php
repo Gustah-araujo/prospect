@@ -22,10 +22,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $onboarding_conversation_id
  * @property string|null $adjustment_conversation_id
  * @property Carbon|null $config_completed_at
+ * @property Carbon|null $chat_pending_since
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['user_id', 'service_description', 'niches', 'tone_summary', 'style_examples', 'onboarding_conversation_id', 'adjustment_conversation_id', 'config_completed_at'])]
+#[Fillable(['user_id', 'service_description', 'niches', 'tone_summary', 'style_examples', 'onboarding_conversation_id', 'adjustment_conversation_id', 'config_completed_at', 'chat_pending_since'])]
 class AgentConfig extends Model
 {
     /** @use HasFactory<AgentConfigFactory> */
@@ -36,6 +37,7 @@ class AgentConfig extends Model
         return [
             'style_examples' => 'array',
             'config_completed_at' => 'datetime',
+            'chat_pending_since' => 'datetime',
         ];
     }
 

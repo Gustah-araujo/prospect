@@ -274,11 +274,12 @@ class AdjustmentChatTest extends TestCase
     }
 
     /**
-     * The catch in the controller must stay user-friendly (flash +
-     * redirect) but never SILENT: the provider failure itself has to
-     * reach the log.
+     * The provider failure now lives in the JOB: reported first (never
+     * silent), window closed, nothing persisted — the request
+     * redirects clean with no flash; the user-facing failure arrives
+     * through the polling.
      */
-    public function test_provider_failure_flashes_the_error_reports_it_and_touches_nothing(): void
+    public function test_provider_failure_is_reported_closes_the_window_and_touches_nothing(): void
     {
         config(['ai.onboarding_fake' => false]);
 
@@ -293,15 +294,17 @@ class AdjustmentChatTest extends TestCase
         $this->actingAs($user)
             ->post(route('config-adjust.message'), ['message' => 'oi'])
             ->assertRedirect(route('config-adjust.show'))
-            ->assertSessionHas('error', 'O agente não respondeu. Tente novamente.');
+            ->assertSessionMissing('error');
 
-        // Nothing was persisted: no adjustment conversation was opened.
+        // Nothing was persisted: no adjustment conversation was opened,
+        // and the window closed in the job's `finally`.
         $this->assertDatabaseHas('agent_configs', [
             'user_id' => $user->id,
             'adjustment_conversation_id' => null,
         ]);
         $this->assertDatabaseCount('agent_conversations', 0);
         $this->assertDatabaseCount('agent_conversation_messages', 0);
+        $this->assertNull(AgentConfig::query()->where('user_id', $user->id)->value('chat_pending_since'));
     }
 
     public function test_message_requires_a_non_empty_max_2000_string(): void

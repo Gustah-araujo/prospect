@@ -58,9 +58,12 @@ describe('Config adjustment — tone (CONF-04, spec A5)', () => {
             .click();
 
         // The scripted agent answers the start message with the
-        // adjustment opener — the dialogue asks WHAT to change.
-        cy.contains('[data-cy="chat-message-assistant"]', 'O que você quer')
-            .should('be.visible');
+        // adjustment opener — the dialogue asks WHAT to change. The
+        // turn runs in a queued job, so the waits carry a generous
+        // timeout while the polling lands the replies.
+        cy.contains('[data-cy="chat-message-assistant"]', 'O que você quer', {
+            timeout: 15000,
+        }).should('be.visible');
         cy.get('[data-cy="adjust-message-input"]').should('be.visible');
 
         // Scripted turn: the user asks for a tone change and the reply
@@ -71,6 +74,7 @@ describe('Config adjustment — tone (CONF-04, spec A5)', () => {
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'Atualizei o seu tom de conversa',
+            { timeout: 15000 },
         ).should('be.visible');
 
         // Back to Settings: the new tone is persisted (the navigation
@@ -149,19 +153,22 @@ describe('Config adjustment — style example (CONF-04, spec A5)', () => {
         cy.url().should('match', /\/configuracoes$/);
         cy.get('[data-cy="style-example"]').should('have.length', 3);
 
-        // The adjustment chat: ask to remove one example.
+        // The adjustment chat: ask to remove one example. The start
+        // turn is queued — the composer only appears when the polling
+        // lands the opener, hence the timeout on the input itself.
         cy.get('[data-cy="adjust-config-button"]').click();
         cy.url().should('match', /\/configuracoes\/ajustar/);
         cy.get('[data-cy="start-adjust-button"]')
             .should('be.visible')
             .click();
-        cy.get('[data-cy="adjust-message-input"]').type(
+        cy.get('[data-cy="adjust-message-input"]', { timeout: 15000 }).type(
             'Quero remover um exemplo de estilo',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'Removi o exemplo de estilo',
+            { timeout: 15000 },
         ).should('be.visible');
 
         // Back to Settings: the removal persisted — two examples left

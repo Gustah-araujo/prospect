@@ -5,6 +5,8 @@ import type { OnboardingMessage } from '@/types/onboarding';
 interface Props {
     /** Stored adjustment transcript (oldest first) from `ConfigAdjustmentService::messagesFor`. */
     messages: OnboardingMessage[];
+    /** True while a queued chat turn is running — drives the polling state. */
+    chat_pending: boolean;
     adjustment_conversation_id: string | null;
 }
 
@@ -17,6 +19,7 @@ interface Props {
  */
 export default function ConfigAdjust({
     messages,
+    chat_pending,
     adjustment_conversation_id,
 }: Props) {
     return (
@@ -35,6 +38,7 @@ export default function ConfigAdjust({
 
                 <ChatPanel
                     messages={messages}
+                    chatPending={chat_pending}
                     hasConversation={adjustment_conversation_id !== null}
                     startUrl={route('config-adjust.start')}
                     messageUrl={route('config-adjust.message')}

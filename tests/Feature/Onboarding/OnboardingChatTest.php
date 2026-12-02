@@ -370,7 +370,13 @@ class OnboardingChatTest extends TestCase
             ->assertTooManyRequests();
     }
 
-    public function test_provider_failure_shows_the_error_and_touches_nothing(): void
+    /**
+     * The provider failure now lives in the JOB: the failure is
+     * reported first (never silent) and the user-facing side surfaces
+     * through the page polling — the request itself redirects clean,
+     * with no flash, and nothing is persisted.
+     */
+    public function test_provider_failure_touches_nothing_and_leaves_no_flash(): void
     {
         config(['ai.onboarding_fake' => false]);
 
@@ -381,10 +387,11 @@ class OnboardingChatTest extends TestCase
         $this->actingAs($user)
             ->post(route('onboarding.message'), ['message' => 'oi'])
             ->assertRedirect(route('onboarding.show'))
-            ->assertSessionHas('error', 'O agente não respondeu. Tente novamente.');
+            ->assertSessionMissing('error');
 
-        // The config row exists (created up front) but nothing was
-        // recorded: no conversation, no messages, no identity data.
+        // The config row exists (created by the pending window) but
+        // nothing was recorded: no conversation, no messages, no
+        // identity data — and the window closed in the job's `finally`.
         $this->assertDatabaseHas('agent_configs', [
             'user_id' => $user->id,
             'onboarding_conversation_id' => null,
@@ -392,12 +399,13 @@ class OnboardingChatTest extends TestCase
         ]);
         $this->assertDatabaseCount('agent_conversations', 0);
         $this->assertDatabaseCount('agent_conversation_messages', 0);
+        $this->assertNull(AgentConfig::query()->where('user_id', $user->id)->value('chat_pending_since'));
     }
 
     /**
-     * The catch in the controller must stay user-friendly (flash +
-     * redirect) but never SILENT: the provider failure itself — a 402
-     * from the provider, an LLM timeout — has to reach the log.
+     * The catch in the job must stay user-friendly on the surface but
+     * never SILENT: the provider failure itself — a 402 from the
+     * provider, an LLM timeout — has to reach the log.
      */
     public function test_provider_failure_is_reported_to_the_log(): void
     {
@@ -408,7 +416,8 @@ class OnboardingChatTest extends TestCase
         OnboardingAgent::fake(fn (): string => throw new RuntimeException('LLM indisponível'));
 
         // report() routes the exception to the handler, which logs it
-        // at the ERROR level with the exception message.
+        // at the ERROR level with the exception message — from inside
+        // the queued job now.
         Log::shouldReceive('error')
             ->once()
             ->withArgs(fn (string $message): bool => $message === 'LLM indisponível');
@@ -416,14 +425,17 @@ class OnboardingChatTest extends TestCase
         $this->actingAs($user)
             ->post(route('onboarding.message'), ['message' => 'oi'])
             ->assertRedirect(route('onboarding.show'))
-            ->assertSessionHas('error', 'O agente não respondeu. Tente novamente.');
+            ->assertSessionMissing('error');
+
+        $this->assertNull(AgentConfig::query()->where('user_id', $user->id)->value('chat_pending_since'));
     }
 
     /**
-     * The start CTA failure path mirrors the message one: report +
-     * flash error, nothing persisted.
+     * The start CTA failure path mirrors the message one: reported
+     * from the job, window closed, nothing persisted — the user-facing
+     * failure arrives through the polling.
      */
-    public function test_start_provider_failure_flashes_the_error_and_reports_it(): void
+    public function test_start_provider_failure_is_reported_and_touches_nothing(): void
     {
         config(['ai.onboarding_fake' => false]);
 
@@ -438,7 +450,7 @@ class OnboardingChatTest extends TestCase
         $this->actingAs($user)
             ->post(route('onboarding.start'))
             ->assertRedirect(route('onboarding.show'))
-            ->assertSessionHas('error', 'O agente não respondeu. Tente novamente.');
+            ->assertSessionMissing('error');
 
         // Nothing was persisted: no conversation, no messages.
         $this->assertDatabaseHas('agent_configs', [
@@ -448,6 +460,7 @@ class OnboardingChatTest extends TestCase
         ]);
         $this->assertDatabaseCount('agent_conversations', 0);
         $this->assertDatabaseCount('agent_conversation_messages', 0);
+        $this->assertNull(AgentConfig::query()->where('user_id', $user->id)->value('chat_pending_since'));
     }
 
     public function test_message_requires_a_non_empty_max_2000_string(): void

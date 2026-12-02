@@ -78,8 +78,9 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
         cy.get('[data-cy="start-onboarding-button"]')
             .should('be.visible')
             .click();
-        cy.contains('[data-cy="chat-message-assistant"]', 'profissão')
-            .should('be.visible');
+        cy.contains('[data-cy="chat-message-assistant"]', 'profissão', {
+            timeout: 15000,
+        }).should('be.visible');
 
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Sou consultor financeiro para pequenas empresas',
@@ -88,6 +89,7 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'quais nichos você atende',
+            { timeout: 15000 },
         ).should('be.visible');
 
         cy.get('[data-cy="onboarding-message-input"]').type(
@@ -97,6 +99,7 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'Marina, dona de uma floricultura',
+            { timeout: 15000 },
         ).should('be.visible');
 
         // Cycle 1 of 3: the Marina reply is style example #1.
@@ -107,6 +110,7 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'Rafael, dono de uma academia',
+            { timeout: 15000 },
         ).should('be.visible');
 
         // Cycle 2 of 3: the Rafael reply is style example #2.
@@ -117,15 +121,18 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'Camila, dona de uma loja de roupas',
+            { timeout: 15000 },
         ).should('be.visible');
 
         // Cycle 3 of 3: the Camila reply is style example #3 — the
-        // third recorded example completes the config.
+        // third recorded example completes the config. Every turn runs
+        // in a queued job and the polling lands it, so the waits carry
+        // a generous timeout; the banner needs the success reload.
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Camila, dá para começar pelo plano essencial e evoluir conforme o resultado aparecer.',
         );
         cy.get('[data-cy="submit-button"]').click();
-        cy.get('[data-cy="onboarding-complete"]')
+        cy.get('[data-cy="onboarding-complete"]', { timeout: 15000 })
             .should('be.visible')
             .and('contain', 'Onboarding concluído!');
 

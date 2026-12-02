@@ -77,13 +77,17 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
 
         // Empty state (ONB-01): the start CTA replaces the composer.
         // It opens the conversation with the fixed start message and
-        // the scripted agent answers with the opening question.
+        // the scripted agent answers with the opening question. The
+        // turn runs in a queued job — the polling lands the reply, so
+        // every agent-answer wait carries a generous timeout instead
+        // of the default 4s.
         cy.get('[data-cy="start-onboarding-button"]')
             .should('be.visible')
             .and('contain', 'Iniciar onboarding')
             .click();
-        cy.contains('[data-cy="chat-message-assistant"]', 'profissão')
-            .should('be.visible');
+        cy.contains('[data-cy="chat-message-assistant"]', 'profissão', {
+            timeout: 15000,
+        }).should('be.visible');
         cy.get('[data-cy="onboarding-message-input"]').should('be.visible');
 
         // Turn 1 (state 5): the multi-line service answer IS the
@@ -94,6 +98,8 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
             'Sou consultora de marketing digital{enter}atendo pequenos negócios',
         );
         cy.get('[data-cy="onboarding-message-input"]').type('{ctrl+enter}');
+        // The optimistic bubble renders the sent text immediately —
+        // the queued job reconciles it with the stored transcript.
         cy.contains(
             '[data-cy="chat-message-user"]',
             'atendo pequenos negócios',
@@ -103,10 +109,9 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
                 'include',
                 'Sou consultora de marketing digital\natendo pequenos negócios',
             );
-        cy.contains(
-            '[data-cy="chat-message-assistant"]',
-            'quais nichos você atende',
-        ).should('be.visible');
+        cy.contains('[data-cy="chat-message-assistant"]', 'quais nichos você atende', {
+            timeout: 15000,
+        }).should('be.visible');
 
         // Turn 2 (state 3): the niches answer — the three-cycle persona
         // simulation opens with Marina (ONB-02 now requires three style
@@ -118,6 +123,7 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'Marina, dona de uma floricultura',
+            { timeout: 15000 },
         ).should('be.visible');
 
         // Turn 3 (cycle 1 of 3): the Marina reply is recorded as style
@@ -129,6 +135,7 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'Rafael, dono de uma academia',
+            { timeout: 15000 },
         ).should('be.visible');
 
         // Turn 4 (cycle 2 of 3): the Rafael reply — style example #2;
@@ -140,15 +147,17 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'Camila, dona de uma loja de roupas',
+            { timeout: 15000 },
         ).should('be.visible');
 
         // Turn 5 (cycle 3 of 3): the Camila reply — style example #3;
-        // the config completes and the banner appears.
+        // the config completes and the banner appears (the success
+        // reload refreshes the shared completion state).
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Camila, o valor já inclui a entrega e a revisão — posso parcelar em duas vezes, ajuda?',
         );
         cy.get('[data-cy="submit-button"]').click();
-        cy.get('[data-cy="onboarding-complete"]')
+        cy.get('[data-cy="onboarding-complete"]', { timeout: 15000 })
             .should('be.visible')
             .and('contain', 'Onboarding concluído!');
 
@@ -171,12 +180,12 @@ describe('Onboarding — retomada (ONB-01.5, spec O4)', () => {
 
         // First visit: the start CTA opens the conversation with the
         // fixed start message and the scripted reply lands in the
-        // stored transcript.
+        // stored transcript — through the queued job + polling now.
         cy.visit('/onboarding');
         cy.get('[data-cy="start-onboarding-button"]')
             .should('be.visible')
             .click();
-        cy.get('[data-cy="chat-message-assistant"]').should(
+        cy.get('[data-cy="chat-message-assistant"]', { timeout: 15000 }).should(
             'contain',
             'profissão',
         );

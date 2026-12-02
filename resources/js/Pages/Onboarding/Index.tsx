@@ -8,6 +8,8 @@ import type { OnboardingMessage } from '@/types/onboarding';
 interface Props {
     /** Stored transcript (oldest first) from `OnboardingService::messagesFor`. */
     messages: OnboardingMessage[];
+    /** True while a queued chat turn is running — drives the polling state. */
+    chat_pending: boolean;
     onboarding_conversation_id: string | null;
 }
 
@@ -20,6 +22,7 @@ interface Props {
  */
 export default function OnboardingIndex({
     messages,
+    chat_pending,
     onboarding_conversation_id,
 }: Props) {
     const configComplete = usePage().props.agent_config.complete;
@@ -73,6 +76,7 @@ export default function OnboardingIndex({
 
                 <ChatPanel
                     messages={messages}
+                    chatPending={chat_pending}
                     hasConversation={onboarding_conversation_id !== null}
                     startUrl={route('onboarding.start')}
                     messageUrl={route('onboarding.message')}

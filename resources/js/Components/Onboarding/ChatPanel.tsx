@@ -5,11 +5,14 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import AgentMessage from '@/Components/Onboarding/AgentMessage';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useChatTurn } from '@/hooks/use-chat-turn';
 import { cn } from '@/lib/utils';
 import type { OnboardingMessage } from '@/types/onboarding';
 
 interface Props {
     messages: OnboardingMessage[];
+    /** True while a queued turn is running for this user (either chat). */
+    chatPending: boolean;
     /** Distinguishes a fresh chat (no conversation yet) from a resumed one. */
     hasConversation: boolean;
     /** POST target that opens the conversation with the fixed start message. */
@@ -36,26 +39,32 @@ interface ChatFormData {
 /**
  * The assistant chat panel, shared by the onboarding (ONB-01) and the
  * config-adjustment (CONF-04) pages: renders the stored transcript —
- * assistant on the left, user on the right — and sends one message per
- * turn through the throttled POST endpoint the parent page passes in.
- * Assistant bubbles render markdown (AgentMessage); user bubbles stay
- * plain text with whitespace-pre-line — only the model's side writes
- * markdown.
+ * assistant on the left, user on the right — and queues one turn per
+ * POST through the throttled endpoint the parent page passes in. The
+ * model call runs in a queued job, so the panel's own state carries
+ * the turn until the polling reconciles it ({@see useChatTurn}): the
+ * sent message shows immediately as an optimistic user bubble with a
+ * thinking indicator, the composer stays locked while the window is
+ * open, and the failure (window closed without a reply) frees the
+ * composer and tells the user. Assistant bubbles render markdown
+ * (AgentMessage); user bubbles stay plain text with
+ * whitespace-pre-line — only the model's side writes markdown.
  *
  * The fresh chat (no transcript, no stored conversation) shows the
- * start CTA instead of the composer: it opens the conversation with the
- * fixed start message chosen server-side, and a second click is a no-op
- * (guard in the page's service).
+ * start CTA instead of the composer: it opens the conversation with
+ * the fixed start message chosen server-side, and a second click is a
+ * no-op (guard in the controller + the service).
  *
  * Composer keyboard (multi-line friendly): Enter inserts a newline,
  * Ctrl/Cmd+Enter submits — the "Enviar" button stays alongside.
  *
- * A failed turn only clears the input on success: the failure redirects
- * with a flash error and no validation error, so Inertia keeps the
- * typed message in the form for an immediate retry.
+ * A validation 422 keeps the typed message in the form for an
+ * immediate retry: the pending guard answers "Aguarde o agente
+ * responder." and Inertia preserves the input on validation errors.
  */
 export default function ChatPanel({
     messages,
+    chatPending,
     hasConversation,
     startUrl,
     messageUrl,
@@ -69,6 +78,8 @@ export default function ChatPanel({
 }: Props) {
     const form = useForm<ChatFormData>({ message: '' });
     const scrollRef = useRef<HTMLDivElement>(null);
+    const { optimisticMessage, busy, handleSend, handleSendFailed } =
+        useChatTurn(messages, chatPending);
 
     const isFreshChat = messages.length === 0 && !hasConversation;
 
@@ -78,15 +89,22 @@ export default function ChatPanel({
         if (node) {
             node.scrollTop = node.scrollHeight;
         }
-    }, [messages.length]);
+    }, [messages.length, optimisticMessage, busy]);
 
     function submitMessage(): void {
+        // The optimistic bubble carries the message while the job
+        // answers — an empty submit stays server-validated.
+        if (form.data.message.trim() !== '') {
+            handleSend(form.data.message);
+        }
         form.post(messageUrl, {
-            onSuccess: (page) => {
-                if (!page.props.flash?.error) {
-                    form.reset('message');
-                }
-            },
+            // The turn is queued: the composer clears right away and
+            // the thinking state takes over until the polling lands.
+            onSuccess: () => form.reset('message'),
+            // A validation 422 (empty/too long, or the pending guard
+            // "Aguarde o agente responder.") means no turn was queued:
+            // drop the optimistic bubble and keep the typed text.
+            onError: () => handleSendFailed(),
         });
     }
 
@@ -97,7 +115,12 @@ export default function ChatPanel({
 
     // Enter inserts a newline (textarea default); Ctrl/Cmd+Enter submits.
     function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>): void {
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !form.processing) {
+        if (
+            e.key === 'Enter' &&
+            (e.ctrlKey || e.metaKey) &&
+            !form.processing &&
+            !busy
+        ) {
             e.preventDefault();
             submitMessage();
         }
@@ -115,47 +138,84 @@ export default function ChatPanel({
                 data-cy={messagesCy}
                 className="h-[55vh] space-y-4 overflow-y-auto p-4"
             >
-                {messages.length === 0 ? (
+                {messages.length === 0 &&
+                optimisticMessage === null &&
+                !busy ? (
                     <p className="text-sm text-muted-foreground">
                         {hasConversation
                             ? 'Nenhuma mensagem nesta conversa ainda.'
                             : emptyHint}
                     </p>
                 ) : (
-                    messages.map((message) => (
-                        <div
-                            key={message.id}
-                            data-cy={`chat-message-${message.role}`}
-                            className={cn(
-                                'flex',
-                                message.role === 'user'
-                                    ? 'justify-end'
-                                    : 'justify-start',
-                            )}
-                        >
+                    <>
+                        {messages.map((message) => (
                             <div
+                                key={message.id}
+                                data-cy={`chat-message-${message.role}`}
                                 className={cn(
-                                    'max-w-[80%] rounded-lg px-3 py-2 text-sm',
+                                    'flex',
                                     message.role === 'user'
-                                        ? 'bg-primary text-primary-foreground whitespace-pre-line'
-                                        : 'bg-muted text-foreground',
+                                        ? 'justify-end'
+                                        : 'justify-start',
                                 )}
                             >
-                                {message.role === 'assistant' ? (
-                                    <AgentMessage content={message.content} />
-                                ) : (
-                                    message.content
-                                )}
+                                <div
+                                    className={cn(
+                                        'max-w-[80%] rounded-lg px-3 py-2 text-sm',
+                                        message.role === 'user'
+                                            ? 'bg-primary text-primary-foreground whitespace-pre-line'
+                                            : 'bg-muted text-foreground',
+                                    )}
+                                >
+                                    {message.role === 'assistant' ? (
+                                        <AgentMessage
+                                            content={message.content}
+                                        />
+                                    ) : (
+                                        message.content
+                                    )}
+                                </div>
                             </div>
-                        </div>
-                    ))
+                        ))}
+
+                        {/* Optimistic bubble: the sent message, rendered
+                            locally until the stored transcript replaces
+                            it (the job persists it with the reply). */}
+                        {optimisticMessage !== null && (
+                            <div
+                                data-cy="chat-message-user"
+                                className="flex justify-end"
+                            >
+                                <div className="max-w-[80%] whitespace-pre-line rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">
+                                    {optimisticMessage}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* The queued turn is running: the reply arrives
+                            through the polling. */}
+                        {busy && (
+                            <div
+                                data-cy="agent-thinking"
+                                className="flex justify-start"
+                            >
+                                <div className="max-w-[80%] animate-pulse rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                                    Pensando…
+                                </div>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
 
             {isFreshChat ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
                     <p className="text-sm text-muted-foreground">{startHint}</p>
-                    <Button onClick={handleStart} data-cy={startButtonCy}>
+                    <Button
+                        onClick={handleStart}
+                        disabled={busy}
+                        data-cy={startButtonCy}
+                    >
                         {startLabel}
                     </Button>
                 </div>
@@ -176,14 +236,15 @@ export default function ChatPanel({
                             }
                             onKeyDown={handleKeyDown}
                             placeholder="Digite sua mensagem…"
+                            disabled={busy}
                             data-cy={inputCy}
                         />
                         <Button
                             type="submit"
-                            disabled={form.processing}
+                            disabled={busy || form.processing}
                             data-cy="submit-button"
                         >
-                            {form.processing ? 'Enviando...' : 'Enviar'}
+                            {busy || form.processing ? 'Enviando...' : 'Enviar'}
                         </Button>
                     </div>
                     {form.errors.message && (
