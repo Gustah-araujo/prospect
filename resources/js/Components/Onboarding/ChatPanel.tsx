@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 
+import AgentMessage from '@/Components/Onboarding/AgentMessage';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
@@ -20,7 +21,9 @@ interface ChatFormData {
 /**
  * The onboarding chat panel (ONB-01): renders the stored transcript —
  * assistant on the left, user on the right — and sends one message per
- * turn through the throttled POST endpoint.
+ * turn through the throttled POST endpoint. Assistant bubbles render
+ * markdown (AgentMessage); user bubbles stay plain text with
+ * whitespace-pre-line — only the model's side writes markdown.
  *
  * The fresh chat (no transcript, no stored conversation) shows the
  * "Iniciar onboarding" CTA instead of the composer: it opens the
@@ -103,13 +106,17 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
                         >
                             <div
                                 className={cn(
-                                    'max-w-[80%] whitespace-pre-line rounded-lg px-3 py-2 text-sm',
+                                    'max-w-[80%] rounded-lg px-3 py-2 text-sm',
                                     message.role === 'user'
-                                        ? 'bg-primary text-primary-foreground'
+                                        ? 'bg-primary text-primary-foreground whitespace-pre-line'
                                         : 'bg-muted text-foreground',
                                 )}
                             >
-                                {message.content}
+                                {message.role === 'assistant' ? (
+                                    <AgentMessage content={message.content} />
+                                ) : (
+                                    message.content
+                                )}
                             </div>
                         </div>
                     ))
