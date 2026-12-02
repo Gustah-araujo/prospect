@@ -16,16 +16,33 @@ use Stringable;
 /**
  * ONB-02: closes the onboarding with the observed tone summary. Refuses
  * (via the SDK tool error convention) when the identity saved so far is
- * still incomplete, so the model goes back to the interview instead of
+ * still incomplete OR fewer than three style examples were recorded,
+ * so the model goes back to the interview/simulation instead of
  * stamping a config it cannot act on.
+ *
+ * Scope rule: the three-example requirement lives ONLY in this gate.
+ * {@see AgentConfigService::isComplete()} — the CONF-03 read-only lock
+ * predicate — keeps requiring just the three identity fields and
+ * ignores style_examples. A config completed here stays complete even
+ * if a later conversational step deletes an example: deleting one must
+ * never re-lock the whole app in read-only (the completion timestamp is
+ * monotonic by design).
  */
 class CompleteOnboarding implements Tool
 {
+    /**
+     * Style rehearsals the interview must record before completion.
+     * Public on purpose: the scripted fake drives its three scenario
+     * cycles by it, and a future delete-example step must reason about
+     * the same threshold.
+     */
+    public const MIN_STYLE_EXAMPLES = 3;
+
     public function __construct(public User $user) {}
 
     public function description(): Stringable|string
     {
-        return 'Conclui o onboarding salvando o resumo do tom de conversa observado nas respostas do usuário. Só chame depois de salvar o perfil de serviço e registrar pelo menos um exemplo de estilo.';
+        return 'Conclui o onboarding salvando o resumo do tom de conversa observado nas respostas do usuário. Só chame depois de salvar o perfil de serviço e registrar pelo menos três exemplos de estilo — um para cada cenário simulado.';
     }
 
     public function handle(Request $request): Stringable|string
@@ -44,6 +61,12 @@ class CompleteOnboarding implements Tool
 
         if (blank($config?->niches)) {
             $missing['niches'] = 'Os nichos de atuação do usuário ainda não foram salvos. Descubra quais nichos ele atende e não atende e chame a tool SaveServiceProfile antes de concluir o onboarding.';
+        }
+
+        $recorded = count($config->style_examples ?? []);
+
+        if ($recorded < self::MIN_STYLE_EXAMPLES) {
+            $missing['style_examples'] = "O onboarding exige pelo menos três exemplos de estilo — gravados até agora: {$recorded}. Conduza a simulação com mais um cenário e registre a resposta do usuário com a tool RecordStyleExample antes de concluir o onboarding.";
         }
 
         // The gateway catches ValidationException and returns its messages

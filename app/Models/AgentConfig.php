@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $service_description
  * @property string|null $niches
  * @property string|null $tone_summary
- * @property array<int, array{scenario: string, response: string}>|null $style_examples
+ * @property array<int, array{id: string, scenario: string, response: string}>|null $style_examples
  * @property string|null $onboarding_conversation_id
  * @property Carbon|null $config_completed_at
  * @property Carbon|null $created_at

@@ -18,7 +18,11 @@ class AgentConfigResource extends JsonResource
      * user receives an empty (unpersisted) model: null identity fields, no
      * style examples and no completion timestamp.
      *
-     * @return array{service_description: string|null, niches: string|null, tone_summary: string|null, style_examples: array<int, array{scenario: string, response: string}>, config_completed_at: string|null}
+     * Each style example carries a stable uuid `id` (legacy rows recorded
+     * before the id existed are normalized on their next write — see
+     * AgentConfigService::recordStyleExample).
+     *
+     * @return array{service_description: string|null, niches: string|null, tone_summary: string|null, style_examples: array<int, array{id: string, scenario: string, response: string}>, config_completed_at: string|null}
      */
     public function toArray(Request $request): array
     {

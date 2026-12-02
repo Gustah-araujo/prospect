@@ -12,6 +12,7 @@ use App\Models\AgentConfig;
 use App\Models\User;
 use App\Services\AgentConfigService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
 use Laravel\Ai\Tools\ToolNameResolver;
@@ -84,6 +85,11 @@ class OnboardingAgentTest extends TestCase
         $this->assertStringContainsStringIgnoringCase('persona', $instructions);
         $this->assertStringContainsStringIgnoringCase('cenário', $instructions);
 
+        // The rehearsal now spans at least THREE varied scenarios,
+        // each one recorded (ONB-02 upgrade).
+        $this->assertStringContainsStringIgnoringCase('três', $instructions);
+        $this->assertStringContainsStringIgnoringCase('cenários', $instructions);
+
         // Ground rules.
         $this->assertStringContainsStringIgnoringCase('português', $instructions);
         $this->assertStringContainsStringIgnoringCase('uma pergunta por vez', $instructions);
@@ -153,18 +159,30 @@ class OnboardingAgentTest extends TestCase
             'response' => 'Entendo, Rafael! O valor já inclui a consultoria completa — posso dividir em três vezes, ajuda?',
         ]));
 
-        $config = $user->agentConfig()->firstOrFail();
+        $examples = $user->agentConfig()->firstOrFail()->style_examples;
 
-        $this->assertSame([
-            [
-                'scenario' => 'Marina, dona de floricultura, pergunta por mensagem se você entrega buquês semanais para escritórios.',
-                'response' => 'Oi, Marina! Sim, entrego semanalmente para escritórios — quer que eu te mande as opções de hoje?',
-            ],
-            [
-                'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
-                'response' => 'Entendo, Rafael! O valor já inclui a consultoria completa — posso dividir em três vezes, ajuda?',
-            ],
-        ], $config->style_examples);
+        // The scenario/response pairs, in order.
+        $this->assertSame(
+            'Marina, dona de floricultura, pergunta por mensagem se você entrega buquês semanais para escritórios.',
+            $examples[0]['scenario'],
+        );
+        $this->assertSame(
+            'Oi, Marina! Sim, entrego semanalmente para escritórios — quer que eu te mande as opções de hoje?',
+            $examples[0]['response'],
+        );
+        $this->assertSame(
+            'Rafael, personal trainer, acha o preço alto e pede desconto.',
+            $examples[1]['scenario'],
+        );
+        $this->assertSame(
+            'Entendo, Rafael! O valor já inclui a consultoria completa — posso dividir em três vezes, ajuda?',
+            $examples[1]['response'],
+        );
+
+        // Each example carries its own stable id (uuid), distinct per row.
+        $this->assertTrue(Str::isUuid($examples[0]['id']));
+        $this->assertTrue(Str::isUuid($examples[1]['id']));
+        $this->assertNotSame($examples[0]['id'], $examples[1]['id']);
     }
 
     public function test_complete_onboarding_tool_rejects_completion_with_missing_identity(): void
@@ -200,6 +218,109 @@ class OnboardingAgentTest extends TestCase
         ]);
     }
 
+    public function test_complete_onboarding_tool_rejects_completion_with_fewer_than_three_style_examples(): void
+    {
+        $user = User::factory()->create();
+
+        // The interview finished the identity (ONB-01.2)...
+        (new SaveServiceProfile($user))->handle(new Request([
+            'service_description' => 'Consultor financeiro para autônomos e MEIs.',
+            'niches' => 'Atende autônomos de beleza e food service; não atende condomínios.',
+        ]));
+
+        // ...but only two of the three required rehearsals were recorded.
+        $style = new RecordStyleExample($user);
+
+        $style->handle(new Request([
+            'scenario' => 'Marina, dona de floricultura, pergunta sobre entrega semanal para escritórios.',
+            'response' => 'Oi, Marina! Sim, entrego semanalmente — quer as opções de hoje?',
+        ]));
+
+        $style->handle(new Request([
+            'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
+            'response' => 'Entendo, Rafael! Posso dividir em três vezes, ajuda?',
+        ]));
+
+        try {
+            (new CompleteOnboarding($user))->handle(new Request([
+                'tone_summary' => 'Cordial, direto e sem jargões técnicos.',
+            ]));
+
+            $this->fail('Expected CompleteOnboarding to reject the completion with fewer than three style examples.');
+        } catch (ValidationException $exception) {
+            // Only the style-example rule fired: the identity fields are
+            // fine, the simulation is what fell short.
+            $errors = $exception->errors();
+
+            $this->assertArrayNotHasKey('service_description', $errors);
+            $this->assertArrayNotHasKey('niches', $errors);
+            $this->assertArrayHasKey('style_examples', $errors);
+            $this->assertStringContainsStringIgnoringCase('três', implode(' ', $errors['style_examples']));
+            $this->assertStringContainsString('RecordStyleExample', implode(' ', $errors['style_examples']));
+        }
+
+        // The refusal wrote nothing: still pending, no tone summary.
+        $this->assertFalse(AgentConfigService::isComplete($user));
+
+        $config = $user->agentConfig()->firstOrFail();
+
+        $this->assertNull($config->tone_summary);
+        $this->assertNull($config->config_completed_at);
+        $this->assertCount(2, $config->style_examples);
+    }
+
+    public function test_complete_onboarding_tool_unlocks_on_the_third_style_example(): void
+    {
+        $user = User::factory()->create();
+
+        (new SaveServiceProfile($user))->handle(new Request([
+            'service_description' => 'Consultor financeiro para autônomos e MEIs.',
+            'niches' => 'Atende autônomos de beleza e food service; não atende condomínios.',
+        ]));
+
+        $style = new RecordStyleExample($user);
+
+        $style->handle(new Request([
+            'scenario' => 'Marina, dona de floricultura, pergunta sobre entrega semanal para escritórios.',
+            'response' => 'Oi, Marina! Sim, entrego semanalmente — quer as opções de hoje?',
+        ]));
+
+        $style->handle(new Request([
+            'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
+            'response' => 'Entendo, Rafael! Posso dividir em três vezes, ajuda?',
+        ]));
+
+        // Blocked with two examples (the tool gate from the test above).
+        try {
+            (new CompleteOnboarding($user))->handle(new Request([
+                'tone_summary' => 'Cordial, direto e sem jargões técnicos.',
+            ]));
+
+            $this->fail('Expected CompleteOnboarding to reject the completion with two style examples.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('style_examples', $exception->errors());
+        }
+
+        // The third recorded rehearsal opens the gate.
+        $style->handle(new Request([
+            'scenario' => 'Camila, dona de uma papelaria, quer fechar hoje ou procura outro fornecedor.',
+            'response' => 'Fechamos hoje mesmo, Camila! Te mando a proposta em dez minutos.',
+        ]));
+
+        $result = (new CompleteOnboarding($user))->handle(new Request([
+            'tone_summary' => 'Cordial, direto e sem jargões técnicos.',
+        ]));
+
+        $this->assertNotSame('', trim((string) $result));
+
+        $config = $user->agentConfig()->firstOrFail();
+
+        $this->assertSame('Cordial, direto e sem jargões técnicos.', $config->tone_summary);
+        $this->assertCount(3, $config->style_examples);
+        $this->assertNotNull($config->config_completed_at);
+        $this->assertTrue(AgentConfigService::isComplete($user));
+    }
+
     public function test_complete_onboarding_tool_completes_the_config_when_identity_is_present(): void
     {
         $user = User::factory()->create();
@@ -210,7 +331,26 @@ class OnboardingAgentTest extends TestCase
             'niches' => 'Atende autônomos de beleza e food service; não atende condomínios.',
         ]));
 
-        // ...then observes the tone during the simulation and finishes (ONB-02).
+        // ...then rehearses the tone across the three required
+        // scenarios (ONB-02) before finishing.
+        $style = new RecordStyleExample($user);
+
+        $style->handle(new Request([
+            'scenario' => 'Marina, dona de floricultura, pergunta sobre entrega semanal para escritórios.',
+            'response' => 'Oi, Marina! Sim, entrego semanalmente — quer as opções de hoje?',
+        ]));
+
+        $style->handle(new Request([
+            'scenario' => 'Rafael, personal trainer, acha o preço alto e pede desconto.',
+            'response' => 'Entendo, Rafael! Posso dividir em três vezes, ajuda?',
+        ]));
+
+        $style->handle(new Request([
+            'scenario' => 'Camila, dona de uma papelaria, quer fechar hoje ou procura outro fornecedor.',
+            'response' => 'Fechamos hoje mesmo, Camila! Te mando a proposta em dez minutos.',
+        ]));
+
+        // ...then closes with the observed tone (ONB-02).
         $result = (new CompleteOnboarding($user))->handle(new Request([
             'tone_summary' => 'Cordial, direto e sem jargões técnicos.',
         ]));

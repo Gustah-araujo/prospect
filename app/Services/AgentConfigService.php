@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\AgentConfig;
 use App\Models\User;
+use Illuminate\Support\Str;
 
 /**
  * Agent identity configuration (CONF-03): the data the AI agent needs
@@ -90,14 +91,32 @@ class AgentConfigService
 
     /**
      * Append a style example (scenario + expected response) the agent
-     * should mimic. Creates the config row when the user has none yet.
+     * should mimic. Each example carries its own stable uuid id from
+     * the moment it is recorded. Legacy rows written before the id
+     * existed are normalized on the NEXT write — this method is the
+     * only place that backfills them; reads never mutate storage.
+     * Creates the config row when the user has none yet.
      */
     public static function recordStyleExample(User $user, string $scenario, string $response): void
     {
         // `??` uses isset() semantics, so the null-safe object access is
         // covered by the coalesce itself (no warning on a missing row).
+        // The local type is wider than the model's: legacy rows
+        // recorded before the per-example id may still lack theirs.
+        /** @var list<array{id?: string, scenario: string, response: string}> $examples */
         $examples = self::config($user)->style_examples ?? [];
-        $examples[] = ['scenario' => $scenario, 'response' => $response];
+
+        // Rows recorded before the per-example id existed: assign the
+        // missing id here, keeping scenario/response untouched.
+        foreach (array_keys($examples) as $index) {
+            $examples[$index]['id'] ??= (string) Str::uuid();
+        }
+
+        $examples[] = [
+            'id' => (string) Str::uuid(),
+            'scenario' => $scenario,
+            'response' => $response,
+        ];
 
         AgentConfig::query()->updateOrCreate(
             ['user_id' => $user->id],

@@ -72,8 +72,9 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
         // 2. Scripted onboarding (fake agent — deterministic state
         //    machine, same conversation shape as the O3 spec): the
         //    start CTA opens the conversation, then the service answer
-        //    IS the service, the niches answer IS the niches, and the
-        //    persona reply completes the config.
+        //    IS the service, the niches answer IS the nichos, and the
+        //    replies to the three simulated personas (Marina, Rafael
+        //    cético, Camila com objeção de preço) complete the config.
         cy.get('[data-cy="start-onboarding-button"]')
             .should('be.visible')
             .click();
@@ -98,8 +99,30 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
             'Marina, dona de uma floricultura',
         ).should('be.visible');
 
+        // Cycle 1 of 3: the Marina reply is style example #1.
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Oi Marina! Sim, assumo as contas da floricultura com fechamento mensal.',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.contains(
+            '[data-cy="chat-message-assistant"]',
+            'Rafael, dono de uma academia',
+        ).should('be.visible');
+
+        // Cycle 2 of 3: the Rafael reply is style example #2.
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Entendo, Rafael! Mapeio o caixa na primeira reunião e te mostro onde economizar já no primeiro mês.',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.contains(
+            '[data-cy="chat-message-assistant"]',
+            'Camila, dona de uma loja de roupas',
+        ).should('be.visible');
+
+        // Cycle 3 of 3: the Camila reply is style example #3 — the
+        // third recorded example completes the config.
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Camila, dá para começar pelo plano essencial e evoluir conforme o resultado aparecer.',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.get('[data-cy="onboarding-complete"]')

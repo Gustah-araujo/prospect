@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\AgentConfigService;
 use Illuminate\Notifications\Notification as BaseNotification;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -316,10 +317,9 @@ class AgentConfigGateTest extends TestCase
 
         $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
 
-        $this->assertSame(
-            [['scenario' => 'Primeiro contato frio', 'response' => 'Olá Maria, tudo bem?']],
-            $config->style_examples,
-        );
+        $this->assertSame('Primeiro contato frio', $config->style_examples[0]['scenario']);
+        $this->assertSame('Olá Maria, tudo bem?', $config->style_examples[0]['response']);
+        $this->assertTrue(Str::isUuid($config->style_examples[0]['id']));
 
         // A second example appends; the first one is kept.
         AgentConfigService::recordStyleExample($user, 'Follow-up de proposta', 'Fechamos nesta semana?');
@@ -328,7 +328,64 @@ class AgentConfigGateTest extends TestCase
 
         $this->assertCount(2, $examples);
         $this->assertSame('Primeiro contato frio', $examples[0]['scenario']);
+        $this->assertSame('Olá Maria, tudo bem?', $examples[0]['response']);
         $this->assertSame('Follow-up de proposta', $examples[1]['scenario']);
         $this->assertSame('Fechamos nesta semana?', $examples[1]['response']);
+        $this->assertTrue(Str::isUuid($examples[0]['id']));
+        $this->assertTrue(Str::isUuid($examples[1]['id']));
+        $this->assertNotSame($examples[0]['id'], $examples[1]['id']);
+    }
+
+    /**
+     * Rows recorded before the per-example id existed keep their
+     * scenario/response untouched — the NEXT write backfills the
+     * missing id (write-side normalization only; reads never mutate
+     * what is stored).
+     */
+    public function test_record_style_example_backfills_ids_on_legacy_rows(): void
+    {
+        $user = User::factory()->create();
+
+        // A legacy row: scenario + response, no id.
+        AgentConfig::factory()->forUser($user)->create([
+            'style_examples' => [
+                ['scenario' => 'Primeiro contato frio', 'response' => 'Olá Maria, tudo bem?'],
+            ],
+        ]);
+
+        AgentConfigService::recordStyleExample($user, 'Follow-up de proposta', 'Fechamos nesta semana?');
+
+        $examples = AgentConfig::query()->where('user_id', $user->id)->firstOrFail()->style_examples;
+
+        $this->assertCount(2, $examples);
+        $this->assertSame('Primeiro contato frio', $examples[0]['scenario']);
+        $this->assertSame('Olá Maria, tudo bem?', $examples[0]['response']);
+        $this->assertTrue(Str::isUuid($examples[0]['id']));
+        $this->assertTrue(Str::isUuid($examples[1]['id']));
+        $this->assertNotSame($examples[0]['id'], $examples[1]['id']);
+    }
+
+    /**
+     * Scope rule of the three-example requirement: it lives ONLY in
+     * the CompleteOnboarding tool gate. The CONF-03 lock predicate
+     * (isComplete) keeps requiring just the three identity fields — a
+     * config completed with fewer examples STAYS complete, so a future
+     * conversational example deletion can never re-lock the app in
+     * read-only.
+     */
+    public function test_completion_gate_ignores_style_examples(): void
+    {
+        $user = User::factory()->create();
+
+        $config = AgentConfig::factory()->completed()->forUser($user)->create([
+            'style_examples' => [
+                ['scenario' => 'Lead pedindo preço', 'response' => 'Resposta no tom consultivo.'],
+                ['scenario' => 'Lead com pressa', 'response' => 'Resposta rápida e direta.'],
+            ],
+        ]);
+
+        // Fewer than three examples does NOT un-complete the config.
+        $this->assertTrue(AgentConfigService::isComplete($user));
+        $this->assertNotNull($config->config_completed_at);
     }
 }

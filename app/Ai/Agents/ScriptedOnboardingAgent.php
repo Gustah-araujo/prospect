@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ai\Agents;
 
+use App\Ai\Tools\CompleteOnboarding;
 use App\Models\AgentConfig;
 use App\Models\User;
 use App\Services\AgentConfigService;
@@ -23,18 +24,26 @@ use Illuminate\Support\Str;
  * Deterministic ACROSS HTTP requests: each request re-resolves the
  * state from the persisted config, never from in-memory state.
  *
- * State table (first matching row wins; "blank" = null/empty string):
+ * State table (first matching row wins; "blank" = null/empty string;
+ * "recorded" = count of the stored style examples):
  *
- * | # | Config condition                          | Writes                                             | Reply (pt-BR)                                        |
- * |---|-------------------------------------------|----------------------------------------------------|------------------------------------------------------|
- * | 1 | tone_summary filled                       | none                                               | Farewell — onboarding already complete               |
- * | 2 | service_description AND niches filled     | recordStyleExample(persona, message) + tone_summary | Farewell "Onboarding concluído! ..." (config completes) |
- * | 3 | service_description filled, niches blank  | niches (canned summary quoting the message)        | Presents the lead persona scenario, asks for a reply  |
- * | 4 | service_description blank, message is a    | none                                               | Acknowledges + asks the profession/service           |
- * |   | canned greeting (see GREETINGS) or the     |                                                    |                                                      |
- * |   | fixed start message (see isStartMessage)  |                                                    |                                                      |
- * | 5 | service_description blank, message is      | service_description (canned summary quoting         | Confirms the save + asks niches/limits               |
- * |   | substantive                                | the message)                                       |                                                      |
+ * | # | Config condition                             | Writes                                             | Reply (pt-BR)                                             |
+ * |---|----------------------------------------------|----------------------------------------------------|-----------------------------------------------------------|
+ * | 1 | tone_summary filled                          | none                                               | Farewell — onboarding already complete                    |
+ * | 2 | service AND niches filled,                  | recordStyleExample(scenario[N], message)           | Cycle N+1: acknowledges + presents persona N+1, or the    |
+ * |   | recorded < MIN_STYLE_EXAMPLES (cycle N+1)    |                                                    | farewell "Onboarding concluído! ..." on the third record  |
+ * |   |                                              | + tone_summary on the third                         | (config completes)                                        |
+ * | 3 | service filled, niches blank                | niches (canned summary quoting the message)        | Presents the first lead persona, asks for a reply         |
+ * | 4 | service blank, message is a canned greeting   | none                                               | Acknowledges + asks the profession/service                 |
+ * |   | (see GREETINGS) or the fixed start message   |                                                    |                                                           |
+ * |   | (see isStartMessage)                         |                                                    |                                                           |
+ * | 5 | service blank, message is substantive       | service_description (canned summary quoting         | Confirms the save + asks niches/limits                    |
+ * |   |                                              | the message)                                       |                                                           |
+ *
+ * The simulation runs three scenario cycles (persona presented → the
+ * user replies → the reply recorded), mirroring the CompleteOnboarding
+ * tool gate: the third recorded example also saves the canned tone
+ * summary and completes the config.
  *
  * The machine interprets the message literally: a non-greeting message in
  * state 4/5 IS taken as the answer to the pending question, quoted
@@ -55,14 +64,22 @@ class ScriptedOnboardingAgent
         'bom dia', 'boa tarde', 'boa noite', 'tudo bem', 'tudo bom',
     ];
 
-    /** Canned tone summary recorded on the persona-reply turn. */
+    /** Canned tone summary recorded on the third persona-reply turn. */
     private const TONE_SUMMARY = 'Cordial, direto e sem jargões técnicos.';
 
     /**
-     * The one lead persona scenario (ONB-02): presented on the niches
-     * turn and recorded as the style-example scenario on the reply turn.
+     * The three lead personas the simulation cycles through (ONB-02):
+     * a curious lead, a skeptical lead and a price-objection lead.
+     * Index N is presented when the config holds N recorded examples,
+     * and the user's reply to it is recorded as example N+1.
+     *
+     * @var list<string>
      */
-    private const PERSONA_SCENARIO = 'Marina, dona de uma floricultura, chega pelo WhatsApp: "Oi! Vi que você atende empresas — você entrega buquês semanais para escritórios?"';
+    private const PERSONA_SCENARIOS = [
+        'Marina, dona de uma floricultura, chega pelo WhatsApp: "Oi! Vi que você atende empresas — você entrega buquês semanais para escritórios?"',
+        'Rafael, dono de uma academia, está cético: "Já contratei um serviço parecido e não vi resultado. Por que com você seria diferente?"',
+        'Camila, dona de uma loja de roupas, faz uma objeção de preço: "Gostei da ideia, mas está acima do meu orçamento. Você faz desconto?"',
+    ];
 
     /**
      * Derive this turn's reply from the user's persisted config state.
@@ -84,7 +101,7 @@ class ScriptedOnboardingAgent
         }
 
         if (filled($service) && filled($niches)) {
-            return $this->recordStyleAndComplete($user, $message);
+            return $this->runScenarioCycle($user, $message);
         }
 
         if (filled($service)) {
@@ -111,7 +128,8 @@ class ScriptedOnboardingAgent
     }
 
     /**
-     * State 3: the message IS the niches answer; the persona follows.
+     * State 3: the message IS the niches answer; the first persona of
+     * the three-cycle simulation follows.
      */
     private function saveNichesAndPresentPersona(User $user, string $message): string
     {
@@ -119,22 +137,48 @@ class ScriptedOnboardingAgent
             'niches' => "Nichos informados no onboarding: {$message}",
         ]);
 
-        return 'Anotado! Vamos treinar o seu tom de conversa com uma simulação rápida. Imagine este lead real: '.self::PERSONA_SCENARIO.' Como você responderia a essa mensagem?';
+        return 'Anotado! Vamos treinar o seu tom de conversa com uma simulação rápida — três cenários, um por vez. Imagine este lead real: '.self::PERSONA_SCENARIOS[0].' Como você responderia a essa mensagem?';
     }
 
     /**
-     * State 2: the message IS the user's reply to the persona — record
-     * it as a style example, save the tone and complete the config.
+     * State 2: the message IS the user's reply to the persona presented
+     * on the previous turn — recorded as the next style example. The
+     * third recorded example also saves the canned tone and completes
+     * the config; before that, the next persona of the cycle is
+     * presented.
      */
-    private function recordStyleAndComplete(User $user, string $message): string
+    private function runScenarioCycle(User $user, string $message): string
     {
-        AgentConfigService::recordStyleExample($user, self::PERSONA_SCENARIO, $message);
+        $recorded = count($this->configFor($user)->style_examples ?? []);
 
-        AgentConfigService::applyOnboardingData($user, [
-            'tone_summary' => self::TONE_SUMMARY,
-        ]);
+        // Which persona the user is replying to: index = examples
+        // recorded so far (0 → Marina was the one presented). The min()
+        // only guards a legacy row count beyond the last persona.
+        $scenario = self::PERSONA_SCENARIOS[min($recorded, count(self::PERSONA_SCENARIOS) - 1)];
 
-        return 'Onboarding concluído! Registrei o seu jeito de responder e o tom de conversa já está salvo nas Configurações. Seu agente sabe quem você é, para quem atende e como conversar — comemore! 🎉';
+        AgentConfigService::recordStyleExample($user, $scenario, $message);
+
+        // Re-resolve: the record above changed the count, and the
+        // Eloquent relation cache would lie within one process.
+        // (`??` uses isset() semantics, so a missing row is covered.)
+        $nowRecorded = count($this->configFor($user)->style_examples ?? []);
+
+        if ($nowRecorded >= CompleteOnboarding::MIN_STYLE_EXAMPLES) {
+            AgentConfigService::applyOnboardingData($user, [
+                'tone_summary' => self::TONE_SUMMARY,
+            ]);
+
+            return 'Onboarding concluído! Registrei o seu jeito de responder nos três cenários de simulação e o tom de conversa já está salvo nas Configurações. Seu agente sabe quem você é, para quem atende e como conversar — comemore! 🎉';
+        }
+
+        $remaining = CompleteOnboarding::MIN_STYLE_EXAMPLES - $nowRecorded;
+        $missingLabel = $remaining === 1 ? 'falta 1 cenário' : "faltam {$remaining} cenários";
+        $next = self::PERSONA_SCENARIOS[min($nowRecorded, count(self::PERSONA_SCENARIOS) - 1)];
+
+        return match ($nowRecorded) {
+            1 => "Boa! Primeira resposta registrada — {$missingLabel}. Agora um lead mais desconfiado: {$next} Como você responderia a essa mensagem?",
+            default => "Perfeito! Segunda resposta no ponteiro — {$missingLabel}. Imagine este lead apertando o preço: {$next} Como você responderia a essa mensagem?",
+        };
     }
 
     /**
@@ -161,5 +205,14 @@ class ScriptedOnboardingAgent
     private function isStartMessage(string $message): bool
     {
         return Str::lower(trim($message)) === Str::lower(OnboardingService::START_MESSAGE);
+    }
+
+    /**
+     * The user's config row, fresh from the database (see reply() for
+     * why the relation property is never used here).
+     */
+    private function configFor(User $user): ?AgentConfig
+    {
+        return AgentConfig::query()->where('user_id', $user->id)->first();
     }
 }

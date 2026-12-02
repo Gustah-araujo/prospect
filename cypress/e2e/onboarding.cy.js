@@ -108,8 +108,9 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
             'quais nichos você atende',
         ).should('be.visible');
 
-        // Turn 2 (state 3): the niches answer — the persona simulation
-        // with Marina follows.
+        // Turn 2 (state 3): the niches answer — the three-cycle persona
+        // simulation opens with Marina (ONB-02 now requires three style
+        // examples, one per scenario).
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Atendo clínicas e restaurantes, não atendo política',
         );
@@ -119,10 +120,32 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
             'Marina, dona de uma floricultura',
         ).should('be.visible');
 
-        // Turn 3 (state 2): the persona reply — recorded as the style
-        // example; the config completes and the banner appears.
+        // Turn 3 (cycle 1 of 3): the Marina reply is recorded as style
+        // example #1; the skeptical persona follows.
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Oi Marina! Sim, entrego buquês semanais para escritórios com contrato mensal.',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.contains(
+            '[data-cy="chat-message-assistant"]',
+            'Rafael, dono de uma academia',
+        ).should('be.visible');
+
+        // Turn 4 (cycle 2 of 3): the Rafael reply — style example #2;
+        // the price-objection persona closes the rehearsal.
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Entendo, Rafael! Te mostro os resultados do primeiro mês e você decide se vale a pena seguir.',
+        );
+        cy.get('[data-cy="submit-button"]').click();
+        cy.contains(
+            '[data-cy="chat-message-assistant"]',
+            'Camila, dona de uma loja de roupas',
+        ).should('be.visible');
+
+        // Turn 5 (cycle 3 of 3): the Camila reply — style example #3;
+        // the config completes and the banner appears.
+        cy.get('[data-cy="onboarding-message-input"]').type(
+            'Camila, o valor já inclui a entrega e a revisão — posso parcelar em duas vezes, ajuda?',
         );
         cy.get('[data-cy="submit-button"]').click();
         cy.get('[data-cy="onboarding-complete"]')
