@@ -1,7 +1,7 @@
-// Leads E2E (spec L1–L6): smoke, lead creation from the contact checkbox
+// Leads E2E (spec L1–L7): smoke, lead creation from the contact checkbox
 // (LEAD-01), drag persistence (LEAD-03), promotion to the funnel via the
-// "Qualificado" drop, terminal "Reprovado" anchoring and optimistic
-// rollback.
+// "Qualificado" drop, terminal "Reprovado" anchoring, optimistic rollback
+// and the pending-config alert over the boards (CONF-02).
 //
 // Each test registers its own user and creates its own data — no shared
 // state between tests (unique e-mails via `e2e-${Date.now()}@example.com`).
@@ -343,6 +343,15 @@ describe('Leads — potencial + notificações (LEAD-04)', () => {
             .find('[data-cy="notifications-badge"]')
             .should('contain', '1');
 
+        // The success toast renders over the bell (both top-right) for
+        // its whole ~4s lifetime — the click's actionability retries
+        // (4050ms) can give up while the toast is still mounted. Wait
+        // for sonner to unmount it first: observable state, timeout
+        // generous enough to cover the toast's own lifetime.
+        cy.get('[data-sonner-toast]', { timeout: 10000 }).should(
+            'not.exist',
+        );
+
         // Open the notifications page from the bell.
         cy.get('[data-cy="notifications-bell"]').click();
         cy.url().should('match', /\/notificacoes/);
@@ -358,5 +367,58 @@ describe('Leads — potencial + notificações (LEAD-04)', () => {
         cy.get('[data-cy="notifications-bell"]')
             .find('[data-cy="notifications-badge"]')
             .should('not.exist');
+    });
+});
+
+describe('Leads — alerta de config pendente (CONF-02, spec L7)', () => {
+    it('shows the pending-config alert over both boards and completing via Configurações removes it', () => {
+        const ts = Date.now();
+
+        // The config STAYS pending — no completeAgentConfig here: the
+        // pending state IS the subject of the spec.
+        registerVerified(uniqueEmail());
+
+        // Leads board: the alert (CONF-02 AC-1) is fixed over the board
+        // and exposes BOTH unlock CTAs — onboarding and Configurações.
+        cy.get('[data-cy="nav-leads"]').click();
+        cy.url().should('match', /\/leads/);
+        cy.get('[data-cy="agent-config-alert"]')
+            .should('be.visible')
+            .and(
+                'contain',
+                'Configure o agente para liberar as ações do sistema.',
+            );
+        cy.get('[data-cy="alert-config-button"]').should('be.visible');
+        cy.get('[data-cy="alert-onboarding-button"]').should('be.visible');
+
+        // The same alert sits over the funnel board.
+        cy.visit('/funnel');
+        cy.get('[data-cy="agent-config-alert"]').should('be.visible');
+
+        // Manual unlock through the alert CTA (same path as S3): the
+        // three mandatory fields complete the config (CONF-01 AC-4) —
+        // no testing route, the manual form is the subject here.
+        cy.get('[data-cy="alert-config-button"]').click();
+        cy.url().should('match', /\/configuracoes/);
+        cy.get('[data-cy="config-service-input"]').type(
+            `Design de marcas ${ts}`,
+        );
+        cy.get('[data-cy="config-niches-input"]').type(
+            `Pet shops e cafeterias ${ts}`,
+        );
+        cy.get('[data-cy="config-tone-input"]').type('Amigável e objetivo');
+        cy.get('[data-cy="submit-button"]').click();
+
+        cy.assertToast('success', 'Configurações salvas');
+
+        // CONF-02 AC-2: the completed config removes the alert from BOTH
+        // boards. Sidebar clicks are full page loads — each board
+        // re-receives the fresh `agent_config.complete` prop.
+        cy.get('[data-cy="nav-leads"]').click();
+        cy.url().should('match', /\/leads/);
+        cy.get('[data-cy="agent-config-alert"]').should('not.exist');
+        cy.get('[data-cy="nav-funnel"]').click();
+        cy.url().should('match', /\/funnel/);
+        cy.get('[data-cy="agent-config-alert"]').should('not.exist');
     });
 });
