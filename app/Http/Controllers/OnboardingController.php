@@ -40,7 +40,8 @@ class OnboardingController extends Controller
      * provider failure degrades to a flash error + redirect: with no
      * validation error Inertia keeps the typed message in the form, so
      * the user retries the same turn without losing what they wrote
-     * (ONB-01.5).
+     * (ONB-01.5). The catch is user-friendly, never silent — the
+     * failure is reported before the degradation.
      */
     public function message(SendOnboardingMessageRequest $request): RedirectResponse
     {
@@ -49,7 +50,11 @@ class OnboardingController extends Controller
 
         try {
             $this->service->chatTurn($this->owner($request), $validated['message']);
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            // A provider failure (402, timeout, …) must reach the log —
+            // the toast only keeps the user-facing side quiet.
+            report($e);
+
             Toast::error('O agente não respondeu. Tente novamente.');
         }
 

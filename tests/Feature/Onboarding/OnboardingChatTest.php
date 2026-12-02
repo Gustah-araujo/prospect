@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\AgentConfigService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
 use Tests\TestCase;
@@ -279,6 +280,31 @@ class OnboardingChatTest extends TestCase
         ]);
         $this->assertDatabaseCount('agent_conversations', 0);
         $this->assertDatabaseCount('agent_conversation_messages', 0);
+    }
+
+    /**
+     * The catch in the controller must stay user-friendly (flash +
+     * redirect) but never SILENT: the provider failure itself — a 402
+     * from the provider, an LLM timeout — has to reach the log.
+     */
+    public function test_provider_failure_is_reported_to_the_log(): void
+    {
+        config(['ai.onboarding_fake' => false]);
+
+        $user = User::factory()->create();
+
+        OnboardingAgent::fake(fn (): string => throw new RuntimeException('LLM indisponível'));
+
+        // report() routes the exception to the handler, which logs it
+        // at the ERROR level with the exception message.
+        Log::shouldReceive('error')
+            ->once()
+            ->withArgs(fn (string $message): bool => $message === 'LLM indisponível');
+
+        $this->actingAs($user)
+            ->post(route('onboarding.message'), ['message' => 'oi'])
+            ->assertRedirect(route('onboarding.show'))
+            ->assertSessionHas('error', 'O agente não respondeu. Tente novamente.');
     }
 
     public function test_message_requires_a_non_empty_max_2000_string(): void
