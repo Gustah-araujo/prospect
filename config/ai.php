@@ -156,8 +156,15 @@ return [
 
         'opencode' => [
             'driver' => 'anthropic',
-            'url' => env('OPENCODE_BASE_URL', 'https://opencode.ai/inference/anthropic/v1'),
+            'url' => env('OPENCODE_BASE_URL', 'https://opencode.ai/inference/go/anthropic/v1'),
             'key' => env('OPENCODE_API_KEY'),
+            // OpenCode Go requires a stable session header on every request
+            // (routing + prompt cache reuse); the pay-as-you-go endpoint
+            // (/inference/anthropic/v1) bills to OpenCode Models credits instead.
+            // See https://opencode.ai/docs/console/harnesses/#base-urls
+            'headers' => [
+                'x-opencode-session' => env('OPENCODE_SESSION_ID', 'ses_prospect'),
+            ],
             'models' => [
                 'text' => [
                     'default' => env('OPENCODE_MODEL', 'claude-haiku-5-5'),
