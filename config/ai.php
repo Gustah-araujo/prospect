@@ -37,6 +37,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Lead Simulation Fake (app-level)
+    |--------------------------------------------------------------------------
+    |
+    | Deterministic WhatsApp seller replies for the testing-only lead simulator
+    | (local demos and E2E). Conversation storage still uses the normal SDK
+    | pipeline, but no LLM call is made.
+    |
+    */
+
+    'simulation_fake' => env('AI_SIMULATION_FAKE', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Caching
     |--------------------------------------------------------------------------
     |

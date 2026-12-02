@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ConfigAdjustmentController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\LeadSimulationController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OpportunityController;
@@ -191,10 +192,32 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 // Testing-only routes (T4): data setup for the PHPUnit and Cypress suites —
 // the `testing.routes` middleware answers 404 unless `testing_routes.enabled`
 // is on (local dev `.env` and phpunit.xml set TESTING_ROUTES=true; production
-// keeps it off). Deliberately NOT behind the `agent.config` gate: this is the
-// test-side unlock for CONF-03. Responses are plain JSON (no ApiResource):
-// test infra consumed by cy.request, never rendered by the frontend.
+// keeps it off). The seeding closures are deliberately NOT behind the
+// `agent.config` gate: they are the test-side unlock for CONF-03. Their
+// responses are plain JSON (no ApiResource), consumed by cy.request.
 Route::middleware(['auth', 'verified', 'testing.routes'])->group(function (): void {
+    // Lead simulator: unlike the seeding closures, this is an Inertia product
+    // surface and requires the completed commercial persona it simulates.
+    Route::middleware('agent.config')->group(function (): void {
+        Route::get('/testing/simulador-lead', [LeadSimulationController::class, 'index'])
+            ->name('testing.lead-sim.index');
+        Route::get('/testing/simulador-lead/export', [LeadSimulationController::class, 'export'])
+            ->name('testing.lead-sim.export');
+        Route::get('/testing/simulador-lead/{simulation}', [LeadSimulationController::class, 'show'])
+            ->whereUuid('simulation')
+            ->name('testing.lead-sim.show');
+        Route::post('/testing/simulador-lead', [LeadSimulationController::class, 'store'])
+            ->middleware('throttle:onboarding-chat')
+            ->name('testing.lead-sim.store');
+        Route::delete('/testing/simulador-lead/{simulation}', [LeadSimulationController::class, 'destroy'])
+            ->whereUuid('simulation')
+            ->name('testing.lead-sim.destroy');
+        Route::post('/testing/simulador-lead/{simulation}/message', [LeadSimulationController::class, 'message'])
+            ->whereUuid('simulation')
+            ->middleware('throttle:onboarding-chat')
+            ->name('testing.lead-sim.message');
+    });
+
     Route::post('/testing/agent-config', function (Request $request) {
         $user = $request->user();
 

@@ -30,3 +30,5 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 AGENTS.local.md
+/cypress/screenshots/
+/simulacoes-lead-*

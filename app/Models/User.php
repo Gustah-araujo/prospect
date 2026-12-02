@@ -52,6 +52,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Opportunity::class);
     }
 
+    /** @return HasMany<LeadSimulation, $this> */
+    public function leadSimulations(): HasMany
+    {
+        return $this->hasMany(LeadSimulation::class);
+    }
+
     /** @return HasOne<AgentConfig, $this> */
     public function agentConfig(): HasOne
     {

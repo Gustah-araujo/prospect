@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Models\LeadSimulation;
 use App\Models\User;
 use App\Services\ChatPendingService;
 use App\Services\ConfigAdjustmentService;
+use App\Services\LeadSimulationService;
 use App\Services\OnboardingService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,52 +19,66 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * One queued chat turn (onboarding or adjustment): the LLM call runs
- * OUT of the request — the controller only opens the pending window
- * and dispatches, the page polls until this job clears it.
- *
- * The pending window closes in a `finally` (success or failure): a
- * worker that dies mid-turn is also unblocked by the render-side
- * stale window (see ChatPendingService). A failure is reported
- * first — never silent (the 402 lesson) — and the job then dies
- * clean: the user-facing failure arrives through the polling, not
- * from this side.
+ * One queued agent turn. Onboarding/adjustment keep their shared chat window;
+ * simulation and simulation-persona operate on the injected LeadSimulation and
+ * close that conversation's own window in `finally` on success or failure.
  */
 class ProcessAgentChatTurn implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    /**
-     * Above the provider's own 120s budget (OPENCODE_TIMEOUT): the
-     * worker may reap the job, but only after the turn had its full
-     * chance. The dev worker runs with --timeout=0 (see the composer
-     * dev script) so it does not cut a real turn short either.
-     */
+    /** Above the provider's own 120s budget, so the turn gets its full chance. */
     public int $timeout = 130;
 
+    /**
+     * The first three arguments remain compatible with onboarding/adjustment.
+     * Simulation modes pass their row fourth; persona turns use an empty message.
+     */
     public function __construct(
         public User $user,
         public string $message,
         public string $mode,
+        public ?LeadSimulation $simulation = null,
+        public ?string $niche = null,
     ) {}
 
-    /**
-     * Resolve the chat that owns the turn and run it through the
-     * service's normal pipeline (SDK conversation storage included —
-     * the scripted fake runs here exactly as it ran in the request).
-     */
-    public function handle(OnboardingService $onboarding, ConfigAdjustmentService $adjustment): void
-    {
+    public function handle(
+        OnboardingService $onboarding,
+        ConfigAdjustmentService $adjustment,
+        LeadSimulationService $simulation,
+    ): void {
         try {
             match ($this->mode) {
                 'onboarding' => $onboarding->chatTurn($this->user, $this->message),
                 'adjustment' => $adjustment->chatTurn($this->user, $this->message),
+                'simulation' => $simulation->chatTurn($this->simulationModel(), $this->message),
+                'simulation-persona' => $simulation->runPersonaTurn($this->simulationModel(), $this->niche),
                 default => throw new InvalidArgumentException("Unknown chat mode [{$this->mode}]."),
             };
         } catch (Throwable $e) {
             report($e);
         } finally {
-            ChatPendingService::clear($this->user);
+            if ($this->isSimulationMode()) {
+                if ($this->simulation !== null) {
+                    $simulation->clearPending($this->simulation);
+                }
+            } else {
+                ChatPendingService::clear($this->user);
+            }
         }
+    }
+
+    private function simulationModel(): LeadSimulation
+    {
+        if ($this->simulation === null) {
+            throw new InvalidArgumentException("Chat mode [{$this->mode}] requires a lead simulation.");
+        }
+
+        return $this->simulation;
+    }
+
+    private function isSimulationMode(): bool
+    {
+        return in_array($this->mode, ['simulation', 'simulation-persona'], true);
     }
 }

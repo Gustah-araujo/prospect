@@ -16,6 +16,7 @@ const POLL_INTERVAL_MS = 2000;
 const SAFETY_TIMEOUT_MS = 90000;
 
 const FAILURE_MESSAGE = 'O agente não respondeu. Tente novamente.';
+const NO_EXTRA_KEYS: string[] = [];
 
 interface UseChatTurnResult {
     /** The sent message rendered as a local user bubble until the server truth replaces it. */
@@ -46,6 +47,7 @@ interface UseChatTurnResult {
 export function useChatTurn(
     messages: OnboardingMessage[],
     chatPending: boolean,
+    extraKeys: string[] = NO_EXTRA_KEYS,
 ): UseChatTurnResult {
     const [optimisticMessage, setOptimisticMessage] = useState<string | null>(
         null,
@@ -144,10 +146,12 @@ export function useChatTurn(
             return;
         }
         const id = window.setInterval(() => {
-            router.reload({ only: ['messages', 'chat_pending'] });
+            router.reload({
+                only: ['messages', 'chat_pending', ...extraKeys],
+            });
         }, POLL_INTERVAL_MS);
         return () => window.clearInterval(id);
-    }, [chatPending]);
+    }, [chatPending, extraKeys]);
 
     // Safety net: a worker that died mid-turn never closes the window
     // and the server only self-heals on the next GET past the stale

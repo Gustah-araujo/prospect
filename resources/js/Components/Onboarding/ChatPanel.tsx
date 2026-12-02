@@ -30,6 +30,14 @@ interface Props {
     inputCy: string;
     /** Transcript container selector. */
     messagesCy: string;
+    /** Additional props to refresh during polling (testing simulator only). */
+    extraKeys?: string[];
+    /**
+     * Keep the window scroll position across the POST + redirect visit.
+     * Long pages (multi-conversation simulator) would otherwise jump to
+     * the top on every sent message; short chat pages can omit it.
+     */
+    preserveScroll?: boolean;
 }
 
 interface ChatFormData {
@@ -75,11 +83,13 @@ export default function ChatPanel({
     inputId,
     inputCy,
     messagesCy,
+    extraKeys,
+    preserveScroll = false,
 }: Props) {
     const form = useForm<ChatFormData>({ message: '' });
     const scrollRef = useRef<HTMLDivElement>(null);
     const { optimisticMessage, busy, handleSend, handleSendFailed } =
-        useChatTurn(messages, chatPending);
+        useChatTurn(messages, chatPending, extraKeys);
 
     const isFreshChat = messages.length === 0 && !hasConversation;
 
@@ -101,6 +111,10 @@ export default function ChatPanel({
             // The turn is queued: the composer clears right away and
             // the thinking state takes over until the polling lands.
             onSuccess: () => form.reset('message'),
+            // The redirect back to the page is a fresh Inertia visit:
+            // on long pages it must not yank the window to the top
+            // (the transcript effect keeps the bubbles in view).
+            preserveScroll,
             // A validation 422 (empty/too long, or the pending guard
             // "Aguarde o agente responder.") means no turn was queued:
             // drop the optimistic bubble and keep the typed text.
