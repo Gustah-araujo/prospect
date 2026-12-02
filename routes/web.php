@@ -91,14 +91,18 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     // `agent.config` — the chat is the conversational unlock path for
     // the gate and stays reachable for a completed config (redo).
     //
-    // Micro-note: the message endpoint uses the Fase 1 numeric throttle
-    // (`throttle:20,1` — 20 turns/minute, keyed by user) instead of the
-    // design's named limiter `onboarding-chat:20,1`; a named limiter
-    // adds a RateLimiter definition with no behavioral difference.
+    // The two chat-mutation endpoints share the named limiter
+    // `onboarding-chat` (20 turns/minute, keyed by user — see
+    // AppServiceProvider): one bucket for the start CTA and the
+    // message composer, so the fixed start message cannot be used to
+    // double the turn budget.
     Route::get('/onboarding', [OnboardingController::class, 'show'])
         ->name('onboarding.show');
+    Route::post('/onboarding/start', [OnboardingController::class, 'start'])
+        ->middleware('throttle:onboarding-chat')
+        ->name('onboarding.start');
     Route::post('/onboarding/message', [OnboardingController::class, 'message'])
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:onboarding-chat')
         ->name('onboarding.message');
     Route::post('/onboarding/restart', [OnboardingController::class, 'restart'])
         ->name('onboarding.restart');

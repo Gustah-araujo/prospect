@@ -8,6 +8,7 @@ use App\Http\Requests\SendOnboardingMessageRequest;
 use App\Models\User;
 use App\Services\OnboardingService;
 use App\Support\Toast;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -36,29 +37,29 @@ class OnboardingController extends Controller
     }
 
     /**
-     * One chat turn. The route is throttled (see routes/web.php) and a
-     * provider failure degrades to a flash error + redirect: with no
-     * validation error Inertia keeps the typed message in the form, so
-     * the user retries the same turn without losing what they wrote
-     * (ONB-01.5). The catch is user-friendly, never silent — the
-     * failure is reported before the degradation.
+     * The empty-state CTA: opens the conversation with the fixed start
+     * message (see OnboardingService::START_MESSAGE). A double start
+     * is a no-op — the guard lives in the service.
+     */
+    public function start(Request $request): RedirectResponse
+    {
+        return $this->turn(fn () => $this->service->start($this->owner($request)));
+    }
+
+    /**
+     * One chat turn. Both chat endpoints are throttled (see
+     * routes/web.php) and share the failure path: a provider failure
+     * degrades to a flash error + redirect, and with no validation
+     * error Inertia keeps the typed message in the form, so the user
+     * retries the same turn without losing what they wrote
+     * (ONB-01.5).
      */
     public function message(SendOnboardingMessageRequest $request): RedirectResponse
     {
         /** @var array{message: string} $validated */
         $validated = $request->validated();
 
-        try {
-            $this->service->chatTurn($this->owner($request), $validated['message']);
-        } catch (Throwable $e) {
-            // A provider failure (402, timeout, …) must reach the log —
-            // the toast only keeps the user-facing side quiet.
-            report($e);
-
-            Toast::error('O agente não respondeu. Tente novamente.');
-        }
-
-        return redirect()->route('onboarding.show');
+        return $this->turn(fn () => $this->service->chatTurn($this->owner($request), $validated['message']));
     }
 
     /**
@@ -69,6 +70,28 @@ class OnboardingController extends Controller
     public function restart(Request $request): RedirectResponse
     {
         $this->service->restart($this->owner($request));
+
+        return redirect()->route('onboarding.show');
+    }
+
+    /**
+     * Run one chat turn with the failure path both chat endpoints
+     * share: the provider failure is reported first — the catch is
+     * user-friendly, never silent, so a 402 from the provider cannot
+     * go invisible — and only the user-facing side degrades to the
+     * flash error + redirect.
+     *
+     * @param  Closure(): mixed  $action
+     */
+    private function turn(Closure $action): RedirectResponse
+    {
+        try {
+            $action();
+        } catch (Throwable $e) {
+            report($e);
+
+            Toast::error('O agente não respondeu. Tente novamente.');
+        }
 
         return redirect()->route('onboarding.show');
     }

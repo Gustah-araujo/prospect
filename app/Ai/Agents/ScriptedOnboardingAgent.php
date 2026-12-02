@@ -7,6 +7,7 @@ namespace App\Ai\Agents;
 use App\Models\AgentConfig;
 use App\Models\User;
 use App\Services\AgentConfigService;
+use App\Services\OnboardingService;
 use Illuminate\Support\Str;
 
 /**
@@ -30,7 +31,8 @@ use Illuminate\Support\Str;
  * | 2 | service_description AND niches filled     | recordStyleExample(persona, message) + tone_summary | Farewell "Onboarding concluído! ..." (config completes) |
  * | 3 | service_description filled, niches blank  | niches (canned summary quoting the message)        | Presents the lead persona scenario, asks for a reply  |
  * | 4 | service_description blank, message is a    | none                                               | Acknowledges + asks the profession/service           |
- * |   | canned greeting (see GREETINGS)            |                                                    |                                                      |
+ * |   | canned greeting (see GREETINGS) or the     |                                                    |                                                      |
+ * |   | fixed start message (see isStartMessage)  |                                                    |                                                      |
  * | 5 | service_description blank, message is      | service_description (canned summary quoting         | Confirms the save + asks niches/limits               |
  * |   | substantive                                | the message)                                       |                                                      |
  *
@@ -89,7 +91,7 @@ class ScriptedOnboardingAgent
             return $this->saveNichesAndPresentPersona($user, $message);
         }
 
-        if ($this->isGreeting($message)) {
+        if ($this->isGreeting($message) || $this->isStartMessage($message)) {
             return 'Olá! Que ótimo ter você por aqui. Vamos configurar o seu agente em uma conversa curta e tranquila. Para começar: qual é a sua profissão e o serviço que você oferece?';
         }
 
@@ -136,7 +138,7 @@ class ScriptedOnboardingAgent
     }
 
     /**
-     * Whether the message is a canned greeting (normalized comparison).
+     * Whether the message is the canned greeting (normalized comparison).
      */
     private function isGreeting(string $message): bool
     {
@@ -146,5 +148,18 @@ class ScriptedOnboardingAgent
             ->replace(['.', ',', '!', '?', ';', ':'], '');
 
         return in_array($normalized, self::GREETINGS, true);
+    }
+
+    /**
+     * Whether the message is the fixed start CTA message
+     * ({@see OnboardingService::START_MESSAGE}): a turn-opener the
+     * machine answers with the opening question, never read as data —
+     * otherwise the CTA would corrupt the service answer (state 5).
+     * Trimmed + lowercased comparison: the service sends it verbatim,
+     * a user typing it manually matches too.
+     */
+    private function isStartMessage(string $message): bool
+    {
+        return Str::lower(trim($message)) === Str::lower(OnboardingService::START_MESSAGE);
     }
 }

@@ -9,6 +9,7 @@ use App\Ai\Agents\ScriptedOnboardingAgent;
 use App\Models\AgentConfig;
 use App\Models\User;
 use App\Services\AgentConfigService;
+use App\Services\OnboardingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -212,6 +213,87 @@ class OnboardingChatTest extends TestCase
         $this->assertCount(1, $config->refresh()->style_examples);
     }
 
+    /**
+     * The fixed start CTA message must NOT be read as the service
+     * answer (state 5): the machine answers it with the opening
+     * question and writes nothing — otherwise the CTA would corrupt
+     * the service_description with "Vamos começar o onboarding".
+     */
+    public function test_scripted_agent_treats_the_start_message_as_an_opener(): void
+    {
+        $agent = new ScriptedOnboardingAgent;
+        $user = User::factory()->create();
+
+        $reply = $agent->reply($user, OnboardingService::START_MESSAGE);
+
+        $this->assertStringContainsStringIgnoringCase('profissão', $reply);
+        $this->assertDatabaseCount('agent_configs', 0);
+    }
+
+    public function test_start_creates_the_conversation_and_replies_with_the_opening_question(): void
+    {
+        config(['ai.onboarding_fake' => true]);
+
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('onboarding.start'))
+            ->assertRedirect(route('onboarding.show'));
+
+        // The fixed start message opened the conversation: both sides
+        // of the turn are stored and the config points at it.
+        $config = AgentConfig::query()->where('user_id', $user->id)->firstOrFail();
+
+        $this->assertNotNull($config->onboarding_conversation_id);
+        $this->assertDatabaseHas('agent_conversation_messages', [
+            'conversation_id' => $config->onboarding_conversation_id,
+            'role' => 'user',
+            'content' => OnboardingService::START_MESSAGE,
+        ]);
+
+        // The scripted agent answers the start message with the
+        // opening question — reading it as data would corrupt the
+        // service answer.
+        $latestReply = DB::table('agent_conversation_messages')
+            ->where('role', 'assistant')
+            ->orderByDesc('id')
+            ->value('content');
+
+        $this->assertStringContainsStringIgnoringCase('profissão', (string) $latestReply);
+        $this->assertNull($config->service_description);
+
+        // The transcript shows on GET: the start message + the reply.
+        $this->actingAs($user)
+            ->get(route('onboarding.show'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('messages', 2));
+    }
+
+    public function test_start_with_an_existing_conversation_adds_no_turn(): void
+    {
+        config(['ai.onboarding_fake' => true]);
+
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('onboarding.start'))
+            ->assertRedirect(route('onboarding.show'));
+
+        $conversationId = AgentConfig::query()->where('user_id', $user->id)->value('onboarding_conversation_id');
+
+        // Double-start guard: a second click (or a stale tab posting
+        // again) is a no-op — no new turn, no new conversation.
+        $this->actingAs($user)
+            ->post(route('onboarding.start'))
+            ->assertRedirect(route('onboarding.show'));
+
+        $this->assertDatabaseCount('agent_conversation_messages', 2);
+        $this->assertSame(
+            $conversationId,
+            AgentConfig::query()->where('user_id', $user->id)->value('onboarding_conversation_id'),
+        );
+    }
+
     public function test_message_endpoint_is_rate_limited(): void
     {
         config(['ai.onboarding_fake' => true]);
@@ -227,6 +309,34 @@ class OnboardingChatTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('onboarding.message'), ['message' => 'vigésima primeira'])
+            ->assertTooManyRequests();
+    }
+
+    /**
+     * The start CTA and the message composer draw from ONE bucket
+     * (named limiter `onboarding-chat`): the fixed start message
+     * cannot be used to double the turn budget.
+     */
+    public function test_start_and_message_share_the_rate_limit_bucket(): void
+    {
+        config(['ai.onboarding_fake' => true]);
+
+        $user = User::factory()->create();
+
+        // 19 message turns + 1 start = the 20 turns/minute of the
+        // shared bucket — the 21st turn of ANY chat endpoint 429s.
+        for ($i = 0; $i < 19; $i++) {
+            $this->actingAs($user)
+                ->post(route('onboarding.message'), ['message' => "mensagem {$i}"])
+                ->assertRedirect(route('onboarding.show'));
+        }
+
+        $this->actingAs($user)
+            ->post(route('onboarding.start'))
+            ->assertRedirect(route('onboarding.show'));
+
+        $this->actingAs($user)
+            ->post(route('onboarding.message'), ['message' => 'uma a mais'])
             ->assertTooManyRequests();
     }
 
@@ -305,6 +415,37 @@ class OnboardingChatTest extends TestCase
             ->post(route('onboarding.message'), ['message' => 'oi'])
             ->assertRedirect(route('onboarding.show'))
             ->assertSessionHas('error', 'O agente não respondeu. Tente novamente.');
+    }
+
+    /**
+     * The start CTA failure path mirrors the message one: report +
+     * flash error, nothing persisted.
+     */
+    public function test_start_provider_failure_flashes_the_error_and_reports_it(): void
+    {
+        config(['ai.onboarding_fake' => false]);
+
+        $user = User::factory()->create();
+
+        OnboardingAgent::fake(fn (): string => throw new RuntimeException('LLM indisponível'));
+
+        Log::shouldReceive('error')
+            ->once()
+            ->withArgs(fn (string $message): bool => $message === 'LLM indisponível');
+
+        $this->actingAs($user)
+            ->post(route('onboarding.start'))
+            ->assertRedirect(route('onboarding.show'))
+            ->assertSessionHas('error', 'O agente não respondeu. Tente novamente.');
+
+        // Nothing was persisted: no conversation, no messages.
+        $this->assertDatabaseHas('agent_configs', [
+            'user_id' => $user->id,
+            'onboarding_conversation_id' => null,
+            'service_description' => null,
+        ]);
+        $this->assertDatabaseCount('agent_conversations', 0);
+        $this->assertDatabaseCount('agent_conversation_messages', 0);
     }
 
     public function test_message_requires_a_non_empty_max_2000_string(): void

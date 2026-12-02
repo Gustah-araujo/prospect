@@ -71,8 +71,15 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
 
         // 2. Scripted onboarding (fake agent — deterministic state
         //    machine, same conversation shape as the O3 spec): the
-        //    service answer IS the service, the niches answer IS the
-        //    niches, and the persona reply completes the config.
+        //    start CTA opens the conversation, then the service answer
+        //    IS the service, the niches answer IS the niches, and the
+        //    persona reply completes the config.
+        cy.get('[data-cy="start-onboarding-button"]')
+            .should('be.visible')
+            .click();
+        cy.contains('[data-cy="chat-message-assistant"]', 'profissão')
+            .should('be.visible');
+
         cy.get('[data-cy="onboarding-message-input"]').type(
             'Sou consultor financeiro para pequenas empresas',
         );

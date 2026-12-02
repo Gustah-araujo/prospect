@@ -34,8 +34,9 @@ describe('Onboarding — smoke (ONB-01, spec O1)', () => {
 
         cy.get('main').should('exist');
         cy.contains('h1', 'Onboarding').should('be.visible');
-        cy.get('[data-cy="onboarding-message-input"]').should('be.visible');
-        cy.get('[data-cy="submit-button"]').should('be.visible');
+        // Fresh chat (no transcript yet): the start CTA replaces the
+        // composer — the message input only appears after the first turn.
+        cy.get('[data-cy="start-onboarding-button"]').should('be.visible');
         // Pulável: the skip link to the app is part of the landmark set.
         cy.get('[data-cy="onboarding-skip"]')
             .should('be.visible')
@@ -74,12 +75,34 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
         const email = uniqueEmail();
         registerVerified(email);
 
-        // Turn 1 (state 5): a substantive answer IS the service — the
-        // scripted agent records it and asks for the niches.
+        // Empty state (ONB-01): the start CTA replaces the composer.
+        // It opens the conversation with the fixed start message and
+        // the scripted agent answers with the opening question.
+        cy.get('[data-cy="start-onboarding-button"]')
+            .should('be.visible')
+            .and('contain', 'Iniciar onboarding')
+            .click();
+        cy.contains('[data-cy="chat-message-assistant"]', 'profissão')
+            .should('be.visible');
+        cy.get('[data-cy="onboarding-message-input"]').should('be.visible');
+
+        // Turn 1 (state 5): the multi-line service answer IS the
+        // service. Enter inserts a newline, Ctrl+Enter submits — both
+        // lines must survive the round-trip into the transcript
+        // (whitespace-pre-line renders them as two lines).
         cy.get('[data-cy="onboarding-message-input"]').type(
-            'Sou consultora de marketing digital para pequenos negócios',
+            'Sou consultora de marketing digital{enter}atendo pequenos negócios',
         );
-        cy.get('[data-cy="submit-button"]').click();
+        cy.get('[data-cy="onboarding-message-input"]').type('{ctrl+enter}');
+        cy.contains(
+            '[data-cy="chat-message-user"]',
+            'atendo pequenos negócios',
+        )
+            .invoke('text')
+            .should(
+                'include',
+                'Sou consultora de marketing digital\natendo pequenos negócios',
+            );
         cy.contains(
             '[data-cy="chat-message-assistant"]',
             'quais nichos você atende',
@@ -123,18 +146,21 @@ describe('Onboarding — retomada (ONB-01.5, spec O4)', () => {
         const email = uniqueEmail();
         registerVerified(email);
 
-        // First visit: one scripted turn lands in the stored conversation.
+        // First visit: the start CTA opens the conversation with the
+        // fixed start message and the scripted reply lands in the
+        // stored transcript.
         cy.visit('/onboarding');
-        cy.get('[data-cy="onboarding-message-input"]').type('oi');
-        cy.get('[data-cy="submit-button"]').click();
-
-        // The scripted reply appears (greeting state asks the profession)
-        // and the user's own message renders as a bubble.
+        cy.get('[data-cy="start-onboarding-button"]')
+            .should('be.visible')
+            .click();
         cy.get('[data-cy="chat-message-assistant"]').should(
             'contain',
             'profissão',
         );
-        cy.get('[data-cy="chat-message-user"]').should('contain', 'oi');
+        cy.get('[data-cy="chat-message-user"]').should(
+            'contain',
+            'Vamos começar',
+        );
 
         // Interrupt mid-chat: logout, login again, come back directly.
         cy.get('[data-cy="logout-button"]').click();
@@ -143,12 +169,18 @@ describe('Onboarding — retomada (ONB-01.5, spec O4)', () => {
         cy.login(email);
         cy.visit('/onboarding');
 
-        // The transcript survived: same bubbles, nothing lost.
-        cy.get('[data-cy="chat-message-user"]').should('contain', 'oi');
+        // The transcript survived: same bubbles, nothing lost. With a
+        // transcript the start CTA is gone and the composer is back.
+        cy.get('[data-cy="chat-message-user"]').should(
+            'contain',
+            'Vamos começar',
+        );
         cy.get('[data-cy="chat-message-assistant"]').should(
             'contain',
             'profissão',
         );
+        cy.get('[data-cy="start-onboarding-button"]').should('not.exist');
+        cy.get('[data-cy="onboarding-message-input"]').should('be.visible');
     });
 });
 

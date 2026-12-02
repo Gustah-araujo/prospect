@@ -1,9 +1,9 @@
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import type { OnboardingMessage } from '@/types/onboarding';
 
@@ -22,6 +22,14 @@ interface ChatFormData {
  * assistant on the left, user on the right — and sends one message per
  * turn through the throttled POST endpoint.
  *
+ * The fresh chat (no transcript, no stored conversation) shows the
+ * "Iniciar onboarding" CTA instead of the composer: it opens the
+ * conversation with the fixed start message chosen server-side, and a
+ * second click is a no-op (guard in OnboardingService).
+ *
+ * Composer keyboard (multi-line friendly): Enter inserts a newline,
+ * Ctrl/Cmd+Enter submits — the "Enviar" button stays alongside.
+ *
  * ONB-01.5: only a successful turn clears the input. An agent failure
  * redirects with a flash error and no validation error, so Inertia
  * keeps the typed message in the form for an immediate retry.
@@ -29,6 +37,8 @@ interface ChatFormData {
 export default function ChatPanel({ messages, hasConversation }: Props) {
     const form = useForm<ChatFormData>({ message: '' });
     const scrollRef = useRef<HTMLDivElement>(null);
+
+    const isFreshChat = messages.length === 0 && !hasConversation;
 
     // Keep the newest turn in view as the transcript grows.
     useEffect(() => {
@@ -38,8 +48,7 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
         }
     }, [messages.length]);
 
-    function handleSubmit(e: FormEvent<HTMLFormElement>): void {
-        e.preventDefault();
+    function submitMessage(): void {
         form.post(route('onboarding.message'), {
             onSuccess: (page) => {
                 if (!page.props.flash?.error) {
@@ -47,6 +56,24 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
                 }
             },
         });
+    }
+
+    function handleSubmit(e: FormEvent<HTMLFormElement>): void {
+        e.preventDefault();
+        submitMessage();
+    }
+
+    // Enter inserts a newline (textarea default); Ctrl/Cmd+Enter submits.
+    function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>): void {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !form.processing) {
+            e.preventDefault();
+            submitMessage();
+        }
+    }
+
+    // The start CTA: same Inertia POST + redirect flow as the composer.
+    function handleStart(): void {
+        router.post(route('onboarding.start'));
     }
 
     return (
@@ -60,7 +87,7 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
                     <p className="text-sm text-muted-foreground">
                         {hasConversation
                             ? 'Nenhuma mensagem nesta conversa ainda.'
-                            : 'Mande a primeira mensagem para começar — o assistente conduz no seu ritmo, uma pergunta por vez.'}
+                            : 'O assistente conduz no seu ritmo, uma pergunta por vez — comece quando quiser.'}
                     </p>
                 ) : (
                     messages.map((message) => (
@@ -76,7 +103,7 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
                         >
                             <div
                                 className={cn(
-                                    'max-w-[80%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm',
+                                    'max-w-[80%] whitespace-pre-line rounded-lg px-3 py-2 text-sm',
                                     message.role === 'user'
                                         ? 'bg-primary text-primary-foreground'
                                         : 'bg-muted text-foreground',
@@ -89,35 +116,53 @@ export default function ChatPanel({ messages, hasConversation }: Props) {
                 )}
             </div>
 
-            <form
-                onSubmit={handleSubmit}
-                className="space-y-2 border-t p-4"
-                noValidate
-            >
-                <div className="flex items-center gap-2">
-                    <Input
-                        id="onboarding-message"
-                        value={form.data.message}
-                        onChange={(e) =>
-                            form.setData('message', e.target.value)
-                        }
-                        placeholder="Digite sua mensagem…"
-                        data-cy="onboarding-message-input"
-                    />
+            {isFreshChat ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
+                    <p className="text-sm text-muted-foreground">
+                        Uma conversa curta para o assistente conhecer o seu
+                        negócio.
+                    </p>
                     <Button
-                        type="submit"
-                        disabled={form.processing}
-                        data-cy="submit-button"
+                        onClick={handleStart}
+                        data-cy="start-onboarding-button"
                     >
-                        {form.processing ? 'Enviando...' : 'Enviar'}
+                        Iniciar onboarding
                     </Button>
                 </div>
-                {form.errors.message && (
-                    <p className="text-sm font-medium text-destructive">
-                        {form.errors.message}
-                    </p>
-                )}
-            </form>
+            ) : (
+                <form
+                    onSubmit={handleSubmit}
+                    className="space-y-2 border-t p-4"
+                    noValidate
+                >
+                    <div className="flex items-end gap-2">
+                        <Textarea
+                            id="onboarding-message"
+                            rows={2}
+                            className="max-h-40 resize-none overflow-y-auto"
+                            value={form.data.message}
+                            onChange={(e) =>
+                                form.setData('message', e.target.value)
+                            }
+                            onKeyDown={handleKeyDown}
+                            placeholder="Digite sua mensagem…"
+                            data-cy="onboarding-message-input"
+                        />
+                        <Button
+                            type="submit"
+                            disabled={form.processing}
+                            data-cy="submit-button"
+                        >
+                            {form.processing ? 'Enviando...' : 'Enviar'}
+                        </Button>
+                    </div>
+                    {form.errors.message && (
+                        <p className="text-sm font-medium text-destructive">
+                            {form.errors.message}
+                        </p>
+                    )}
+                </form>
+            )}
         </div>
     );
 }
