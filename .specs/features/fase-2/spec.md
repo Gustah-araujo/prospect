@@ -146,11 +146,11 @@ Os agentes de IA da Fase 3 precisam de dois insumos que ainda não existem no pr
 **Why P1**: Captura da identidade é pré-requisito dos agentes (roadmap); LLM real de-risca a integração de IA na Fase 2 (D10). Pulável para não travar o primeiro contato com o produto.
 
 **Acceptance Criteria**:
-1. WHEN usuário sem config completa faz login THEN system SHALL abrir o chat de onboarding — **pulável** ("explorar o sistema primeiro"), sem bloquear nenhuma rota do app.
+1. WHEN usuário sem config completa faz login THEN system SHALL abrir o chat de onboarding — **pulável** ("explorar o sistema primeiro"), sem bloquear nenhuma rota do app. **Rev. 2026-12-02:** o usuário NÃO digita a primeira mensagem — CTA "Iniciar onboarding" dispara a mensagem fixa de abertura ("Vamos começar o onboarding"); composer é textarea multiline (Enter = quebra de linha, Ctrl/Cmd+Enter = enviar).
 2. WHEN conversa roda THEN o agente SHALL conduzir por LLM (chave da plataforma) perguntas sobre profissão, serviço, diferenciais e limites/nichos — dinâmicas, reagindo às respostas.
-3. WHEN onboarding é concluído (entrevista + ≥1 cenário de simulação) THEN system SHALL salvar os dados nas Configurações do Agente (CONF-01) e o alerta de config pendente (CONF-02) SHALL desaparecer.
+3. WHEN onboarding é concluído (entrevista + **≥3 cenários** de simulação) THEN system SHALL salvar os dados nas Configurações do Agente (CONF-01) e o alerta de config pendente (CONF-02) SHALL desaparecer. **Rev. 2026-12-02:** era "≥1 cenário".
 4. WHEN user pula o onboarding THEN system SHALL manter o alerta sobre os kanbans (CONF-02) e o sistema em modo read-only (CONF-03) até a config ficar completa — via onboarding ou manualmente.
-5. WHEN chamada do LLM falha THEN system SHALL mostrar erro com retry sem perder o que foi digitado; o usuário pode pular e retomar depois (transcript persistido).
+5. **Rev. 2026-12-02 (assíncrono):** WHEN turno é enviado THEN system SHALL processá-lo em queue (nunca LLM no request) com polling no frontend; WHEN a chamada do LLM falha THEN system SHALL reportar a falha e exibir erro com retry via polling (janela fechou sem nova resposta), preservando o transcript; o usuário pode pular e retomar depois (transcript persistido).
 6. WHEN abuso de turno/custo THEN guardrails SHALL limitar (rate limit por conversa — detalhe na design).
 
 **Independent Test**: Novo usuário loga → chat abre → pula → navega com alerta visível; concluir → alerta some e config populada.
@@ -163,26 +163,31 @@ Os agentes de IA da Fase 3 precisam de dois insumos que ainda não existem no pr
 
 **Why P1**: É o mecanismo de captura do tom — diferencial prometido pelo roadmap.
 
-**Acceptance Criteria**:
-1. WHEN entrevista (serviço/limites) conclui THEN o agente SHALL iniciar cenários de simulação gerados por LLM — personas de lead reagindo à oferta do usuário (nº de cenários: design).
-2. WHEN user responde a cada cenário THEN system SHALL armazenar as respostas como exemplos de estilo na config do agente (few-shot para a Fase 3).
-3. WHEN ao menos 1 cenário é respondido THEN onboarding pode concluir.
+**Acceptance Criteria** (rev. 2026-12-02):
+1. WHEN entrevista (serviço/limites) conclui THEN o agente SHALL iniciar cenários de simulação gerados por LLM — personas de lead reagindo à oferta do usuário. **Rev.:** no mínimo **3 cenários** com personas/situações variadas (ex.: interessada, cética, objeção de preço).
+2. WHEN user responde a cada cenário THEN system SHALL armazenar as respostas como exemplos de estilo na config do agente (few-shot para a Fase 3) — cada exemplar com **id estável (uuid)**, habilitando exclusão futura.
+3. WHEN ao menos **3 cenários** foram respondidos THEN o gate do `CompleteOnboarding` libera a conclusão. **Escopo (rev.):** a exigência vive SÓ nesse gate — o `isComplete()` global (CONF-03) continua exigindo apenas os 3 campos, para que remoção de exemplo nunca re-trave o app em read-only.
 
 **Independent Test**: Responder simulação → exemplos aparecem na config (CONF-01).
 
 ---
 
-### P1: Refazer onboarding via Configurações ⭐ MVP (ONB-03)
+### P1: Ajustar configurações conversacionalmente ⭐ MVP (ONB-03, rev. 2026-12-02)
 
-**User Story**: As a user, I want to redo onboarding anytime from Configurações so that my identity evolves as my business changes.
+**User Story**: As a user, I want to adjust a single part of my agent config (tone, niches, examples) through a chat so that I don't redo the whole onboarding to change one thing.
 
-**Why P1**: Roadmap exige refazível a qualquer momento; entrada é a tela de Configurações.
+**Why P1**: Roadmap exige identidade editável a qualquer momento; entrada é a tela de Configurações. **Rev. 2026-12-02:** "refazer onboarding" completo não faz sentido para quem só quer mudar o tom — substituído por ajuste conversacional cirúrgico.
 
-**Acceptance Criteria**:
-1. WHEN user clica "refazer onboarding" THEN chat abre **não-bloqueante** (app permanece acessível durante).
-2. WHEN refeito THEN system SHALL atualizar a config existente (overwrite), mantendo histórico de versões se a design decidir.
+**Acceptance Criteria** (rev. 2026-12-02):
+1. WHEN user clica "Ajustar configurações" em Configurações THEN chat abre **não-bloqueante** (app acessível) com a mensagem fixa "Vamos ajustar os meus dados de configurações" e o agente pergunta **o que** ajustar.
+2. WHEN user explica a mudança THEN o agente SHALL aplicar **somente o que foi pedido** via tools granulares (descrição do serviço / nichos / tom), confirmando em pt-BR o que mudou.
+3. WHEN user pede remover um exemplo de estilo THEN system SHALL excluir o exemplar pelo id (`DeleteStyleExample`); pedidos de adição usam o record existente.
+4. WHEN config está incompleta THEN a rota de ajuste SHALL redirecionar ao onboarding (não se ajusta o que não existe).
+5. WHEN qualquer ajuste roda THEN a config completa PERMANECE completa (lock global intacto — `isComplete()` não depende de exemplos).
 
-**Independent Test**: Refazer entrevista → config atualizada.
+**Independent Test**: Ajustar o tom via chat → só o tom muda em Configurações (demais campos intocados).
+
+*(Histórico: ONB-03 original — "refazer onboarding" com overwrite completo — descontinuado na mesma revisão; restart, rota `/onboarding/restart` e CTA removidos.)*
 
 ---
 
@@ -245,7 +250,14 @@ Os agentes de IA da Fase 3 precisam de dois insumos que ainda não existem no pr
 | O2 | usuário novo pula o onboarding e navega no app; alerta fica sobre os boards e ações de escrita desabilitadas | ONB-01, CONF-02, CONF-03 | CTA "explorar o sistema primeiro"; botões disabled em /funil e /leads |
 | O3 | fluxo completo: entrevista + simulação respondida → config salva e alerta some | ONB-01, ONB-02, CONF-02 | turnos mockados; assert em CONF-01 |
 | O4 | onboarding interrompido retoma de onde parou | ONB-01 | logout mid-chat → login → transcript preservado |
-| O5 | refaz onboarding via Configurações (não-bloqueante) | ONB-03 | app acessível durante o chat |
+| ~~O5~~ | ~~refaz onboarding via Configurações~~ — **removido na rev. 2026-12-02** (ONB-03 virou ajuste conversacional) | — | substituído por A5/A6 abaixo |
+
+### `adjust.cy.js` (LLM mockado — rev. 2026-12-02)
+
+| # | Cenário (`it`) | Cobertura | Observações |
+|---|---|---|---|
+| A5 | ajusta o tom via chat a partir das Configurações → persiste, demais campos intocados | ONB-03 | scripted fake; abertura com mensagem fixa |
+| A6 | remove exemplo de estilo via chat → Configurações reflete a remoção | ONB-03 | scripted fake; `DeleteStyleExample` por id |
 
 ### `settings.cy.js`
 
@@ -263,7 +275,7 @@ Os agentes de IA da Fase 3 precisam de dois insumos que ainda não existem no pr
 
 ### Resumo de cobertura por camada
 
-- **E2E (16 cenários):** vista Leads + transições por drag, promoção ao funil, Potencial + notificação, alerta de config pendente, modo read-only + desbloqueio manual, onboarding (skip/fluxo completo/retomada/refazer), Configurações, jornada ponta a ponta J2, smoke por página nova (Leads, Onboarding, Configurações).
+- **E2E (17 cenários, rev. 2026-12-02):** vista Leads + transições por drag, promoção ao funil, Potencial + notificação, alerta de config pendente, modo read-only + desbloqueio manual, onboarding (skip/fluxo completo com 3 cenários/retomada), **ajuste conversacional (tom + remoção de exemplo)**, Configurações, jornada ponta a ponta J2, smoke por página nova (Leads, Onboarding, Configurações).
 - **Feature tests PHPUnit (fora do escopo E2E):** validações (Store/Update), policies e isolamento cross-user em todas as entidades novas, máquina de estados do ciclo (transições válidas/terminais), contrato de ApiResource, gate read-only no servidor (escritas rejeitadas com config pendente em todas as rotas de negócio), guardrails de rate limit, fakes determinísticos do LLM client (custo zero), rota testing-only bloqueada fora de env de teste, e-mail enfileirado (P2).
 
 ---
