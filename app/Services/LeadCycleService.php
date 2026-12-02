@@ -10,6 +10,7 @@ use App\Models\Contact;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Notifications\LeadMarkedPotential;
+use App\Notifications\LeadMarkedPotentialEmail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -134,17 +135,19 @@ class LeadCycleService
 
     /**
      * Flag a qualified funnel card as Potencial (LEAD-04): sets
-     * `is_potential` and creates the owner's in-app notification — both in
-     * one transaction, so the bell never lights up for a flag that failed
-     * to persist. The database channel is sync on purpose (instant badge,
-     * no worker in dev/E2E).
+     * `is_potential` and notifies the owner — the sync in-app bell
+     * (database row) plus the queued e-mail twin (NOTIF-01) — all in one
+     * transaction, so nothing lights up for a flag that failed to persist.
+     * The database channel is sync on purpose (instant badge, no worker in
+     * dev/E2E); the e-mail is queued (ShouldQueue, Phase-1 lesson: never
+     * sync in the request).
      */
     public static function markPotential(Opportunity $opportunity): void
     {
         DB::transaction(function () use ($opportunity): void {
             $opportunity->forceFill(['is_potential' => true])->save();
 
-            // The notification data carries the contact name — load it
+            // Both notification payloads carry the contact name — load it
             // (soft-deleted contacts simply leave the name out).
             $opportunity->loadMissing('user', 'contact');
 
@@ -154,6 +157,7 @@ class LeadCycleService
             assert($owner instanceof User);
 
             $owner->notify(new LeadMarkedPotential($opportunity));
+            $owner->notify(new LeadMarkedPotentialEmail($opportunity));
         });
     }
 

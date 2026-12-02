@@ -11,18 +11,22 @@ use App\Models\Contact;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Notifications\LeadMarkedPotential;
+use App\Notifications\LeadMarkedPotentialEmail;
+use Illuminate\Contracts\Notifications\Dispatcher as NotificationDispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Support\PartialNotificationFake;
 use Tests\TestCase;
 
 /**
  * LEAD-04 (backend half): marking a qualified funnel card as Potencial
  * flags it, highlights it and creates the in-app database notification for
- * the owner; unmarking reverts the flag without notifying. Same
- * ownership/gate strategy as the transition routes (404 scoping +
- * `agent.config` gate).
+ * the owner — plus the queued e-mail twin (NOTIF-01); unmarking reverts the
+ * flag without notifying. Same ownership/gate strategy as the transition
+ * routes (404 scoping + `agent.config` gate).
  *
  * Also covers the T10 defensive guard: a plain funnel opportunity
  * (`lead_status` null) can never be pulled into the lead cycle.
@@ -114,6 +118,78 @@ class LeadPotentialTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('unread_notifications_count', 1));
+    }
+
+    /**
+     * Partial notification fake (NOTIF-01): intercepts ONLY the queued
+     * e-mail twin for assertSentTo — the sync database twin
+     * (LeadMarkedPotential) keeps hitting the real channel. The framework
+     * facade takes no class allow-list, so the partial behavior comes from
+     * swapping a filtering fake in.
+     */
+    private function fakePotentialEmailOnly(): void
+    {
+        Notification::swap(new PartialNotificationFake(
+            $this->app->make(NotificationDispatcher::class),
+            [LeadMarkedPotentialEmail::class],
+        ));
+    }
+
+    public function test_marking_a_lead_as_potential_also_queues_the_owner_email(): void
+    {
+        $this->fakePotentialEmailOnly();
+
+        $user = $this->userWithCompletedConfig();
+        $lead = $this->qualifiedLead($user);
+
+        $this->actingAs($user)
+            ->post(route('leads.potential', $lead))
+            ->assertRedirect(route('funnel.index'));
+
+        // The owner gets the queued e-mail on top of the in-app bell.
+        Notification::assertSentTo($user, LeadMarkedPotentialEmail::class);
+
+        // Partial fake: the database channel still wrote its real row.
+        $this->assertSame(1, $user->unreadNotifications()->count());
+        $this->assertSame(
+            LeadMarkedPotential::class,
+            $user->unreadNotifications()->first()?->type,
+        );
+    }
+
+    public function test_the_potential_email_targets_the_funnel_in_pt_br(): void
+    {
+        $this->fakePotentialEmailOnly();
+
+        $user = $this->userWithCompletedConfig();
+        $lead = $this->qualifiedLead($user);
+
+        $this->actingAs($user)
+            ->post(route('leads.potential', $lead))
+            ->assertRedirect(route('funnel.index'));
+
+        Notification::assertSentTo(
+            $user,
+            LeadMarkedPotentialEmail::class,
+            function (LeadMarkedPotentialEmail $notification) use ($user, $lead): bool {
+                $mail = $notification->toMail($user);
+
+                // pt-BR content: subject + lead title and contact name in
+                // the intro line (same wording as the database payload).
+                $this->assertSame('Lead marcado como Potencial', $mail->subject);
+                $this->assertSame(
+                    sprintf('O lead "%s" (Vera Vale) foi marcado como Potencial.', $lead->title),
+                    $mail->introLines[0],
+                );
+
+                // Action button links the funnel board (Phase-1 actionUrl
+                // assertion pattern).
+                $this->assertSame('Ver no funil', $mail->actionText);
+                $this->assertSame(route('funnel.index'), $mail->actionUrl);
+
+                return true;
+            },
+        );
     }
 
     public function test_unmarking_a_potential_lead_reverts_the_flag_without_notifying(): void
