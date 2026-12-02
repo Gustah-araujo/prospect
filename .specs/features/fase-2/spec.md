@@ -164,7 +164,7 @@ Os agentes de IA da Fase 3 precisam de dois insumos que ainda não existem no pr
 **Why P1**: É o mecanismo de captura do tom — diferencial prometido pelo roadmap.
 
 **Acceptance Criteria** (rev. 2026-12-02):
-1. WHEN entrevista (serviço/limites) conclui THEN o agente SHALL iniciar cenários de simulação gerados por LLM — personas de lead reagindo à oferta do usuário. **Rev.:** no mínimo **3 cenários** com personas/situações variadas (ex.: interessada, cética, objeção de preço).
+1. WHEN entrevista (serviço/limites) conclui THEN o agente SHALL conduzir cenários de simulação gerados por LLM. **Rev. 2 (2026-12-02, D13):** cenários **framed pós-template** ("lead respondeu ao template inicial dizendo X") em **4 arquétipos**: (a) primeira mensagem livre pós-template; (b) dúvidas pré-interesse — **incl. pergunta de preço, respondida sem negociar, remetendo detalhes ao humano**; (c) lead sem interesse (descarte educado); (d) **mensagem de escalação** quando o interesse aparece. **Cenários pós-interesse (negociação/desconto/fechamento) proibidos** — nesse ponto a conversa já pertence ao humano.
 2. WHEN user responde a cada cenário THEN system SHALL armazenar as respostas como exemplos de estilo na config do agente (few-shot para a Fase 3) — cada exemplar com **id estável (uuid)**, habilitando exclusão futura.
 3. WHEN ao menos **3 cenários** foram respondidos THEN o gate do `CompleteOnboarding` libera a conclusão. **Escopo (rev.):** a exigência vive SÓ nesse gate — o `isComplete()` global (CONF-03) continua exigindo apenas os 3 campos, para que remoção de exemplo nunca re-trave o app em read-only.
 
