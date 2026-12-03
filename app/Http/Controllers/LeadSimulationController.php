@@ -115,6 +115,7 @@ class LeadSimulationController extends Controller
             'messages' => $simulation === null ? [] : $this->service->messagesFor($simulation),
             'chatPending' => $simulation === null ? false : $this->service->pendingFor($simulation),
             'signals' => $simulation === null ? [] : $this->service->signalsFor($simulation),
+            'skills' => $simulation === null ? [] : $this->service->skillsFor($simulation),
             'nicheOptions' => $this->service->nicheOptionsFor($user),
         ]);
     }

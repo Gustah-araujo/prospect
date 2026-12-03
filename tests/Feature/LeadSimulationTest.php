@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Ai\Agents\LeadPersonaAgent;
 use App\Ai\Agents\LeadSimulationAgent;
 use App\Ai\Tools\FlagLeadSignal;
+use App\Ai\Tools\LoadSalesSkill;
 use App\Enums\LeadSignal;
 use App\Jobs\ProcessAgentChatTurn;
 use App\Models\AgentConfig;
@@ -105,6 +106,7 @@ class LeadSimulationTest extends TestCase
                 ->where('messages', [])
                 ->where('chatPending', false)
                 ->where('signals', [])
+                ->where('skills', [])
                 ->where('nicheOptions', []));
     }
 
@@ -159,7 +161,7 @@ class LeadSimulationTest extends TestCase
         $this->assertNotNull($simulation->conversation_id);
         $this->assertNull($simulation->pending_since);
 
-        $expected = 'Olá, Marina! Aqui é Rafael. Sobre o meu trabalho: Criação de sites institucionais para pequenos negócios. Quero entender melhor o que você precisa e ver como posso ajudar. Podemos conversar por aqui?';
+        $expected = 'Olá, Marina! Tudo bem? Aqui é Rafael. Criação de sites institucionais para pequenos negócios — e tenho uma ideia que pode fazer sentido para o seu negócio. Posso compartilhar aqui rapidinho?';
         $messages = (new LeadSimulationService)->messagesFor($simulation);
 
         $this->assertCount(1, $messages);
@@ -192,7 +194,7 @@ class LeadSimulationTest extends TestCase
         $outreach = (new LeadSimulationService)->outreachMessage($user, ['nome' => 'Marina Duarte']);
 
         $this->assertSame(
-            'Olá, Marina! Aqui é Rafael. Sobre o meu trabalho: Desenvolvimento de sistemas personalizados para empresas que precisam organizar atendimento, vendas, estoque, financeiro e relatórios gerenciais. Quero entender melhor o que você precisa e ver como posso ajudar. Podemos conversar por aqui?',
+            'Olá, Marina! Tudo bem? Aqui é Rafael. Desenvolvimento de sistemas personalizados para empresas que precisam organizar atendimento, vendas, estoque, financeiro e relatórios gerenciais — e tenho uma ideia que pode fazer sentido para o seu negócio. Posso compartilhar aqui rapidinho?',
             $outreach,
         );
         $this->assertStringNotContainsString('…', $outreach);
@@ -569,15 +571,16 @@ class LeadSimulationTest extends TestCase
         $this->assertStringContainsString('NUNCA pergunte', $instructions);
         $this->assertStringContainsString('EXATAMENTE', $instructions);
         $this->assertStringContainsString(
-            'Olá, Marina! Aqui é Rafael. Sobre o meu trabalho: Criação de sites institucionais para pequenos negócios. Quero entender melhor o que você precisa e ver como posso ajudar. Podemos conversar por aqui?',
+            'Olá, Marina! Tudo bem? Aqui é Rafael. Criação de sites institucionais para pequenos negócios — e tenho uma ideia que pode fazer sentido para o seu negócio. Posso compartilhar aqui rapidinho?',
             $instructions,
         );
 
         $tools = [...$agent->tools()];
 
-        $this->assertCount(1, $tools);
+        $this->assertCount(2, $tools);
         $this->assertInstanceOf(FlagLeadSignal::class, $tools[0]);
         $this->assertTrue($tools[0]->simulation->is($simulation));
+        $this->assertInstanceOf(LoadSalesSkill::class, $tools[1]);
     }
 
     public function test_agent_ignores_legacy_private_fields_and_handles_a_missing_persona(): void
@@ -633,6 +636,9 @@ class LeadSimulationTest extends TestCase
         $older = $this->simulationFor($user, ['nome' => 'Lead Antigo']);
         $this->travel(1)->minutes();
         $newer = $this->simulationFor($user, ['nome' => 'Lead Novo']);
+        $service = new LeadSimulationService;
+        $service->recordSkillLoad($newer, 'discovery');
+        $service->recordSkillLoad($older, 'closing');
 
         $this->actingAs($user)
             ->get(route('testing.lead-sim.index'))
@@ -648,7 +654,9 @@ class LeadSimulationTest extends TestCase
                 ->where('simulation.persona.nome', 'Lead Novo')
                 ->where('messages', [])
                 ->where('chatPending', false)
-                ->where('signals', []));
+                ->where('signals', [])
+                ->has('skills', 1)
+                ->where('skills.0.slug', 'discovery'));
     }
 
     public function test_show_renders_the_requested_conversation_with_all_its_props(): void
@@ -658,9 +666,11 @@ class LeadSimulationTest extends TestCase
         $service = new LeadSimulationService;
         $user = $this->completedUser();
         $selected = $this->simulationFor($user, ['nome' => 'Lead Selecionado']);
-        $this->simulationFor($user, ['nome' => 'Outro Lead']);
+        $other = $this->simulationFor($user, ['nome' => 'Outro Lead']);
         $selected->forceFill(['pending_since' => now()])->save();
         $service->recordSignal($selected, LeadSignal::Interesse->value, 'Tenho interesse.');
+        $service->recordSkillLoad($selected, 'asking-effective-questions');
+        $service->recordSkillLoad($other, 'closing');
 
         $this->actingAs($user)
             ->get(route('testing.lead-sim.show', $selected))
@@ -674,6 +684,8 @@ class LeadSimulationTest extends TestCase
                 ->where('chatPending', true)
                 ->has('signals', 1)
                 ->where('signals.0.signal', LeadSignal::Interesse->value)
+                ->has('skills', 1)
+                ->where('skills.0.slug', 'asking-effective-questions')
                 ->has('nicheOptions'));
     }
 

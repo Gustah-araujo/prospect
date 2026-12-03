@@ -1,6 +1,7 @@
 import ChatPanel from '@/Components/Onboarding/ChatPanel';
 import NewConversationDialog from '@/Components/Testing/NewConversationDialog';
 import PersonaCard from '@/Components/Testing/PersonaCard';
+import SkillLoadPanel from '@/Components/Testing/SkillLoadPanel';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import type {
     LeadSimulationMessage,
     LeadSimulationSignal,
     LeadSimulationSummary,
+    LeadSkillLoad,
 } from '@/types/testing';
 import { router } from '@inertiajs/react';
 import { Download, MessageSquare, Plus, Trash2, UserRound } from 'lucide-react';
@@ -28,11 +30,19 @@ interface Props {
     chatPending: boolean;
     /** Qualification signals from the selected simulation, newest first. */
     signals: LeadSimulationSignal[];
+    /** Sales skills loaded by the agent in the selected simulation, newest first. */
+    skills: LeadSkillLoad[];
     /** Configured business niches available for generated personas. */
     nicheOptions: string[];
 }
 
-const CHAT_EXTRA_KEYS = ['chatPending', 'signals', 'simulation', 'simulations'];
+const CHAT_EXTRA_KEYS = [
+    'chatPending',
+    'signals',
+    'skills',
+    'simulation',
+    'simulations',
+];
 const TIME_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
@@ -282,6 +292,7 @@ export default function LeadSimulator({
     messages,
     chatPending,
     signals,
+    skills,
     nicheOptions,
 }: Props) {
     const [newConversationOpen, setNewConversationOpen] = useState(false);
@@ -363,6 +374,7 @@ export default function LeadSimulator({
                                 extraKeys={CHAT_EXTRA_KEYS}
                                 preserveScroll
                             />
+                            <SkillLoadPanel skills={skills} />
                             <SignalPanel signals={signals} />
                         </div>
                     )}

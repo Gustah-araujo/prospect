@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property User $user
+ * @property Collection<int, LeadSimulationSkillLoad> $skillLoads
  */
 #[Fillable(['user_id', 'nicho', 'persona', 'conversation_id', 'pending_since'])]
 class LeadSimulation extends Model
@@ -37,6 +39,12 @@ class LeadSimulation extends Model
     public function signals(): HasMany
     {
         return $this->hasMany(LeadSimulationSignal::class, 'simulation_id');
+    }
+
+    /** @return HasMany<LeadSimulationSkillLoad, $this> */
+    public function skillLoads(): HasMany
+    {
+        return $this->hasMany(LeadSimulationSkillLoad::class, 'simulation_id');
     }
 
     protected function casts(): array

@@ -36,6 +36,12 @@ export interface LeadSimulation {
     persona: LeadPersona | null;
 }
 
+export interface LeadSkillLoad {
+    id: string;
+    slug: string;
+    loaded_at: string | null;
+}
+
 export type LeadSignal = 'interesse' | 'qualificado' | 'nao_interessado';
 
 export interface LeadSimulationSignal {

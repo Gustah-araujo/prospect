@@ -7,13 +7,16 @@ namespace App\Services;
 use App\Ai\Agents\LeadPersonaAgent;
 use App\Ai\Agents\LeadSimulationAgent;
 use App\Ai\Agents\ScriptedLeadSimulationAgent;
+use App\Ai\SalesSkills\SalesSkillLibrary;
 use App\Enums\LeadSignal;
 use App\Models\AgentConfig;
 use App\Models\LeadSimulation;
 use App\Models\LeadSimulationSignal;
+use App\Models\LeadSimulationSkillLoad;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Contracts\PaginatesConversations;
 use Laravel\Ai\Storage\StoredMessage;
@@ -32,9 +35,17 @@ class LeadSimulationService
 
     /**
      * Generic placeholder for a future Meta-approved outreach template.
-     * Variables: {{1}} lead first name, {{2}} short service name, {{3}} owner first name.
+     * Fixed message with replaceable variables only (Meta business-initiated
+     * templates do not allow per-recipient free text).
+     *
+     * Structure follows the vendored sales skills: warm, personal greeting
+     * (building-rapport), one line on what the business does ({{2}},
+     * copywriting), a soft value hook (written-communication) and a tiny
+     * yes/no first ask (micro-commitment-stacking) — never a demo/pitch ask.
+     *
+     * Variables: {{1}} lead first name, {{2}} short service line, {{3}} owner first name.
      */
-    public const OUTREACH_TEMPLATE = 'Olá, {{1}}! Aqui é {{3}}. Sobre o meu trabalho: {{2}}. Quero entender melhor o que você precisa e ver como posso ajudar. Podemos conversar por aqui?';
+    public const OUTREACH_TEMPLATE = 'Olá, {{1}}! Tudo bem? Aqui é {{3}}. {{2}} — e tenho uma ideia que pode fazer sentido para o seu negócio. Posso compartilhar aqui rapidinho?';
 
     private const OUTREACH_TRAILING_CONNECTORS = [
         'com', 'e', 'de', 'para', 'que', 'até', 'em', 'do', 'da', 'dos', 'das', 'por', 'um', 'uma',
@@ -249,6 +260,44 @@ class LeadSimulationService
                 'created_at' => $signal->created_at?->toISOString(),
             ],
             $signals->all(),
+        ));
+    }
+
+    /**
+     * Record a real LoadSalesSkill tool call for this conversation. In
+     * AI_SIMULATION_FAKE mode the fake agent does not invoke tools, so no
+     * skill-load rows are recorded.
+     */
+    public function recordSkillLoad(LeadSimulation $simulation, string $slug): void
+    {
+        if (! array_key_exists($slug, app(SalesSkillLibrary::class)->catalog())) {
+            throw new InvalidArgumentException("Unknown sales skill [{$slug}].");
+        }
+
+        LeadSimulationSkillLoad::query()->create([
+            'simulation_id' => $simulation->id,
+            'slug' => $slug,
+        ]);
+    }
+
+    /**
+     * @return list<array{id: string, slug: string, loaded_at: string|null}>
+     */
+    public function skillsFor(LeadSimulation $simulation): array
+    {
+        $loads = LeadSimulationSkillLoad::query()
+            ->where('simulation_id', $simulation->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+
+        return array_values(array_map(
+            fn (LeadSimulationSkillLoad $load): array => [
+                'id' => $load->id,
+                'slug' => $load->slug,
+                'loaded_at' => $load->created_at?->toISOString(),
+            ],
+            $loads->all(),
         ));
     }
 
