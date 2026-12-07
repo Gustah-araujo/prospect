@@ -223,18 +223,24 @@ class SalesSkillsTest extends TestCase
             $instructions,
         );
         $this->assertStringContainsString(
-            'Habilidades de abertura: discovery, building-rapport, asking-effective-questions e micro-commitment-stacking se aplicam desde o primeiro turno após a mensagem inicial.',
+            'Habilidades de abertura: building-rapport e micro-commitment-stacking se aplicam desde o primeiro turno após a mensagem inicial.',
             $instructions,
         );
         $this->assertStringContainsString(
-            'No PRIMEIRO turno da conversa, carregue discovery e asking-effective-questions (e building-rapport se o tom estiver frio; micro-commitment-stacking sempre que for pedir algo).',
+            'No PRIMEIRO turno da conversa, carregue building-rapport e micro-commitment-stacking; deixe discovery e asking-effective-questions para depois que a primeira ideia for apresentada.',
+            $instructions,
+        );
+        $this->assertStringContainsString(
+            'A pergunta de descoberta do primeiro turno é LEVE: uma pergunta curta e aberta, sem listar alternativas.',
             $instructions,
         );
         $this->assertStringContainsString('excesso de perguntas de situação parece interrogatório', $instructions);
-        $this->assertStringContainsString('micro-commitment-stacking sempre que for pedir algo', $instructions);
 
         $this->assertStringContainsString('NUNCA presuma necessidade', $instructions);
-        $this->assertStringContainsString('parcimônia', $instructions);
+        $this->assertStringContainsString('NUNCA repita o nome do lead.', $instructions);
+        $this->assertStringContainsString('closing NÃO significa pedir a venda', $instructions);
+        $this->assertStringContainsString('handoff-detection só se aplica a gatilhos explícitos', $instructions);
+        $this->assertStringContainsString('pricing-discussion-logic serve para contextualizar sem citar valores', $instructions);
         $this->assertStringContainsString('no máximo 2 parágrafos curtos', $instructions);
         $this->assertStringContainsString('Primeiro contato obrigatório', $instructions);
         $this->assertStringContainsString((new LeadSimulationService)->outreachMessage($user, null), $instructions);

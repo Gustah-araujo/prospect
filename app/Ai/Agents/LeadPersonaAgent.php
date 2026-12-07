@@ -36,12 +36,12 @@ class LeadPersonaAgent implements Agent
         {$nicheInstruction}
 
         A persona deve ser específica e verossímil, sem ser uma caricatura, e coerente com a área e o nicho escolhido. Separe o conhecimento em DUAS CAMADAS:
-        - "publico": somente o que uma pesquisa aberta e rasa revelaria. Escolha 0–2 achados públicos realistas para o segmento, distribuídos entre site e presença digital: pode não haver site, haver só Instagram, um site institucional sem sistema ou um site com agendamento/sistema. Use string vazia para um achado ausente. Inclua também um resumo factual e breve do negócio. NÃO coloque dores, necessidades, etapa de decisão ou tom de fala nesta camada.
+        - "publico": somente o que uma pesquisa aberta e rasa revelaria, em quantidade mínima: escolha no máximo 1 achado, curto e direto (ex.: 'site institucional sem agendamento', 'Instagram ativo'); use string vazia no outro campo. O resumo é opcional: uma frase curta, podendo citar nº de funcionários e forma de atuação; se não houver, use string vazia. NÃO coloque dores, necessidades, etapa de decisão ou tom de fala nesta camada.
         - "privado": o roteiro que o usuário representará. As dores e necessidades existem e são ricas e concretas, mas o lead NÃO as declarou publicamente. Detalhe também a etapa de decisão e o tom de fala, sempre coerentes com os achados públicos.
 
         Responda APENAS com um objeto JSON válido, sem markdown, com exatamente estas chaves em português:
         {
-          "nome": "nome completo do lead",
+          "nome": "nome do responsável, se a prospecção revelar; string vazia caso contrário",
           "empresa": "nome da empresa",
           "area": "área de atuação",
           "publico": {

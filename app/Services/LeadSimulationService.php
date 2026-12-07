@@ -47,6 +47,9 @@ class LeadSimulationService
      */
     public const OUTREACH_TEMPLATE = 'Olá, {{1}}! Tudo bem? Aqui é {{3}}. {{2}} — e tenho uma ideia que pode fazer sentido para o seu negócio. Posso compartilhar aqui rapidinho?';
 
+    /** Same first contact for leads whose responsible name the outreach could not reveal. */
+    public const OUTREACH_TEMPLATE_NO_NAME = 'Olá! Tudo bem? Aqui é {{3}}. {{2}} — e tenho uma ideia que pode fazer sentido para o seu negócio. Posso compartilhar aqui rapidinho?';
+
     private const OUTREACH_TRAILING_CONNECTORS = [
         'com', 'e', 'de', 'para', 'que', 'até', 'em', 'do', 'da', 'dos', 'das', 'por', 'um', 'uma',
     ];
@@ -63,8 +66,8 @@ class LeadSimulationService
         'area' => 'Saúde e bem-estar',
         'publico' => [
             'site' => 'Site institucional simples, sem agendamento online.',
-            'digital' => 'Instagram ativo com fotos dos tratamentos da clínica.',
-            'resumo' => 'Clínica que atende pacientes particulares na região.',
+            'digital' => '',
+            'resumo' => 'Clínica pequena, atende pacientes particulares na região.',
         ],
         'privado' => [
             'dores' => ['Agenda com horários ociosos', 'Dificuldade para divulgar tratamentos'],
@@ -387,9 +390,9 @@ class LeadSimulationService
      *
      * @param  array{1?: string, 2?: string, 3?: string}  $vars
      */
-    public function fillOutreachTemplate(array $vars): string
+    public function fillOutreachTemplate(array $vars, string $template = self::OUTREACH_TEMPLATE): string
     {
-        return strtr(self::OUTREACH_TEMPLATE, [
+        return strtr($template, [
             '{{1}}' => $vars[1] ?? '',
             '{{2}}' => $vars[2] ?? '',
             '{{3}}' => $vars[3] ?? '',
@@ -406,8 +409,17 @@ class LeadSimulationService
      */
     public function outreachMessage(User $user, ?array $persona): string
     {
+        $name = $this->stringValue($persona['nome'] ?? null, '');
+
+        if ($name === '') {
+            return $this->fillOutreachTemplate([
+                2 => $this->serviceName($user),
+                3 => $this->firstName($user->name, 'Usuário'),
+            ], self::OUTREACH_TEMPLATE_NO_NAME);
+        }
+
         return $this->fillOutreachTemplate([
-            1 => $this->firstName($this->stringValue($persona['nome'] ?? null, 'Lead'), 'Lead'),
+            1 => $this->firstName($name, 'Lead'),
             2 => $this->serviceName($user),
             3 => $this->firstName($user->name, 'Usuário'),
         ]);
@@ -452,8 +464,8 @@ class LeadSimulationService
             'area' => $niche,
             'publico' => [
                 'site' => "Site institucional de {$niche}, sem sistema no ar.",
-                'digital' => "Instagram ativo com publicações sobre {$niche}.",
-                'resumo' => "Empresa de {$niche} que atende clientes na região.",
+                'digital' => '',
+                'resumo' => "Empresa de {$niche} com equipe pequena, atende clientes na região.",
             ],
             'privado' => [
                 'dores' => ["Dificuldade para atrair clientes de {$niche}"],
@@ -499,11 +511,22 @@ class LeadSimulationService
     private function parsePersona(string $raw): array
     {
         $decoded = $this->decodePersona($raw);
+
+        if ($decoded === null) {
+            return [
+                'nome' => 'Lead qualificado',
+                'empresa' => 'Empresa não informada',
+                'area' => 'Área não informada',
+                'publico' => ['site' => '', 'digital' => '', 'resumo' => ''],
+                'privado' => ['dores' => [], 'necessidades' => [], 'etapa' => '', 'tom' => ''],
+            ];
+        }
+
         $public = $this->objectValue($decoded['publico'] ?? null);
         $private = $this->objectValue($decoded['privado'] ?? null);
 
         return [
-            'nome' => $this->stringValue($decoded['nome'] ?? null, 'Lead qualificado'),
+            'nome' => $this->optionalStringValue($decoded['nome'] ?? null),
             'empresa' => $this->stringValue($decoded['empresa'] ?? null, 'Empresa não informada'),
             'area' => $this->stringValue($decoded['area'] ?? null, 'Área não informada'),
             'publico' => [
@@ -548,6 +571,15 @@ class LeadSimulationService
         }
 
         return is_array($value) ? $value : [];
+    }
+
+    private function optionalStringValue(mixed $value): string
+    {
+        if (! is_string($value)) {
+            return '';
+        }
+
+        return trim($value);
     }
 
     private function stringValue(mixed $value, string $fallback): string

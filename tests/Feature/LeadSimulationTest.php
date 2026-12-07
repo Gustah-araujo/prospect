@@ -566,8 +566,20 @@ class LeadSimulationTest extends TestCase
         $this->assertStringContainsString('NUNCA presuma necessidade', $instructions);
         $this->assertStringContainsString('pesquisou em fontes abertas', $instructions);
         $this->assertStringContainsString('PROIBIDO dizer', $instructions);
-        $this->assertStringContainsString('parcimônia', $instructions);
+        $this->assertStringContainsString('NUNCA repita o nome do lead.', $instructions);
+        $this->assertStringContainsString('(usado apenas na primeira mensagem, que já o inclui)', $instructions);
         $this->assertStringContainsString('no máximo 2 parágrafos curtos', $instructions);
+        $this->assertStringContainsString('Como apresentar ideias de trabalho', $instructions);
+        $this->assertStringContainsString('uma ideia por mensagem', $instructions);
+        $this->assertStringContainsString('Poderíamos desenvolver um sistema que faça X', $instructions);
+        $this->assertStringContainsString('Poderíamos fazer uma campanha de captação de leads para aquecer o lead e converter em uma campanha posterior', $instructions);
+        $this->assertStringContainsString('interesse real', $instructions);
+        $this->assertStringContainsString('ideia de trabalho tiver sido apresentada e bem recebida', $instructions);
+        $this->assertStringContainsString('intenção explícita de avançar', $instructions);
+        $this->assertStringContainsString('perguntas sobre preço NÃO escalam', $instructions);
+        $this->assertStringContainsString('closing NÃO significa pedir a venda', $instructions);
+        $this->assertStringContainsString('handoff-detection só se aplica a gatilhos explícitos', $instructions);
+        $this->assertStringContainsString('pricing-discussion-logic serve para contextualizar sem citar valores', $instructions);
         $this->assertStringContainsString('NUNCA pergunte', $instructions);
         $this->assertStringContainsString('EXATAMENTE', $instructions);
         $this->assertStringContainsString(
@@ -581,6 +593,135 @@ class LeadSimulationTest extends TestCase
         $this->assertInstanceOf(FlagLeadSignal::class, $tools[0]);
         $this->assertTrue($tools[0]->simulation->is($simulation));
         $this->assertInstanceOf(LoadSalesSkill::class, $tools[1]);
+    }
+
+    public function test_agent_instructions_forbid_repeating_the_lead_name_after_the_first_message(): void
+    {
+        $user = $this->completedUser();
+        $persona = ['nome' => 'Marina Duarte'];
+        $simulation = $this->simulationFor($user, $persona);
+
+        $instructions = (string) (new LeadSimulationAgent($user, $persona, $simulation))->instructions();
+
+        $this->assertStringContainsString(
+            'Nome: Marina Duarte (usado apenas na primeira mensagem, que já o inclui)',
+            $instructions,
+        );
+        $this->assertStringContainsString('NUNCA repita o nome do lead.', $instructions);
+        $this->assertStringContainsString('nem para chamar, nem no meio, nem no fim', $instructions);
+        $this->assertStringContainsString(
+            'A saudação com o nome é exclusiva desta primeira mensagem',
+            $instructions,
+        );
+        $this->assertStringContainsString(
+            'nunca use o nome do lead em mensagens após a primeira',
+            $instructions,
+        );
+        $this->assertStringContainsString('Olá, Marina!', $instructions);
+    }
+
+    public function test_agent_instructions_handle_a_missing_lead_name(): void
+    {
+        $user = $this->completedUser();
+        $persona = ['nome' => '', 'empresa' => 'Vistoria Express', 'area' => 'Vistoria veicular'];
+        $simulation = $this->simulationFor($user, $persona);
+
+        $instructions = (string) (new LeadSimulationAgent($user, $persona, $simulation))->instructions();
+
+        $this->assertStringContainsString('Nome: não informado', $instructions);
+        $this->assertStringContainsString('o nome do responsável pode faltar', $instructions);
+        $this->assertStringNotContainsString('Olá, Lead!', $instructions);
+        $this->assertStringContainsString(
+            (new LeadSimulationService)->outreachMessage($user, $persona),
+            $instructions,
+        );
+    }
+
+    public function test_outreach_uses_a_no_name_template_when_the_persona_has_no_name(): void
+    {
+        $user = User::factory()->create(['name' => 'Rafael Souza']);
+        AgentConfig::factory()->completed()->forUser($user)->create();
+
+        $outreach = (new LeadSimulationService)->outreachMessage($user, ['nome' => '']);
+
+        $this->assertSame(
+            'Olá! Tudo bem? Aqui é Rafael. Criação de sites institucionais para pequenos negócios — e tenho uma ideia que pode fazer sentido para o seu negócio. Posso compartilhar aqui rapidinho?',
+            $outreach,
+        );
+        $this->assertStringNotContainsString('Lead', $outreach);
+        $this->assertStringNotContainsString('Olá, !', $outreach);
+    }
+
+    public function test_parse_persona_keeps_an_empty_name_when_the_json_is_valid(): void
+    {
+        config(['ai.simulation_fake' => false]);
+
+        $user = $this->completedUser();
+        $simulation = $this->simulationFor($user);
+        $raw = <<<'RAW'
+        {
+          "nome": "",
+          "empresa": "Vistoria Express",
+          "area": "Vitoria veicular",
+          "publico": {
+            "site": "Site institucional com formulário de contato.",
+            "digital": "",
+            "resumo": "Empresa familiar com duas unidades."
+          },
+          "privado": {
+            "dores": ["Agenda manual"],
+            "necessidades": ["Organizar os pedidos"],
+            "etapa": "Avaliando opções.",
+            "tom": "Direto."
+          }
+        }
+        RAW;
+
+        LeadPersonaAgent::fake([$raw]);
+        LeadSimulationAgent::fake(['Mensagem inicial']);
+
+        (new LeadSimulationService)->runPersonaTurn($simulation);
+
+        $simulation->refresh();
+
+        $this->assertSame('', $simulation->persona['nome']);
+        $this->assertSame('Vistoria Express', $simulation->persona['empresa']);
+        $this->assertSame('Site institucional com formulário de contato.', $simulation->persona['publico']['site']);
+        $this->assertSame('', $simulation->persona['publico']['digital']);
+        $this->assertSame('Empresa familiar com duas unidades.', $simulation->persona['publico']['resumo']);
+    }
+
+    public function test_agent_instructions_prioritize_a_light_discovery_question_then_the_idea(): void
+    {
+        $user = $this->completedUser();
+        $simulation = $this->simulationFor($user);
+
+        $instructions = (string) (new LeadSimulationAgent($user, null, $simulation))->instructions();
+
+        $this->assertStringContainsString('Faça UMA pergunta de descoberta leve', $instructions);
+        $this->assertStringContainsString(
+            'uma pergunta de descoberta leve, apresente a PRIMEIRA IDEIA DE TRABALHO',
+            $instructions,
+        );
+        $this->assertStringContainsString('nunca responda só com um agradecimento', $instructions);
+        $this->assertStringContainsString('Nunca enumere alternativas', $instructions);
+    }
+
+    public function test_agent_instructions_demand_natural_non_robotic_whatsapp_style(): void
+    {
+        $user = $this->completedUser();
+        $simulation = $this->simulationFor($user);
+
+        $instructions = (string) (new LeadSimulationAgent($user, null, $simulation))->instructions();
+
+        $this->assertStringContainsString('Estilo e naturalidade no WhatsApp', $instructions);
+        $this->assertStringContainsString('frases curtas e coloquiais', $instructions);
+        $this->assertStringContainsString(
+            'Nunca comente o próprio processo nem justifique a sua abordagem: nada de',
+            $instructions,
+        );
+        $this->assertStringContainsString('sem parágrafo de autodefesa', $instructions);
+        $this->assertStringContainsString('Não peça desculpas longas', $instructions);
     }
 
     public function test_agent_ignores_legacy_private_fields_and_handles_a_missing_persona(): void
@@ -787,7 +928,8 @@ class LeadSimulationTest extends TestCase
 
         $this->assertStringContainsString('Nicho escolhido: Clínicas', $attended);
         $this->assertStringContainsString('DEVE ser de um lead desse nicho', $attended);
-        $this->assertStringContainsString('0–2 achados públicos', $attended);
+        $this->assertStringContainsString('no máximo 1 achado', $attended);
+        $this->assertStringContainsString('O resumo é opcional', $attended);
         $this->assertStringContainsString('"publico"', $attended);
         $this->assertStringContainsString('"privado"', $attended);
         $this->assertStringContainsString('"dores"', $attended);

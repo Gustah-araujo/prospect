@@ -46,7 +46,7 @@ class FlagLeadSignal implements Tool
     {
         return [
             'signal' => $schema->string()->required()->enum(LeadSignal::class)->description(
-                'Sinal observado: interesse para curiosidade, qualificado para intenção e aderência aos nichos, ou nao_interessado para rejeição.',
+                'Sinal observado: interesse para curiosidade genuína, qualificado para intenção clara de avançar e aderência aos nichos, ou nao_interessado para rejeição.',
             ),
             'excerpt' => $schema->string()->nullable()->description(
                 'Trecho curto da conversa, em português, que evidencia o sinal registrado.',
