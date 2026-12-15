@@ -24,15 +24,25 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property string|null $company
  * @property string|null $notes
+ * @property string|null $source
+ * @property string|null $external_id
+ * @property array<string, mixed>|null $metadata
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property Carbon|null $deleted_at
  */
-#[Fillable(['user_id', 'name', 'email', 'phone', 'company', 'notes'])]
+#[Fillable(['user_id', 'name', 'email', 'phone', 'company', 'notes', 'source', 'external_id', 'metadata'])]
 class Contact extends Model
 {
     /** @use HasFactory<ContactFactory> */
     use HasFactory, HasUuids, SoftDeletes;
+
+    protected function casts(): array
+    {
+        return [
+            'metadata' => 'array',
+        ];
+    }
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo

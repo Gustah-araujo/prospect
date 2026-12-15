@@ -35,4 +35,15 @@ return [
         'sender_name' => env('BREVO_SENDER_NAME', env('APP_NAME', 'Fin')),
     ],
 
+    'scraper' => [
+        'base_url' => env('SCRAPER_BASE_URL', 'http://gmaps.localhost'),
+        'timeout' => (int) env('SCRAPER_TIMEOUT', 30),
+    ],
+
+    'nominatim' => [
+        'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search'),
+        'user_agent' => env('NOMINATIM_USER_AGENT', 'Prospect/1.0 (lead prospecting agent)'),
+        'timeout' => (int) env('NOMINATIM_TIMEOUT', 15),
+    ],
+
 ];

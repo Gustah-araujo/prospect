@@ -1,0 +1,4 @@
+input_id,link,title,category,address,website,phone,review_count,review_rating,place_id,emails
+1,https://maps.google.com/?cid=1,Clínica Sorriso Odontologia,Dentist,"R. XV de Novembro, 100 - Centro, Blumenau - SC",https://clinicasorriso.com.br,(47) 99999-0001,120,4.9,ChIJ-sorriso,contato@clinicasorriso.com.br
+2,https://maps.google.com/?cid=2,Padaria Pão Quente,Bakery,"R. Amazonas, 200 - Centro, Blumenau - SC",,(47) 99999-0002,45,4.7,ChIJ-padaria,
+3,https://maps.google.com/?cid=3,Studio Bella Estética,Beauty salon,"R. Sete de Setembro, 300 - Centro, Blumenau - SC",https://studiobella.com.br,(47) 99999-0003,80,4.8,ChIJ-bella,contato@studiobella.com.br
