@@ -22,6 +22,7 @@ class ProspectLeadsCommand extends Command
         {--depth=5 : Profundidade da busca no Google Maps (1-50)}
         {--no-email : Não extrair e-mails dos sites dos negócios}
         {--fast-mode : Usar o modo rápido do scraper}
+        {--extra-reviews : Coletar reviews anônimas do Google (modo detalhado; deixa o job mais lento)}
         {--max-time=600 : Tempo máximo do job no scraper em segundos (30-3600)}';
 
     protected $description = 'Inicia uma prospecção de leads pelo agente de prospecção e cadastra os resultados no sistema';
@@ -72,10 +73,14 @@ class ProspectLeadsCommand extends Command
             return self::FAILURE;
         }
 
+        $fastMode = (bool) $this->option('fast-mode');
+
         $run = $service->start($user, $city, $keywords, [
             'depth' => $depth,
             'email' => ! (bool) $this->option('no-email'),
-            'fast_mode' => (bool) $this->option('fast-mode'),
+            'fast_mode' => $fastMode,
+            // Reviews exigem o modo detalhado; fast mode nunca as coleta.
+            'extra_reviews' => ! $fastMode && (bool) $this->option('extra-reviews'),
             'max_time' => $maxTime,
             'lang' => 'pt',
         ]);

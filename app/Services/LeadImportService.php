@@ -23,6 +23,9 @@ class LeadImportService
     private const METADATA_FIELDS = [
         'website', 'category', 'address', 'complete_address', 'review_rating', 'review_count',
         'price_range', 'descriptions', 'link', 'place_id',
+        // Google Business Profile review data (extra_reviews / detailed mode).
+        'reviews_per_rating', 'reviews_link', 'user_reviews', 'user_reviews_extended',
+        'review_collection',
     ];
 
     /**
@@ -109,10 +112,20 @@ class LeadImportService
             return;
         }
 
+        // CSV metadata values are always strings; normalize the merged copy so
+        // the notes builder keeps its array<string, string> contract.
+        $merged = array_map(
+            static fn (mixed $value): string => is_string($value) ? $value : '',
+            array_merge($contact->metadata ?? [], $metadata),
+        );
+
         $updates = [
-            'metadata' => array_merge($contact->metadata ?? [], $metadata),
+            'metadata' => $merged,
         ];
-        $notes = $this->notesFromMetadata($metadata);
+
+        // Notes are rebuilt from the MERGED metadata, so a re-import that no
+        // longer carries reviews does not drop them from the visible notes.
+        $notes = $this->notesFromMetadata($merged);
 
         if ($notes !== null) {
             $updates['notes'] = $notes;
@@ -143,6 +156,10 @@ class LeadImportService
             ['Site', $metadata['website'] ?? ''],
             ['Endereço', $address],
             ['Avaliação', $this->ratingSummary($metadata)],
+            ['Reviews por estrela', $metadata['reviews_per_rating'] ?? ''],
+            ['Reviews', $this->reviewsSummary($metadata)],
+            ['Coleta de reviews', $this->reviewCollectionSummary($metadata['review_collection'] ?? '')],
+            ['Link reviews', $metadata['reviews_link'] ?? ''],
             ['Faixa de preço', $metadata['price_range'] ?? ''],
             ['Descrição', $metadata['descriptions'] ?? ''],
             ['Google Maps', $metadata['link'] ?? ''],
@@ -175,6 +192,152 @@ class LeadImportService
         }
 
         return implode(' · ', $parts);
+    }
+
+    /**
+     * Compact, human-readable digest of the Google reviews kept in metadata:
+     * up to five entries (rating, author and text), truncated so the notes
+     * stay readable while the full payload lives in `metadata`.
+     *
+     * @param  array<string, string>  $metadata
+     */
+    private function reviewsSummary(array $metadata): string
+    {
+        $reviews = array_merge(
+            $this->normalizeReviews($metadata['user_reviews'] ?? ''),
+            $this->normalizeReviews($metadata['user_reviews_extended'] ?? ''),
+        );
+
+        $parts = [];
+
+        foreach (array_slice($reviews, 0, 5) as $review) {
+            $label = trim(implode(' ', array_filter([
+                $review['rating'] !== '' ? $review['rating'].'★' : '',
+                $review['author'] !== '' ? "({$review['author']})" : '',
+                $review['text'],
+            ])));
+
+            if ($label !== '') {
+                $parts[] = $label;
+            }
+        }
+
+        return $parts === [] ? '' : Str::limit(implode('; ', $parts), 600);
+    }
+
+    /**
+     * Normalize the scraper's review column (JSON when available, raw text
+     * otherwise) into a list of string-keyed reviews.
+     *
+     * @return list<array{text: string, rating: string, author: string, time: string}>
+     */
+    private function normalizeReviews(mixed $raw): array
+    {
+        if (! is_string($raw) || trim($raw) === '') {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+        $items = is_array($decoded) ? $decoded : [['text' => $raw]];
+
+        if ($items !== [] && ! array_is_list($items)) {
+            $items = [$items];
+        }
+
+        $reviews = [];
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $reviews[] = [
+                'text' => $this->reviewField($item, ['text', 'review', 'content', 'body']),
+                'rating' => $this->reviewField($item, ['rating', 'stars', 'estrelas']),
+                'author' => $this->reviewField($item, ['author', 'name', 'user', 'reviewer']),
+                'time' => $this->reviewField($item, ['time', 'date', 'timestamp', 'created_at']),
+            ];
+        }
+
+        return $reviews;
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $item
+     * @param  list<string>  $keys
+     */
+    private function reviewField(array $item, array $keys): string
+    {
+        foreach ($keys as $key) {
+            $value = $item[$key] ?? null;
+
+            if (is_string($value) && trim($value) !== '') {
+                return trim($value);
+            }
+
+            if (is_numeric($value)) {
+                return (string) $value;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * One-line summary of the scraper's review_collection object (status and
+     * collected/expected counts), so a limited Google sample is visible.
+     */
+    private function reviewCollectionSummary(mixed $raw): string
+    {
+        if (is_string($raw) && trim($raw) !== '') {
+            $decoded = json_decode($raw, true);
+
+            return is_array($decoded)
+                ? $this->formatReviewCollection($decoded)
+                : trim($raw);
+        }
+
+        return is_array($raw) ? $this->formatReviewCollection($raw) : '';
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $data
+     */
+    private function formatReviewCollection(array $data): string
+    {
+        return implode(' · ', array_filter([
+            $this->reviewCollectionStatus($data),
+            $this->reviewCollectionCounts($data),
+            is_string($data['reason'] ?? null) ? $data['reason'] : '',
+        ]));
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $data
+     */
+    private function reviewCollectionStatus(array $data): string
+    {
+        $status = $data['status'] ?? null;
+
+        return is_string($status) && $status !== '' ? "status {$status}" : '';
+    }
+
+    /**
+     * @param  array<mixed, mixed>  $data
+     */
+    private function reviewCollectionCounts(array $data): string
+    {
+        $counts = [];
+
+        foreach (['collected' => 'coletadas', 'expected' => 'de'] as $key => $label) {
+            $value = $data[$key] ?? null;
+
+            if (is_numeric($value)) {
+                $counts[] = "{$label} {$value}";
+            }
+        }
+
+        return implode(' ', $counts);
     }
 
     /**

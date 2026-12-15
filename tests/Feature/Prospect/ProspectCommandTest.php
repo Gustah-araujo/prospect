@@ -44,6 +44,7 @@ class ProspectCommandTest extends TestCase
             'depth' => 3,
             'email' => false,
             'fast_mode' => true,
+            'extra_reviews' => false,
             'max_time' => 900,
             'lang' => 'pt',
         ], $run->params);
@@ -97,5 +98,20 @@ class ProspectCommandTest extends TestCase
 
         $this->assertDatabaseCount('prospect_runs', 0);
         Queue::assertNotPushed(RunProspectAgentTurn::class);
+    }
+
+    public function test_command_enables_extra_reviews_in_detailed_mode(): void
+    {
+        Queue::fake();
+        User::factory()->create(['email' => 'dono@exemplo.com']);
+
+        $this->artisan('leads:prospect', [
+            'keyword' => ['odontológicas'],
+            '--city' => 'Blumenau, SC',
+            '--user' => 'dono@exemplo.com',
+            '--extra-reviews' => true,
+        ])->assertSuccessful();
+
+        $this->assertTrue(ProspectRun::query()->firstOrFail()->params['extra_reviews']);
     }
 }

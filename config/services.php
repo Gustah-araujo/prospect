@@ -51,4 +51,18 @@ return [
         'timeout' => (int) env('NOMINATIM_TIMEOUT', 15),
     ],
 
+    // Lead enrichment research: Tavily for web search, Jina Reader for pages.
+    'tavily' => [
+        'api_key' => env('TAVILY_API_KEY'),
+        'base_url' => env('TAVILY_BASE_URL', 'https://api.tavily.com'),
+        'timeout' => (int) env('TAVILY_TIMEOUT', 20),
+    ],
+
+    'jina' => [
+        'reader_url' => env('JINA_READER_URL', 'https://r.jina.ai'),
+        'api_key' => env('JINA_API_KEY') ?: null,
+        'timeout' => (int) env('JINA_TIMEOUT', 30),
+        'max_tokens' => (int) env('JINA_MAX_TOKENS', 8000),
+    ],
+
 ];

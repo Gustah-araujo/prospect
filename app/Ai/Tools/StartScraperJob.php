@@ -29,7 +29,7 @@ class StartScraperJob implements Tool
 
     public function handle(Request $request): Stringable|string
     {
-        /** @var array{keywords: list<string>, lat: string, lon: string, depth?: int|null, email?: bool|null, fast_mode?: bool|null, max_time?: int|null, lang?: string|null} $data */
+        /** @var array{keywords: list<string>, lat: string, lon: string, depth?: int|null, email?: bool|null, fast_mode?: bool|null, extra_reviews?: bool|null, max_time?: int|null, lang?: string|null} $data */
         $data = $request->validate([
             'keywords' => ['required', 'array', 'min:1'],
             'keywords.*' => ['required', 'string'],
@@ -38,6 +38,7 @@ class StartScraperJob implements Tool
             'depth' => ['nullable', 'integer', 'min:1', 'max:50'],
             'email' => ['nullable', 'boolean'],
             'fast_mode' => ['nullable', 'boolean'],
+            'extra_reviews' => ['nullable', 'boolean'],
             'max_time' => ['nullable', 'integer', 'min:30', 'max:3600'],
             'lang' => ['nullable', 'string', 'size:2'],
         ]);
@@ -52,6 +53,11 @@ class StartScraperJob implements Tool
 
         $params = $this->run->params ?? [];
         $keywords = $this->keywordsWithCity($data['keywords']);
+        // Fast mode fetches results over HTTP without a browser, so it never
+        // collects individual reviews: force the flag off instead of sending a
+        // combination the scraper silently ignores.
+        $fastMode = $data['fast_mode'] ?? $this->boolParam($params, 'fast_mode', false);
+
         $payload = [
             'name' => "prospect:{$this->run->id}",
             'keywords' => $keywords,
@@ -59,11 +65,13 @@ class StartScraperJob implements Tool
             'zoom' => 15,
             'lat' => trim($data['lat']),
             'lon' => trim($data['lon']),
-            'fast_mode' => $data['fast_mode'] ?? $this->boolParam($params, 'fast_mode', false),
+            'fast_mode' => $fastMode,
             'radius' => 10000,
             'depth' => $data['depth'] ?? $this->intParam($params, 'depth', 5),
             'email' => $data['email'] ?? $this->boolParam($params, 'email', true),
-            'extra_reviews' => false,
+            'extra_reviews' => $fastMode
+                ? false
+                : ($data['extra_reviews'] ?? $this->boolParam($params, 'extra_reviews', false)),
             'max_time' => $data['max_time'] ?? $this->intParam($params, 'max_time', 600),
         ];
 
@@ -89,6 +97,7 @@ class StartScraperJob implements Tool
             'depth' => $schema->integer()->nullable()->description('Profundidade da busca (padrão: o parâmetro do processo).'),
             'email' => $schema->boolean()->nullable()->description('Extrair e-mails dos sites dos negócios (padrão: true).'),
             'fast_mode' => $schema->boolean()->nullable()->description('Modo rápido sem abrir o navegador (padrão: false).'),
+            'extra_reviews' => $schema->boolean()->nullable()->description('Coletar reviews anônimas do Google no modo detalhado; ignorado quando fast_mode está ativo (padrão: false).'),
             'max_time' => $schema->integer()->nullable()->description('Tempo máximo do job em segundos (padrão: 600).'),
             'lang' => $schema->string()->nullable()->description('Código de idioma de 2 letras (padrão: pt).'),
         ];

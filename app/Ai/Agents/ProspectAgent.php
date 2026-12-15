@@ -36,10 +36,11 @@ class ProspectAgent implements Agent, Conversational, HasTools
         $city = $this->run->city;
         $keywords = implode(', ', $this->run->keywords);
         $params = $this->run->params ?? [];
-        $depth = is_int($params['depth'] ?? null) ? $params['depth'] : 5;
-        $email = is_bool($params['email'] ?? null) ? ($params['email'] ? 'sim' : 'não') : 'sim';
-        $fastMode = is_bool($params['fast_mode'] ?? null) && $params['fast_mode'] ? 'sim' : 'não';
-        $maxTime = is_int($params['max_time'] ?? null) ? $params['max_time'] : 600;
+        $depth = $this->intParam($params, 'depth', 5);
+        $email = $this->boolParam($params, 'email', true);
+        $fastMode = $this->boolParam($params, 'fast_mode', false);
+        $extraReviews = $this->boolParam($params, 'extra_reviews', false);
+        $maxTime = $this->intParam($params, 'max_time', 600);
         $jobLine = $this->run->scraper_job_id !== null
             ? "{$this->run->scraper_job_id}"
             : 'nenhum (iniciar agora)';
@@ -53,6 +54,7 @@ class ProspectAgent implements Agent, Conversational, HasTools
         - Profundidade: {$depth}
         - Extrair e-mails dos sites: {$email}
         - Modo rápido do scraper: {$fastMode}
+        - Coletar reviews anônimas do Google: {$extraReviews}
         - Tempo máximo do job (segundos): {$maxTime}
         - Job do scraper já iniciado: {$jobLine}
 
@@ -78,6 +80,7 @@ class ProspectAgent implements Agent, Conversational, HasTools
         - responda sempre em português do Brasil, de forma curta e direta;
         - chame as ferramentas uma por vez, na ordem do roteiro;
         - use apenas as coordenadas retornadas por GeocodeCity;
+        - nunca ative extra_reviews junto com fast_mode (o modo rápido não coleta reviews);
         - nunca chame StartScraperJob se já existir um job iniciado neste processo;
         - nunca chame ScheduleScraperCheck se o status não for pending/working, nem mais de uma vez sem uma nova consulta;
         - nunca cadastre leads por conta própria fora de ImportScraperLeads;
@@ -101,5 +104,26 @@ class ProspectAgent implements Agent, Conversational, HasTools
             new ImportScraperLeads($this->run),
             new UpdateLead($this->run->user),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    private function intParam(array $params, string $key, int $default): int
+    {
+        $value = $params[$key] ?? null;
+
+        return is_int($value) ? $value : $default;
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     */
+    private function boolParam(array $params, string $key, bool $default): string
+    {
+        $value = $params[$key] ?? null;
+        $resolved = is_bool($value) ? $value : $default;
+
+        return $resolved ? 'sim' : 'não';
     }
 }

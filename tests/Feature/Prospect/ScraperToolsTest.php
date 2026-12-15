@@ -58,6 +58,7 @@ class ScraperToolsTest extends TestCase
                 && $request['depth'] === 3
                 && $request['email'] === false
                 && $request['fast_mode'] === true
+                && $request['extra_reviews'] === false
                 && $request['max_time'] === 900
                 && $request['lang'] === 'pt';
         });
@@ -212,6 +213,43 @@ class ScraperToolsTest extends TestCase
         $this->expectException(ValidationException::class);
 
         (new ScheduleScraperCheck($run))->handle(new Request([]));
+    }
+
+    public function test_start_scraper_job_requests_reviews_in_detailed_mode(): void
+    {
+        $run = $this->makeRun(['extra_reviews' => true, 'fast_mode' => false]);
+
+        Http::fake([
+            'http://scraper.test/api/v1/jobs' => Http::response(['id' => 'job-2'], 201),
+        ]);
+
+        (new StartScraperJob($run))->handle(new Request([
+            'keywords' => ['odontológicas'],
+            'lat' => '-26.9195567',
+            'lon' => '-49.0658025',
+        ]));
+
+        Http::assertSent(fn (ClientRequest $request): bool => $request['extra_reviews'] === true
+            && $request['fast_mode'] === false);
+    }
+
+    public function test_fast_mode_always_disables_extra_reviews(): void
+    {
+        $run = $this->makeRun(['extra_reviews' => true, 'fast_mode' => true]);
+
+        Http::fake([
+            'http://scraper.test/api/v1/jobs' => Http::response(['id' => 'job-3'], 201),
+        ]);
+
+        (new StartScraperJob($run))->handle(new Request([
+            'keywords' => ['odontológicas'],
+            'lat' => '-26.9195567',
+            'lon' => '-49.0658025',
+            'extra_reviews' => true,
+        ]));
+
+        Http::assertSent(fn (ClientRequest $request): bool => $request['extra_reviews'] === false
+            && $request['fast_mode'] === true);
     }
 
     /**

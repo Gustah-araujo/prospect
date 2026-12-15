@@ -17,6 +17,7 @@ use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
+use RuntimeException;
 use Tests\TestCase;
 
 class ImportScraperLeadsToolTest extends TestCase
@@ -184,6 +185,71 @@ class ImportScraperLeadsToolTest extends TestCase
         $this->expectException(ValidationException::class);
 
         (new ImportScraperLeads($run))->handle(new Request([]));
+    }
+
+    public function test_import_keeps_google_reviews_in_metadata_and_notes(): void
+    {
+        $run = $this->makeRun();
+
+        $result = app(LeadImportService::class)->importCsv($run->user, $this->csvWithReviews());
+
+        $this->assertSame(['created' => 1, 'skipped' => 0, 'total' => 1], $result);
+
+        $contact = Contact::query()->where('user_id', $run->user_id)->firstOrFail();
+
+        $this->assertArrayHasKey('user_reviews', $contact->metadata ?? []);
+        $this->assertArrayHasKey('review_collection', $contact->metadata ?? []);
+
+        $notes = (string) $contact->notes;
+        $this->assertStringContainsString('Reviews por estrela: 5:90;4:20;1:10', $notes);
+        $this->assertStringContainsString('Reviews: 5★ (Maria) atendimento ótimo', $notes);
+        $this->assertStringContainsString('Coleta de reviews: status partial · coletadas 12 de 120', $notes);
+        $this->assertStringContainsString('Link reviews: https://maps.google.com/reviews', $notes);
+    }
+
+    /**
+     * @return resource
+     */
+    private function csvStream()
+    {
+        $stream = fopen('php://temp', 'r+');
+
+        if ($stream === false) {
+            throw new RuntimeException('Não foi possível criar o stream de teste.');
+        }
+
+        return $stream;
+    }
+
+    private function csvWithReviews(): string
+    {
+        $stream = $this->csvStream();
+
+        fputcsv($stream, [
+            'title', 'phone', 'emails', 'website', 'category', 'address',
+            'review_rating', 'review_count', 'place_id', 'link',
+            'reviews_per_rating', 'user_reviews', 'user_reviews_extended',
+            'reviews_link', 'review_collection',
+        ]);
+
+        fputcsv($stream, [
+            'Clínica Sorriso', '(47) 99999-0001', 'contato@clinicasorriso.com.br',
+            'https://clinicasorriso.com.br', 'Dentist', 'Centro', '4.9', '120',
+            'ChIJ-reviews', 'https://maps.google.com/?cid=9',
+            '5:90;4:20;1:10',
+            json_encode([['text' => 'atendimento ótimo', 'rating' => 5, 'author' => 'Maria']]),
+            '',
+            'https://maps.google.com/reviews',
+            json_encode(['status' => 'partial', 'collected' => 12, 'expected' => 120, 'reason' => 'limited']),
+        ]);
+
+        rewind($stream);
+
+        $csv = stream_get_contents($stream);
+
+        fclose($stream);
+
+        return $csv === false ? '' : $csv;
     }
 
     private function makeRun(): ProspectRun
