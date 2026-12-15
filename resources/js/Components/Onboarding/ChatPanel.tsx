@@ -63,8 +63,8 @@ interface ChatFormData {
  * the fixed start message chosen server-side, and a second click is a
  * no-op (guard in the controller + the service).
  *
- * Composer keyboard (multi-line friendly): Enter inserts a newline,
- * Ctrl/Cmd+Enter submits — the "Enviar" button stays alongside.
+ * Composer keyboard (multi-line friendly): Enter submits, Shift+Enter
+ * inserts a newline — the "Enviar" button stays alongside.
  *
  * A validation 422 keeps the typed message in the form for an
  * immediate retry: the pending guard answers "Aguarde o agente
@@ -127,16 +127,13 @@ export default function ChatPanel({
         submitMessage();
     }
 
-    // Enter inserts a newline (textarea default); Ctrl/Cmd+Enter submits.
+    // Enter submits; Shift+Enter falls through to the textarea's newline.
     function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>): void {
-        if (
-            e.key === 'Enter' &&
-            (e.ctrlKey || e.metaKey) &&
-            !form.processing &&
-            !busy
-        ) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            submitMessage();
+            if (!form.processing && !busy) {
+                submitMessage();
+            }
         }
     }
 

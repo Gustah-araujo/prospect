@@ -91,13 +91,13 @@ describe('Onboarding — fluxo completo (ONB-01/02, spec O3)', () => {
         cy.get('[data-cy="onboarding-message-input"]').should('be.visible');
 
         // Turn 1 (state 5): the multi-line service answer IS the
-        // service. Enter inserts a newline, Ctrl+Enter submits — both
+        // service. Shift+Enter inserts a newline, Enter submits — both
         // lines must survive the round-trip into the transcript
         // (whitespace-pre-line renders them as two lines).
         cy.get('[data-cy="onboarding-message-input"]').type(
-            'Sou consultora de marketing digital{enter}atendo pequenos negócios',
+            'Sou consultora de marketing digital{shift+enter}atendo pequenos negócios',
         );
-        cy.get('[data-cy="onboarding-message-input"]').type('{ctrl+enter}');
+        cy.get('[data-cy="onboarding-message-input"]').type('{enter}');
         // The optimistic bubble renders the sent text immediately —
         // the queued job reconciles it with the stored transcript.
         cy.contains(
