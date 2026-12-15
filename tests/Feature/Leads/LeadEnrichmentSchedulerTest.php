@@ -189,7 +189,10 @@ class LeadEnrichmentSchedulerTest extends TestCase
             'summary' => 'Aderente.',
             'verdict' => 'faz_sentido',
         ]));
-        (new TransitionLead($run))->handle(new Request(['target' => 'qualificado']));
+        (new TransitionLead($run))->handle(new Request([
+            'target' => 'qualificado',
+            'reason' => 'Aderente ao perfil.',
+        ]));
 
         LeadEnrichmentAgent::fake(['Pronto.']);
 

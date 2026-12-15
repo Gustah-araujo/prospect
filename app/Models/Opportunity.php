@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
@@ -25,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property OpportunityStage $stage
  * @property LeadCycleStatus|null $lead_status
+ * @property string|null $lead_reason
  * @property bool $is_potential
  * @property string|null $value
  * @property int $position
@@ -33,7 +35,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  */
-#[Fillable(['user_id', 'contact_id', 'title', 'stage', 'lead_status', 'is_potential', 'value', 'position', 'closed_at'])]
+#[Fillable(['user_id', 'contact_id', 'title', 'stage', 'lead_status', 'lead_reason', 'is_potential', 'value', 'position', 'closed_at'])]
 class Opportunity extends Model
 {
     /** @use HasFactory<OpportunityFactory> */
@@ -70,6 +72,17 @@ class Opportunity extends Model
     }
 
     /**
+     * The most recent enrichment run for this lead, used by the details
+     * dialog to show the agent's dossier and decision reason.
+     *
+     * @return HasOne<LeadEnrichmentRun, $this>
+     */
+    public function latestEnrichmentRun(): HasOne
+    {
+        return $this->hasOne(LeadEnrichmentRun::class)->latestOfMany('created_at');
+    }
+
+    /**
      * Opportunities of the user for the sales funnel board: eager-loads the
      * contact (including soft-deleted ones, so cards keep showing the name)
      * and orders by stage and position. Pre-qualification leads stay out of
@@ -93,10 +106,15 @@ class Opportunity extends Model
     }
 
     /**
-     * Leads of the user for the leads board: pre-qualification statuses only
-     * (nao_enriquecido/enriquecido/reprovado), eager-loading the contact
-     * (including soft-deleted ones, so cards keep showing the name) and
-     * ordering by lead status and position.
+     * Leads of the user for the leads board: every cycle status
+     * (nao_enriquecido/enriquecido/qualificado/reprovado), eager-loading the
+     * contact (including soft-deleted ones, so cards keep showing the name)
+     * and ordering by lead status and position.
+     *
+     * Qualified cards also live in the funnel after promotion, so they appear
+     * on BOTH boards: here as a read-only record of the decision, there as the
+     * working card. Drag out of the leads board is blocked for terminal
+     * statuses (including qualificado).
      *
      * @param  Builder<Opportunity>  $query
      * @return Builder<Opportunity>
@@ -107,11 +125,10 @@ class Opportunity extends Model
             ->with(['contact' => fn (BelongsTo $contactQuery) => $contactQuery
                 ->withoutGlobalScope(SoftDeletingScope::class)])
             ->where('user_id', $user->id)
-            ->whereIn('lead_status', [
-                LeadCycleStatus::NotEnriched->value,
-                LeadCycleStatus::Enriched->value,
-                LeadCycleStatus::Rejected->value,
-            ])
+            ->whereIn('lead_status', array_map(
+                static fn (LeadCycleStatus $status): string => $status->value,
+                LeadCycleStatus::cases(),
+            ))
             ->orderBy('lead_status')
             ->orderBy('position');
     }

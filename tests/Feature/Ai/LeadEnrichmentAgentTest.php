@@ -42,6 +42,7 @@ class LeadEnrichmentAgentTest extends TestCase
         $this->assertStringContainsString('parcimônia', $instructions);
         $this->assertStringContainsString('nunca invente', $instructions);
         $this->assertStringContainsString('máximo 3 buscas', $instructions);
+        $this->assertStringContainsStringIgnoringCase('reason é OBRIGATÓRIO', $instructions);
     }
 
     public function test_agent_exposes_the_five_tools_bound_to_the_run(): void

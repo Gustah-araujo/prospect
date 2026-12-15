@@ -17,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class OpportunityResource extends JsonResource
 {
     /**
-     * @return array{id: string, title: string, stage: string, lead_status: string|null, is_potential: bool, value: float|null, position: int, closed_at: string|null, created_at: string, contact: ContactResource}
+     * @return array{id: string, title: string, stage: string, lead_status: string|null, lead_reason: string|null, is_potential: bool, value: float|null, position: int, closed_at: string|null, created_at: string, contact: ContactResource, latest_enrichment_run: LeadEnrichmentRunResource|null}
      */
     public function toArray(Request $request): array
     {
@@ -30,6 +30,9 @@ class OpportunityResource extends JsonResource
             // Lead-cycle fields (LEAD-02): present on every card; null /
             // false for plain funnel opportunities.
             'lead_status' => $opportunity->lead_status?->value,
+            // Why the lead was qualified/rejected — written by the agent and
+            // shown in the details dialog. Null until a decision is made.
+            'lead_reason' => $opportunity->lead_reason,
             'is_potential' => (bool) $opportunity->is_potential,
             'value' => $opportunity->value !== null ? (float) $opportunity->value : null,
             'position' => $opportunity->position,
@@ -41,6 +44,11 @@ class OpportunityResource extends JsonResource
             // Resource (soft-deleted contacts are eager-loaded by forBoard,
             // so cards keep showing the name).
             'contact' => new ContactResource($this->whenLoaded('contact')),
+            // Nested-model rule: the dossier is wrapped in its own Resource
+            // and only present when the board query eager-loaded it.
+            'latest_enrichment_run' => new LeadEnrichmentRunResource(
+                $this->whenLoaded('latestEnrichmentRun')
+            ),
         ];
     }
 }

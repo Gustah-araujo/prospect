@@ -229,10 +229,10 @@ describe('Leads — promotion (LEAD-03)', () => {
             .its('response.statusCode')
             .should('satisfy', (code) => code === 200 || code === 303);
 
-        // The promoted lead leaves the leads board: the PATCH redirects
-        // to leads.index and the fresh props exclude qualificado cards —
-        // they now live in the funnel.
-        cy.get('[data-cy="leads-board"]').should('not.contain', contactName);
+        // The promoted lead stays on the leads board as a read-only
+        // qualificado record (the PATCH redirects to leads.index and the
+        // fresh props keep it there).
+        cy.get(columnSelector('qualificado')).should('contain', contactName);
 
         // On the funnel the card lands in "Novo" carrying the badge.
         cy.visit('/funnel');
@@ -314,8 +314,8 @@ describe('Leads — potencial + notificações (LEAD-04)', () => {
         const contactName = `Felipe Potencial ${Date.now()}`;
         setupLeadInNotEnriched(contactName);
 
-        // Qualify first (promotion flow): the lead leaves the leads board
-        // and joins the funnel carrying the qualified badge.
+        // Qualify first (promotion flow): the lead joins the funnel carrying
+        // the qualified badge, and stays on the leads board as qualificado.
         cy.intercept('PATCH', '**/leads/*/transition').as('transitionRequest');
         dragLeadToColumn(contactName, 'qualificado');
         cy.wait('@transitionRequest')

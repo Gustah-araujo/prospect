@@ -70,8 +70,9 @@ class LeadCycleService
      *   origin column and appended at the END of the user's funnel "new"
      *   column (same append expression as OpportunityService::create),
      *   leaving `closed_at` untouched — qualifying is not a funnel
-     *   terminal. From there on the card lives in the funnel board
-     *   (scopeForBoard) and leaves the leads board.
+     *   terminal. The card lives from then on in the funnel board
+     *   (scopeForBoard); it also stays visible, read-only, in the leads
+     *   board's "qualificado" column so the decision remains auditable.
      * - Any other target compacts the origin column and shifts the target
      *   column around the requested insertion position. `reprovado` lands
      *   and stays: terminal in the leads view only.

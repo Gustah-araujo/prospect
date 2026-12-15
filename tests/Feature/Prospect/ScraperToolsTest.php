@@ -11,6 +11,7 @@ use App\Enums\ProspectRunStatus;
 use App\Jobs\RunProspectAgentTurn;
 use App\Models\ProspectRun;
 use App\Models\User;
+use App\Services\ProspectRunService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Carbon;
@@ -175,17 +176,26 @@ class ScraperToolsTest extends TestCase
 
         $result = (string) (new ScheduleScraperCheck($run))->handle(new Request([]));
 
-        $this->assertStringContainsString('5 minutos', $result);
+        $this->assertStringContainsString(
+            ProspectRunService::CHECK_DELAY_MINUTES.' minutos',
+            $result
+        );
 
         $run->refresh();
         $this->assertSame(ProspectRunStatus::AwaitingScrape, $run->status);
         $this->assertNotNull($run->next_check_at);
-        $this->assertTrue($run->next_check_at->equalTo($now->copy()->addMinutes(5)));
+        $this->assertTrue(
+            $run->next_check_at->equalTo(
+                $now->copy()->addMinutes(ProspectRunService::CHECK_DELAY_MINUTES)
+            )
+        );
 
         Queue::assertPushed(RunProspectAgentTurn::class, function (RunProspectAgentTurn $job) use ($run, $now): bool {
             return $job->run->is($run)
                 && $job->delay instanceof Carbon
-                && $job->delay->equalTo($now->copy()->addMinutes(5));
+                && $job->delay->equalTo(
+                    $now->copy()->addMinutes(ProspectRunService::CHECK_DELAY_MINUTES)
+                );
         });
     }
 
@@ -213,6 +223,36 @@ class ScraperToolsTest extends TestCase
         $this->expectException(ValidationException::class);
 
         (new ScheduleScraperCheck($run))->handle(new Request([]));
+    }
+
+    public function test_a_consumed_check_is_cleared_so_the_next_one_can_be_scheduled(): void
+    {
+        Queue::fake();
+
+        $run = $this->makeRun();
+        $run->forceFill([
+            'scraper_job_id' => 'job-1',
+            'status' => ProspectRunStatus::AwaitingScrape,
+            // A hair in the future: exactly the state when a delayed check
+            // executes on its own due time.
+            'next_check_at' => now()->addSecond(),
+        ])->save();
+
+        Http::fake([
+            'http://scraper.test/api/v1/jobs/job-1' => Http::response(['Status' => 'working']),
+        ]);
+
+        (new CheckScraperJob($run))->handle(new Request([]));
+
+        $run->refresh();
+        $this->assertSame(ProspectRunStatus::AwaitingScrape, $run->status);
+        $this->assertNull($run->next_check_at);
+
+        $result = (string) (new ScheduleScraperCheck($run))->handle(new Request([]));
+
+        $this->assertStringContainsString('agendada', $result);
+        $this->assertTrue($run->refresh()->next_check_at->isFuture());
+        Queue::assertPushed(RunProspectAgentTurn::class);
     }
 
     public function test_start_scraper_job_requests_reviews_in_detailed_mode(): void

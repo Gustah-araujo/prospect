@@ -108,11 +108,17 @@ class RunProspectAgentTurnJobTest extends TestCase
         $run->refresh();
         $this->assertSame(ProspectRunStatus::AwaitingScrape, $run->status);
         $this->assertNotNull($run->next_check_at);
-        $this->assertTrue($run->next_check_at->equalTo($now->copy()->addMinutes(5)));
+        $this->assertTrue(
+            $run->next_check_at->equalTo(
+                $now->copy()->addMinutes(ProspectRunService::CHECK_DELAY_MINUTES)
+            )
+        );
 
         Queue::assertPushed(RunProspectAgentTurn::class, fn (RunProspectAgentTurn $job): bool => $job->run->is($run)
             && $job->delay instanceof Carbon
-            && $job->delay->equalTo($now->copy()->addMinutes(5)));
+            && $job->delay->equalTo(
+                $now->copy()->addMinutes(ProspectRunService::CHECK_DELAY_MINUTES)
+            ));
     }
 
     /**

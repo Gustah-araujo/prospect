@@ -94,11 +94,13 @@ class LeadTransitionTest extends TestCase
             'position' => 0,
         ]);
 
-        // Out of the board: a promoted lead, a plain funnel card...
-        Opportunity::factory()->forContact($contact)->create([
+        // A qualified lead now appears on BOTH boards (funnel + leads) —
+        // here it is a read-only record of the promotion.
+        $qualified = Opportunity::factory()->forContact($contact)->create([
             'stage' => OpportunityStage::New,
             'lead_status' => LeadCycleStatus::Qualified,
         ]);
+        // Plain funnel cards stay out of the leads board.
         Opportunity::factory()->forContact($contact)->create([
             'stage' => OpportunityStage::Contacted,
         ]);
@@ -115,13 +117,15 @@ class LeadTransitionTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Leads/Index', false)
-                ->has('leads', 4)
+                ->has('leads', 5)
                 // Alphabetical lead_status order (enriquecido,
-                // nao_enriquecido, reprovado) with position tiebreak.
+                // nao_enriquecido, qualificado, reprovado) with position
+                // tiebreak.
                 ->where('leads.0.id', (string) $enriched->id)
                 ->where('leads.1.id', (string) $notEnrichedFirst->id)
                 ->where('leads.2.id', (string) $notEnrichedSecond->id)
-                ->where('leads.3.id', (string) $rejected->id)
+                ->where('leads.3.id', (string) $qualified->id)
+                ->where('leads.4.id', (string) $rejected->id)
                 // The nested contact is eager-loaded by forLeadsBoard.
                 ->where('leads.0.contact.name', 'Vera Vale'));
     }
@@ -328,14 +332,14 @@ class LeadTransitionTest extends TestCase
         // Origin compaction: the lead below shifts up.
         $this->assertDatabaseHas('opportunities', ['id' => $leadBelow->id, 'position' => 0]);
 
-        // The promoted lead is now a funnel card — appended last — and is
-        // GONE from the leads board.
+        // The promoted lead is now a funnel card — appended last — and stays
+        // visible on the leads board as a read-only qualificado record.
         $this->assertSame(
             [$funnelFirst->id, $funnelSecond->id, $lead->id],
             Opportunity::query()->forBoard($user)->get()->pluck('id')->all(),
         );
         $this->assertSame(
-            [$leadBelow->id],
+            [$leadBelow->id, $lead->id],
             Opportunity::query()->forLeadsBoard($user)->get()->pluck('id')->all(),
         );
     }

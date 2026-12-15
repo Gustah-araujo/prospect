@@ -41,7 +41,10 @@ class LeadController extends Controller
 {
     public function index(Request $request): Response
     {
-        $leads = Opportunity::query()->forLeadsBoard($this->owner($request))->get();
+        $leads = Opportunity::query()
+            ->forLeadsBoard($this->owner($request))
+            ->with('latestEnrichmentRun')
+            ->get();
 
         return Inertia::render('Leads/Index', [
             'leads' => OpportunityResource::collection($leads),

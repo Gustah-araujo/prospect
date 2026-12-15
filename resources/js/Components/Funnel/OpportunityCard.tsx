@@ -1,4 +1,4 @@
-import { Pencil, Star, Trash2 } from 'lucide-react';
+import { Info, Pencil, Star, Trash2 } from 'lucide-react';
 import { router, usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 
@@ -15,6 +15,8 @@ interface Props {
     onEdit?: (opportunity: Opportunity) => void;
     /** Opens the delete confirmation (T16 — wired through FunnelBoard). */
     onDelete?: (opportunity: Opportunity) => void;
+    /** Opens the read-only details dialog (reason + enrichment dossier). */
+    onShowDetails?: (opportunity: Opportunity) => void;
 }
 
 /**
@@ -44,6 +46,7 @@ export default function OpportunityCard({
     opportunity,
     onEdit,
     onDelete,
+    onShowDetails,
 }: Props) {
     const {
         id,
@@ -105,6 +108,22 @@ export default function OpportunityCard({
                         {title}
                     </p>
                     <div className="flex shrink-0 gap-1">
+                        {onShowDetails && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="size-6 p-0 text-muted-foreground"
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    onShowDetails(opportunity);
+                                }}
+                                data-no-drag=""
+                                data-cy={`opportunity-card-details-button-${id}`}
+                                aria-label="Ver detalhes da oportunidade"
+                            >
+                                <Info className="size-3.5" />
+                            </Button>
+                        )}
                         {canTogglePotential && (
                             <Button
                                 variant="ghost"

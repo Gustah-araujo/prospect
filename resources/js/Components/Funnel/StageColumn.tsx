@@ -16,6 +16,8 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
     /** Card action handlers (T16 dialog integration) — passed through to cards. */
     onEdit?: (opportunity: Opportunity) => void;
     onDelete?: (opportunity: Opportunity) => void;
+    /** Opens the read-only details dialog for one of this column's cards. */
+    onShowDetails?: (opportunity: Opportunity) => void;
 }
 
 /**
@@ -29,6 +31,7 @@ export default function StageColumn({
     registerList,
     onEdit,
     onDelete,
+    onShowDetails,
     className,
 }: Props) {
     return (
@@ -59,6 +62,7 @@ export default function StageColumn({
                         opportunity={opportunity}
                         onEdit={onEdit}
                         onDelete={onDelete}
+                        onShowDetails={onShowDetails}
                     />
                 ))}
             </div>

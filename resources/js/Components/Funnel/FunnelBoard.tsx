@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import dragula from 'dragula';
 
 import StageColumn from '@/Components/Funnel/StageColumn';
+import LeadDetailsDialog from '@/Components/Leads/LeadDetailsDialog';
 import { dispatchToast } from '@/lib/toast';
 import {
     groupOpportunitiesByStage,
@@ -65,6 +66,20 @@ export default function FunnelBoard({
     const [columns, setColumns] = useState<OpportunityColumns>(() =>
         groupOpportunitiesByStage(opportunities),
     );
+
+    // Read-only details dialog (decision reason + enrichment dossier).
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const selectedOpportunity = useMemo(
+        () =>
+            Object.values(columns)
+                .flat()
+                .find((opportunity) => opportunity.id === selectedId) ?? null,
+        [columns, selectedId],
+    );
+
+    const handleShowDetails = useCallback((opportunity: Opportunity): void => {
+        setSelectedId(opportunity.id);
+    }, []);
 
     // Drop handlers read state through a ref so dragula's listeners can be
     // registered once without re-subscribing on every state change.
@@ -202,12 +217,21 @@ export default function FunnelBoard({
         );
 
         const drake = dragula(containers, {
-            moves: (el) => {
+            moves: (el, _container, handle) => {
                 // Double protection with the backend: terminal cards are
                 // anchored to their column (drag never starts). While the
                 // agent config is pending (CONF-03), no card may start a
                 // drag — the move route 403s anyway.
                 if (!el || !agentConfigComplete) return false;
+
+                // The details button must open the dialog, not drag the card.
+                if (
+                    handle instanceof Element &&
+                    handle.closest('[data-no-drag]') !== null
+                ) {
+                    return false;
+                }
+
                 const stage = (el as HTMLElement).dataset['stage'];
                 return (
                     stage !== undefined &&
@@ -235,18 +259,32 @@ export default function FunnelBoard({
     }, [handleDrop, agentConfigComplete]);
 
     return (
-        <div data-cy="funnel-board" className="flex gap-4 overflow-x-auto pb-2">
-            {OPPORTUNITY_STAGES.map((stage) => (
-                <StageColumn
-                    key={stage}
-                    stage={stage}
-                    label={STAGE_LABELS[stage]}
-                    opportunities={columns[stage]}
-                    registerList={(element) => registerList(stage, element)}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                />
-            ))}
-        </div>
+        <>
+            <div
+                data-cy="funnel-board"
+                className="flex gap-4 overflow-x-auto pb-2"
+            >
+                {OPPORTUNITY_STAGES.map((stage) => (
+                    <StageColumn
+                        key={stage}
+                        stage={stage}
+                        label={STAGE_LABELS[stage]}
+                        opportunities={columns[stage]}
+                        registerList={(element) => registerList(stage, element)}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                        onShowDetails={handleShowDetails}
+                    />
+                ))}
+            </div>
+
+            <LeadDetailsDialog
+                lead={selectedOpportunity}
+                open={selectedOpportunity !== null}
+                onOpenChange={(open) => {
+                    if (!open) setSelectedId(null);
+                }}
+            />
+        </>
     );
 }

@@ -195,19 +195,20 @@ describe('Jornada crítica (J2) — Fase 2 reference journey', () => {
             contactName,
         );
 
-        // 5. Qualify the lead (LEAD-03 AC-2): the promotion drop leaves
-        //    the Leads board and the opportunity joins the funnel.
+        // 5. Qualify the lead (LEAD-03 AC-2): the promotion keeps a
+        //    read-only qualificado record on the Leads board and joins the
+        //    funnel.
         cy.intercept('PATCH', '**/leads/*/transition').as('transitionRequest');
 
         dragLeadToColumn(contactName, 'qualificado');
 
         // Await the persist call before navigating — the PATCH answers
         // 303 (Laravel redirect); Inertia follows it and the fresh board
-        // props exclude the promoted lead.
+        // props keep the qualificado card visible.
         cy.wait('@transitionRequest')
             .its('response.statusCode')
             .should('satisfy', (code) => code === 200 || code === 303);
-        cy.get('[data-cy="leads-board"]').should('not.contain', contactName);
+        cy.get(columnSelector('qualificado')).should('contain', contactName);
 
         // 6. The promoted card lands in the funnel's "Novo" column
         //    carrying the "Qualificado" badge.

@@ -86,8 +86,14 @@ class CheckScraperJob implements Tool
             return;
         }
 
+        // The scheduled check that brought us here is now consumed: clear it
+        // so the follow-up ScheduleScraperCheck always queues the NEXT check
+        // instead of being fooled by a next_check_at that is still a hair in
+        // the future at the exact moment this delayed turn runs.
         $this->run->forceFill([
             'status' => ProspectRunStatus::AwaitingScrape,
+            'next_check_at' => null,
+            'error' => null,
         ])->save();
     }
 

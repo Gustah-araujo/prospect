@@ -107,9 +107,10 @@ class LeadCycleModelTest extends TestCase
             'position' => 0,
         ]);
 
-        // Common (null) and qualified opportunities stay out of the leads view.
+        // Common (null) opportunities stay out of the leads view; a promoted
+        // lead stays in it as qualificado (read-only decision record).
         Opportunity::factory()->forContact($contact)->create(['title' => 'Comum']);
-        Opportunity::factory()->forContact($contact)->create([
+        $promoted = Opportunity::factory()->forContact($contact)->create([
             'title' => 'Promovido',
             'lead_status' => LeadCycleStatus::Qualified,
         ]);
@@ -124,9 +125,15 @@ class LeadCycleModelTest extends TestCase
         $leads = Opportunity::query()->forLeadsBoard($user)->get();
 
         // Alphabetical lead_status order (enriquecido, nao_enriquecido,
-        // reprovado) with position tiebreak inside each status.
+        // qualificado, reprovado) with position tiebreak inside each status.
         $this->assertSame(
-            [$enriched->id, $notEnrichedFirst->id, $notEnrichedSecond->id, $rejected->id],
+            [
+                $enriched->id,
+                $notEnrichedFirst->id,
+                $notEnrichedSecond->id,
+                $promoted->id,
+                $rejected->id,
+            ],
             $leads->pluck('id')->values()->all(),
         );
 

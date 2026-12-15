@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import dragula from 'dragula';
 
 import LeadCycleColumn from '@/Components/Leads/LeadCycleColumn';
+import LeadDetailsDialog from '@/Components/Leads/LeadDetailsDialog';
 import { dispatchToast } from '@/lib/toast';
 import {
     groupOpportunitiesByLeadStatus,
@@ -49,14 +50,29 @@ function cloneColumns(columns: LeadColumns): LeadColumns {
  * persisted via `router.patch(..., { cycle_status, position }, ...)`.
  * Fresh props (the PATCH redirects back to leads.index) reconcile the
  * state; `onError` rolls back to the pre-drag snapshot. Dropping into
- * "Qualificado" is the PROMOTION: the redirect's fresh props simply
- * exclude the card (it now lives in the funnel) — no special client
- * handling beyond the normal reconcile.
+ * "Qualificado" is the PROMOTION: the card also enters the funnel (it
+ * shows there carrying the qualified badge) while staying on this board
+ * as a read-only record of the decision — terminal cards cannot start
+ * another drag.
  */
 export default function LeadsBoard({ leads, agentConfigComplete }: Props) {
     const [columns, setColumns] = useState<LeadColumns>(() =>
         groupOpportunitiesByLeadStatus(leads),
     );
+
+    // Read-only details dialog: the lead whose card icon was clicked.
+    const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
+    const selectedLead = useMemo(
+        () =>
+            Object.values(columns)
+                .flat()
+                .find((lead) => lead.id === selectedLeadId) ?? null,
+        [columns, selectedLeadId],
+    );
+
+    const handleShowDetails = useCallback((lead: Opportunity): void => {
+        setSelectedLeadId(lead.id);
+    }, []);
 
     // Drop handlers read state through a ref so dragula's listeners can be
     // registered once without re-subscribing on every state change.
@@ -192,13 +208,22 @@ export default function LeadsBoard({ leads, agentConfigComplete }: Props) {
         );
 
         const drake = dragula(containers, {
-            moves: (el) => {
+            moves: (el, _container, handle) => {
                 // Double protection with the backend: terminal cards
                 // (reprovado on this board) are anchored to their column —
                 // the drag never starts. While the agent config is
                 // pending (CONF-03), no card may start a drag — the
                 // transition route 403s anyway.
                 if (!el || !agentConfigComplete) return false;
+
+                // The details button must open the dialog, not drag the card.
+                if (
+                    handle instanceof Element &&
+                    handle.closest('[data-no-drag]') !== null
+                ) {
+                    return false;
+                }
+
                 const cycle = (el as HTMLElement).dataset['cycle'];
                 return (
                     cycle !== undefined &&
@@ -226,16 +251,32 @@ export default function LeadsBoard({ leads, agentConfigComplete }: Props) {
     }, [handleDrop, agentConfigComplete]);
 
     return (
-        <div data-cy="leads-board" className="flex gap-4 overflow-x-auto pb-2">
-            {LEAD_CYCLE_STATUSES.map((status) => (
-                <LeadCycleColumn
-                    key={status}
-                    status={status}
-                    label={LEAD_STATUS_LABELS[status]}
-                    leads={columns[status]}
-                    registerList={(element) => registerList(status, element)}
-                />
-            ))}
-        </div>
+        <>
+            <div
+                data-cy="leads-board"
+                className="flex gap-4 overflow-x-auto pb-2"
+            >
+                {LEAD_CYCLE_STATUSES.map((status) => (
+                    <LeadCycleColumn
+                        key={status}
+                        status={status}
+                        label={LEAD_STATUS_LABELS[status]}
+                        leads={columns[status]}
+                        registerList={(element) =>
+                            registerList(status, element)
+                        }
+                        onShowDetails={handleShowDetails}
+                    />
+                ))}
+            </div>
+
+            <LeadDetailsDialog
+                lead={selectedLead}
+                open={selectedLead !== null}
+                onOpenChange={(open) => {
+                    if (!open) setSelectedLeadId(null);
+                }}
+            />
+        </>
     );
 }

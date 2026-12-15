@@ -15,6 +15,8 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
      * item.
      */
     registerList: (element: HTMLDivElement | null) => void;
+    /** Opens the read-only details dialog for one of this column's leads. */
+    onShowDetails: (lead: Opportunity) => void;
 }
 
 /**
@@ -26,6 +28,7 @@ export default function LeadCycleColumn({
     label,
     leads,
     registerList,
+    onShowDetails,
     className,
 }: Props) {
     return (
@@ -51,7 +54,11 @@ export default function LeadCycleColumn({
                 className="flex min-h-20 flex-col gap-2 p-2"
             >
                 {leads.map((lead) => (
-                    <LeadCard key={lead.id} lead={lead} />
+                    <LeadCard
+                        key={lead.id}
+                        lead={lead}
+                        onShowDetails={() => onShowDetails(lead)}
+                    />
                 ))}
             </div>
 

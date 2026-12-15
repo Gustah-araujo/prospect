@@ -38,7 +38,12 @@ class OpportunityController extends Controller
 {
     public function index(Request $request): Response
     {
-        $opportunities = Opportunity::query()->forBoard($this->owner($request))->get();
+        $opportunities = Opportunity::query()
+            ->forBoard($this->owner($request))
+            // Decision reason/dossier for the card details dialog on the
+            // qualified cards that live here after promotion.
+            ->with('latestEnrichmentRun')
+            ->get();
 
         return Inertia::render('Funnel/Index', [
             'opportunities' => OpportunityResource::collection($opportunities),

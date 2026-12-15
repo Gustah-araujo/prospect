@@ -168,9 +168,12 @@ class LeadEnrichmentToolsTest extends TestCase
 
         $lead->refresh();
         $this->assertSame(LeadCycleStatus::Qualified, $lead->lead_status);
+        $this->assertSame('Aderente ao nicho.', $lead->lead_reason);
         $this->assertNotNull($lead->position);
 
-        $this->assertFalse(
+        // Qualifying promotes to the funnel but keeps a read-only record on
+        // the leads board (the "qualificado" column).
+        $this->assertTrue(
             Opportunity::query()->forLeadsBoard($run->user)->whereKey($lead->id)->exists(),
         );
     }
@@ -201,9 +204,14 @@ class LeadEnrichmentToolsTest extends TestCase
     {
         $run = $this->makeRun();
 
-        (new TransitionLead($run))->handle(new Request(['target' => 'enriquecido']));
+        (new TransitionLead($run))->handle(new Request([
+            'target' => 'enriquecido',
+            'reason' => 'Evidência inconclusiva.',
+        ]));
 
-        $this->assertSame(LeadCycleStatus::Enriched, $run->opportunity->refresh()->lead_status);
+        $lead = $run->opportunity->refresh();
+        $this->assertSame(LeadCycleStatus::Enriched, $lead->lead_status);
+        $this->assertSame('Evidência inconclusiva.', $lead->lead_reason);
     }
 
     public function test_transition_is_refused_when_the_lead_is_already_terminal(): void
@@ -214,6 +222,22 @@ class LeadEnrichmentToolsTest extends TestCase
         $this->expectException(ValidationException::class);
 
         (new TransitionLead($run))->handle(new Request(['target' => 'enriquecido']));
+    }
+
+    public function test_transition_requires_a_reason(): void
+    {
+        $run = $this->makeRun();
+
+        try {
+            (new TransitionLead($run))->handle(new Request(['target' => 'qualificado']));
+            $this->fail('Expected ValidationException for a missing reason.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('reason', $exception->errors());
+
+            $lead = $run->opportunity()->first();
+            $this->assertSame(LeadCycleStatus::NotEnriched, $lead->lead_status);
+            $this->assertNull($lead->lead_reason);
+        }
     }
 
     public function test_transition_requires_a_known_target(): void

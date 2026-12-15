@@ -23,7 +23,7 @@ class ProspectRunService
 
     public const RESUME_MESSAGE = 'Retome a prospecção: consulte o job do scraper e siga o roteiro conforme o status.';
 
-    public const CHECK_DELAY_MINUTES = 5;
+    public const CHECK_DELAY_MINUTES = 1;
 
     /**
      * @param  list<string>  $keywords

@@ -83,7 +83,8 @@ class LeadEnrichmentAgent implements Agent, Conversational, HasTools
         - use no máximo 3 buscas (SearchWeb) e 6 leituras de página (FetchUrl/FindContactInfo) por lead;
         - chame SaveEnrichment antes de TransitionLead, exatamente uma vez cada;
         - veredito deve ser exatamente "faz_sentido" ou "nao_faz_sentido";
-        - target deve ser exatamente "qualificado", "reprovado" ou "enriquecido".
+        - target deve ser exatamente "qualificado", "reprovado" ou "enriquecido";
+        - reason é OBRIGATÓRIO: diga, em uma frase curta e objetiva, por que o lead qualifica ou reprova — o usuário precisa entender a decisão.
         PROMPT;
     }
 

@@ -1,5 +1,6 @@
 import type { LeadCycleStatus } from '@/types/lead';
 import type { Contact } from '@/types/contact';
+import type { LeadEnrichmentRun } from '@/types/enrichment';
 
 export type OpportunityStage =
     'new' | 'contacted' | 'proposal' | 'won' | 'lost';
@@ -34,12 +35,16 @@ export interface Opportunity {
     stage: OpportunityStage;
     // Lead-cycle fields (LEAD-02): null / false for plain funnel cards.
     lead_status: LeadCycleStatus | null;
+    // Motivo da decisão de qualificação/reprovação (agente). Null até haver
+    // uma decisão registrada — nunca é editado manualmente.
+    lead_reason: string | null;
     is_potential: boolean;
     value: number | null;
     position: number;
     closed_at: string | null;
     created_at: string;
     contact: Contact;
+    latest_enrichment_run: LeadEnrichmentRun | null;
 }
 
 export type OpportunityColumns = Record<OpportunityStage, Opportunity[]>;
