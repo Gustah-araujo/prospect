@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\ConfigAdjustmentController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadSimulationController;
 use App\Http\Controllers\NotificationsController;
@@ -40,6 +41,11 @@ Route::get('/', function (Request $request) {
         ? redirect()->route('funnel.index')
         : redirect()->route('onboarding.show');
 })->name('home');
+
+// Public marketing landing (`/lp`): standalone page, no auth, no app
+// chrome. It is the only public route that renders content (the root
+// redirects guests to login), so it lives before the `guest` group.
+Route::get('/lp', [LandingController::class, 'index'])->name('landing');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
