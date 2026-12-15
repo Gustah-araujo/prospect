@@ -35,21 +35,38 @@ A prospecção do Prospect usa um container externo do
 **apenas pela API REST** configurada em `SCRAPER_BASE_URL` — não há scripts nem código do
 scraper dentro deste repositório.
 
-### Subindo o container em outra máquina
+### Subindo o container na wdocker
 
-```bash
-docker run -d --name gmaps-scraper --restart unless-stopped \
-  -p 127.0.0.1:8081:8080 \
-  -v gmaps_data:/gmapsdata \
-  -v gmaps_cache:/opt \
-  -e DISABLE_TELEMETRY=1 \
-  gosom/google-maps-scraper:v1.18.1 \
-  -web -data-folder /gmapsdata
+O scraper roda como serviço da stack wdocker (`gmaps-scraper`, rede `w2o`) e é
+exposto pelo nginx em `http://gmaps.localhost`. Ele já está declarado em
+`/home/gustavo/wdocker/docker-compose.yml`:
+
+```yaml
+gmaps-scraper:
+  image: gosom/google-maps-scraper:v1.18.1
+  container_name: gmaps-scraper
+  command: ["-web", "-data-folder", "/gmapsdata"]
+  environment:
+    DISABLE_TELEMETRY: "1"
+  volumes:
+    - gmaps_data:/gmapsdata
+    - gmaps_cache:/opt
+  networks:
+    - w2o
+  restart: unless-stopped
 ```
 
-- A porta interna é sempre `8080` (UI web + API REST + `/api/docs`). A publicação em
-  `127.0.0.1:8081` é só para acesso local do host — **o container não tem autenticação**,
-  então não exponha a porta publicamente sem um proxy com auth na frente.
+Para subir/recriar:
+
+```bash
+cd /home/gustavo/wdocker
+docker compose up -d --no-deps gmaps-scraper
+docker exec wdocker-nginx-1 nginx -t && docker exec wdocker-nginx-1 nginx -s reload
+```
+
+- A porta interna é sempre `8080` (UI web + API REST + `/api/docs`). O nginx faz o proxy
+  para o container e **nenhuma porta é publicada no host** — o container não tem
+  autenticação, então o acesso é somente via `http://gmaps.localhost`.
 - `gmaps_data` (`/gmapsdata`) guarda os jobs e os CSVs gerados (permanecem até o job ser
   apagado via `DELETE /api/v1/jobs/{id}`). `gmaps_cache` (`/opt`) guarda o cache do
   navegador (Playwright), para o primeiro job não baixar o browser de novo.
@@ -59,24 +76,36 @@ docker run -d --name gmaps-scraper --restart unless-stopped \
 Verifique se está de pé:
 
 ```bash
-curl -s http://localhost:8081/api/v1/jobs
+# do host
+curl -s http://gmaps.localhost/api/v1/jobs
+
+# de dentro do container PHP
+docker exec wdocker-php85-1 curl -s -H 'Host: gmaps.localhost' http://nginx/api/v1/jobs
 ```
 
 ### Conectando o Prospect ao scraper
 
-Configure no `.env` do Prospect a URL **alcançável de onde o PHP roda**:
+Configure no `.env` do Prospect a URL pública do scraper:
 
 ```env
-SCRAPER_BASE_URL=http://gmaps-scraper:8080
+SCRAPER_BASE_URL=http://gmaps.localhost
 SCRAPER_TIMEOUT=30
 ```
 
-- Se o app roda no host (`php artisan serve`): use `http://localhost:8081` (porta publicada acima).
-- Se o app roda em container Docker: coloque o scraper na **mesma rede Docker** e use o nome
-  do container/serviço, ex.: `docker network connect <rede> gmaps-scraper` (na stack do
-  jarvis, `gmaps-scraper:8080` na rede `jarvis_backend`).
-- **Evite `*.localhost` dentro de containers**: nomes `.localhost` resolvem para `127.0.0.1`
-  (o próprio container PHP), então `http://gmaps.localhost` não enxerga o nginx do host.
+De dentro dos containers PHP da wdocker, `*.localhost` resolve para `127.0.0.1` (o próprio
+container), então ative a opção **opt-in** de conexão. Ela faz o cliente HTTP conectar no
+nginx interno mantendo o `Host` público, para o nginx casar o `server_name`:
+
+```env
+# Opt-in: URL de conexão usada quando SCRAPER_BASE_URL tem um host que não
+# resolve para o nginx de dentro do container PHP (*.localhost -> 127.0.0.1).
+SCRAPER_RESOLVE_URL=http://nginx
+```
+
+- Sem `SCRAPER_RESOLVE_URL`, o cliente usa apenas `SCRAPER_BASE_URL` (comportamento
+  tradicional).
+- Em produção (Caddy/TLS), use `SCRAPER_BASE_URL=https://scraper.seudominio.com` e deixe
+  `SCRAPER_RESOLVE_URL` vazio — o host público resolve normalmente de onde o PHP roda.
 
 ### API REST usada pelo Prospect
 

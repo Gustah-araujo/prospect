@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Thin HTTP client for the Google Maps scraper container REST API.
- * The scraper is reached exclusively through the URL in
- * `config('services.scraper.base_url')` — no auth, no container coupling.
+ * The scraper is reached through `config('services.scraper.base_url')`, or
+ * through the opt-in `resolve_url` when the public host is not reachable from
+ * the PHP container (see self::resolve()). No auth, no container coupling.
  */
 class ScraperClient
 {
@@ -114,12 +115,53 @@ class ScraperClient
 
     private function request(): PendingRequest
     {
-        return Http::acceptJson()->timeout($this->timeout());
+        $request = Http::acceptJson()->timeout($this->timeout());
+
+        $resolve = $this->resolve();
+
+        if ($resolve !== null) {
+            return $request
+                ->baseUrl($resolve['url'])
+                ->withHeaders(['Host' => $resolve['host']]);
+        }
+
+        return $request;
     }
 
     private function url(string $path): string
     {
+        if ($this->resolve() !== null) {
+            return $path;
+        }
+
         return rtrim($this->baseUrl(), '/').$path;
+    }
+
+    /**
+     * Opt-in connection override used when the public host cannot be resolved
+     * from inside the PHP container (e.g. *.localhost points to 127.0.0.1).
+     *
+     * @return array{url: string, host: string}|null
+     */
+    private function resolve(): ?array
+    {
+        $url = config('services.scraper.resolve_url');
+        $host = parse_url($this->baseUrl(), PHP_URL_HOST);
+        $port = parse_url($this->baseUrl(), PHP_URL_PORT);
+
+        if (! is_string($url) || $url === '' || ! is_string($host) || $host === '') {
+            return null;
+        }
+
+        return [
+            'url' => $url,
+            'host' => is_int($port) ? "{$host}:{$port}" : $host,
+        ];
+    }
+
+    private function connectionUrl(): string
+    {
+        return $this->resolve()['url'] ?? $this->baseUrl();
     }
 
     private function baseUrl(): string
@@ -143,7 +185,7 @@ class ScraperClient
     private function connectionFailed(ConnectionException $exception): ScraperException
     {
         return new ScraperException(
-            "Não foi possível conectar ao scraper em {$this->baseUrl()}: {$exception->getMessage()}",
+            "Não foi possível conectar ao scraper em {$this->connectionUrl()}: {$exception->getMessage()}",
         );
     }
 

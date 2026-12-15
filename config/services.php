@@ -38,6 +38,11 @@ return [
     'scraper' => [
         'base_url' => env('SCRAPER_BASE_URL', 'http://gmaps.localhost'),
         'timeout' => (int) env('SCRAPER_TIMEOUT', 30),
+
+        // Opt-in: URL de conexão usada quando base_url tem um host que não
+        // resolve para o nginx de dentro do container PHP (*.localhost -> 127.0.0.1).
+        // O Host header de base_url é preservado para o nginx rotear pelo server_name.
+        'resolve_url' => env('SCRAPER_RESOLVE_URL') ?: null,
     ],
 
     'nominatim' => [
