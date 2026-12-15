@@ -82,7 +82,10 @@ export default function ContactForm({ contact, onClose }: Props) {
                 if (!next) onClose();
             }}
         >
-            <DialogContent className="sm:max-w-md" data-cy="contact-dialog">
+            <DialogContent
+                className="max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto sm:max-w-md"
+                data-cy="contact-dialog"
+            >
                 <DialogHeader>
                     <DialogTitle>
                         {contact ? 'Editar contato' : 'Novo contato'}
@@ -94,7 +97,11 @@ export default function ContactForm({ contact, onClose }: Props) {
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                <form
+                    onSubmit={handleSubmit}
+                    className="min-w-0 space-y-4"
+                    noValidate
+                >
                     <div className="space-y-2">
                         <Label htmlFor="contact-name">Nome</Label>
                         <Input
@@ -174,6 +181,7 @@ export default function ContactForm({ contact, onClose }: Props) {
                             onChange={(e) =>
                                 form.setData('notes', e.target.value)
                             }
+                            className="max-h-48 min-w-0 overflow-y-auto break-words [overflow-wrap:anywhere]"
                             data-cy="contact-notes-input"
                         />
                         {form.errors.notes && (
