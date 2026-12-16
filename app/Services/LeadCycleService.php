@@ -143,9 +143,9 @@ class LeadCycleService
      * dev/E2E); the e-mail is queued (ShouldQueue, Phase-1 lesson: never
      * sync in the request).
      */
-    public static function markPotential(Opportunity $opportunity): void
+    public static function markPotential(Opportunity $opportunity, bool $sendEmail = true): void
     {
-        DB::transaction(function () use ($opportunity): void {
+        DB::transaction(function () use ($opportunity, $sendEmail): void {
             $opportunity->forceFill(['is_potential' => true])->save();
 
             // Both notification payloads carry the contact name — load it
@@ -158,7 +158,12 @@ class LeadCycleService
             assert($owner instanceof User);
 
             $owner->notify(new LeadMarkedPotential($opportunity));
-            $owner->notify(new LeadMarkedPotentialEmail($opportunity));
+
+            // The WhatsApp escalation sends its own, more specific e-mail
+            // (WhatsappInterestEmail) instead of this generic one.
+            if ($sendEmail) {
+                $owner->notify(new LeadMarkedPotentialEmail($opportunity));
+            }
         });
     }
 

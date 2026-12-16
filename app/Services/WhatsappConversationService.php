@@ -8,8 +8,10 @@ use App\Ai\Agents\ScriptedWhatsappAgent;
 use App\Ai\Agents\WhatsappConversationAgent;
 use App\Enums\WhatsappConversationStatus;
 use App\Models\Opportunity;
+use App\Models\User;
 use App\Models\WhatsappConversation;
 use App\Models\WhatsappMessage;
+use App\Notifications\WhatsappInterestEmail;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -132,12 +134,26 @@ class WhatsappConversationService
     }
 
     /**
-     * Hand the lead to the human: flag it as Potencial (notification) and
-     * close the conversation as escalated with the agent's reason.
+     * Hand the lead to the human: flag it as Potencial (notification),
+     * queue the interest e-mail (NOTIF-02) and close the conversation as
+     * escalated with the agent's reason. The in-app database notification
+     * comes from `markPotential` and stays intact.
      */
     public function escalate(Opportunity $opportunity, string $reason): void
     {
-        LeadCycleService::markPotential($opportunity);
+        // The in-app database notification comes from `markPotential`; the
+        // generic Potencial e-mail is suppressed here because this path sends
+        // the more specific WhatsappInterestEmail below.
+        LeadCycleService::markPotential($opportunity, sendEmail: false);
+
+        $opportunity->loadMissing('user');
+
+        $owner = $opportunity->user;
+
+        // user_id is a non-null FK: every opportunity has its owner.
+        assert($owner instanceof User);
+
+        $owner->notify(new WhatsappInterestEmail($opportunity));
 
         $conversation = $opportunity->whatsappConversation;
 
