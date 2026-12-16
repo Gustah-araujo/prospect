@@ -1,10 +1,12 @@
-import { Info, Pencil, Star, Trash2 } from 'lucide-react';
+import type { MouseEvent } from 'react';
+import { Info, MessageCircle, Pencil, Star, Trash2 } from 'lucide-react';
 import { router, usePage } from '@inertiajs/react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import type { Opportunity } from '@/types/opportunity';
 import { isTerminalStage } from '@/types/opportunity';
+import type { WhatsappConversation } from '@/types/whatsapp';
 import { formatCurrency } from '@/lib/format-currency';
 import { dispatchToast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
@@ -17,6 +19,69 @@ interface Props {
     onDelete?: (opportunity: Opportunity) => void;
     /** Opens the read-only details dialog (reason + enrichment dossier). */
     onShowDetails?: (opportunity: Opportunity) => void;
+}
+
+/**
+ * Status pill for the lead's WhatsApp conversation. `rejected`/`failed` are
+ * negative terminal states and show nothing; `escalated` is the agent handing
+ * an interested lead to the human, surfaced as "Potencial" (the same label as
+ * the LEAD-04 flag it sets).
+ */
+function whatsappStatusBadge(
+    conversation: WhatsappConversation | null,
+): { label: string; className: string } | null {
+    if (conversation === null) {
+        return null;
+    }
+
+    switch (conversation.status) {
+        case 'queued':
+            return {
+                label: 'Contatando…',
+                className: 'bg-amber-600/10 text-amber-600',
+            };
+        case 'active':
+            return {
+                label: 'Em conversa',
+                className: 'bg-emerald-600/10 text-emerald-600',
+            };
+        case 'escalated':
+            return {
+                label: 'Potencial',
+                className: 'bg-amber-600/10 text-amber-600',
+            };
+        case 'failed':
+            return {
+                label: 'Falhou',
+                className: 'bg-rose-600/10 text-rose-600',
+            };
+        default:
+            return null;
+    }
+}
+
+/**
+ * WA-01 gating for the "Contactar" action: a qualified, non-terminal lead,
+ * a destination number (contact phone or the global override), **no
+ * conversation at all** (the model is one conversation per opportunity —
+ * a decided/failed conversation is never re-opened) and a completed agent
+ * config.
+ */
+function canContactLead(
+    leadStatus: Opportunity['lead_status'],
+    terminal: boolean,
+    phone: string | null,
+    phoneOverrideConfigured: boolean,
+    conversation: WhatsappConversation | null,
+    agentConfigComplete: boolean,
+): boolean {
+    return (
+        leadStatus === 'qualificado' &&
+        !terminal &&
+        (Boolean(phone) || phoneOverrideConfigured) &&
+        conversation === null &&
+        agentConfigComplete
+    );
 }
 
 /**
@@ -57,12 +122,48 @@ export default function OpportunityCard({
         value,
         closed_at,
         contact,
+        whatsapp_conversation,
     } = opportunity;
     const terminal = isTerminalStage(stage);
-    const actionsDisabled = !usePage().props.agent_config.complete;
+    const { agent_config, whatsapp: whatsappShared } = usePage().props;
+    const actionsDisabled = !agent_config.complete;
     // The Potencial action lives only on qualified cards still moving
     // through the funnel (terminal funnel stages are frozen history).
     const canTogglePotential = lead_status === 'qualificado' && !terminal;
+    const whatsappBadge = whatsappStatusBadge(whatsapp_conversation);
+    const canContact = canContactLead(
+        lead_status,
+        terminal,
+        contact.phone,
+        whatsappShared.phone_override_configured,
+        whatsapp_conversation,
+        agent_config.complete,
+    );
+
+    function handleContact(event: MouseEvent<HTMLButtonElement>): void {
+        // Keep the click from bubbling into the draggable card.
+        event.stopPropagation();
+
+        const options = {
+            preserveScroll: true,
+            onError: () => {
+                // 422 (validation) / 403 (config flipped pending since
+                // render) / 404: Inertia surfaces them here — the backend
+                // flashes only on the success path, so the error toast is
+                // dispatched locally.
+                const message =
+                    'Não foi possível iniciar o contato. Tente novamente.';
+                toast.error(message);
+                dispatchToast('error', message);
+            },
+        };
+
+        router.post(
+            route('opportunities.whatsapp-contact', { opportunity: id }),
+            {},
+            options,
+        );
+    }
 
     function togglePotential(): void {
         const options = {
@@ -207,7 +308,31 @@ export default function OpportunityCard({
                                 Potencial
                             </span>
                         )}
+                        {whatsappBadge && (
+                            <span
+                                data-cy="card-whatsapp-status"
+                                className={cn(
+                                    'inline-flex w-fit items-center rounded-full px-2 py-0.5 text-xs font-medium',
+                                    whatsappBadge.className,
+                                )}
+                            >
+                                {whatsappBadge.label}
+                            </span>
+                        )}
                     </div>
+                )}
+                {canContact && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 w-full"
+                        onClick={handleContact}
+                        data-no-drag=""
+                        data-cy="card-contact-button"
+                    >
+                        <MessageCircle className="size-3.5" />
+                        Contactar
+                    </Button>
                 )}
                 {terminal && closed_at && (
                     <p

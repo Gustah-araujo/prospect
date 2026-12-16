@@ -17,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class OpportunityResource extends JsonResource
 {
     /**
-     * @return array{id: string, title: string, stage: string, lead_status: string|null, lead_reason: string|null, is_potential: bool, value: float|null, position: int, closed_at: string|null, created_at: string, contact: ContactResource, latest_enrichment_run: LeadEnrichmentRunResource|null}
+     * @return array{id: string, title: string, stage: string, lead_status: string|null, lead_reason: string|null, is_potential: bool, value: float|null, position: int, closed_at: string|null, created_at: string, contact: ContactResource, latest_enrichment_run: LeadEnrichmentRunResource|null, whatsapp_conversation: WhatsappConversationResource|null}
      */
     public function toArray(Request $request): array
     {
@@ -48,6 +48,12 @@ class OpportunityResource extends JsonResource
             // and only present when the board query eager-loaded it.
             'latest_enrichment_run' => new LeadEnrichmentRunResource(
                 $this->whenLoaded('latestEnrichmentRun')
+            ),
+            // Nested-model rule: the WhatsApp conversation is wrapped in its
+            // own Resource and only present when the board query eager-loaded
+            // it (null when the lead was never contacted).
+            'whatsapp_conversation' => new WhatsappConversationResource(
+                $this->whenLoaded('whatsappConversation')
             ),
         ];
     }

@@ -1,6 +1,7 @@
 import type { LeadCycleStatus } from '@/types/lead';
 import type { Contact } from '@/types/contact';
 import type { LeadEnrichmentRun } from '@/types/enrichment';
+import type { WhatsappConversation } from '@/types/whatsapp';
 
 export type OpportunityStage =
     'new' | 'contacted' | 'proposal' | 'won' | 'lost';
@@ -45,6 +46,9 @@ export interface Opportunity {
     created_at: string;
     contact: Contact;
     latest_enrichment_run: LeadEnrichmentRun | null;
+    // WhatsApp conversation started from the card (WA-01/WA-07); null until the
+    // lead is contacted. Drives the "Contactar" button and the status badge.
+    whatsapp_conversation: WhatsappConversation | null;
 }
 
 export type OpportunityColumns = Record<OpportunityStage, Opportunity[]>;

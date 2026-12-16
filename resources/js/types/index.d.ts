@@ -11,6 +11,10 @@ declare module '@inertiajs/core' {
             complete: boolean;
         };
         unread_notifications_count: number;
+        /** WA-02: WhatsApp orchestration flags shared with every page. */
+        whatsapp: {
+            phone_override_configured: boolean;
+        };
         status: string | null;
         flash?: {
             success?: string;
