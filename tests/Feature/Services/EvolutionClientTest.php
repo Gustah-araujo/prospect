@@ -282,8 +282,11 @@ class EvolutionClientTest extends TestCase
         $first = $client->sendText('prospect-1-abc', '5547999999999', 'Olá!');
         $second = $client->sendText('prospect-1-abc', '5547999999999', 'Tudo bem?');
 
-        $this->assertSame(['key' => ['id' => 'fake-key-1'], 'status' => 'sent'], $first);
-        $this->assertSame(['key' => ['id' => 'fake-key-2'], 'status' => 'sent'], $second);
+        $this->assertSame('sent', $first['status']);
+        $this->assertSame('sent', $second['status']);
+        $this->assertStringStartsWith('fake-', $first['key']['id']);
+        $this->assertStringStartsWith('fake-', $second['key']['id']);
+        $this->assertNotSame($first['key']['id'], $second['key']['id']);
         $this->assertSame([
             ['instance' => 'prospect-1-abc', 'number' => '5547999999999', 'text' => 'Olá!'],
             ['instance' => 'prospect-1-abc', 'number' => '5547999999999', 'text' => 'Tudo bem?'],

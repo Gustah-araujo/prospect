@@ -8,6 +8,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /**
  * Thin HTTP client for the Evolution API (WhatsApp). Mirrors ScraperClient:
@@ -45,6 +46,13 @@ class EvolutionClient
      * @var array<string, array<string, mixed>>
      */
     private static array $fakeWebhooks = [];
+
+    /**
+     * Per-process prefix for the fake message keys. `queue:listen` spawns a
+     * fresh worker per job, so a process-local counter alone would repeat
+     * `fake-key-1` across jobs and collide on the unique `message_key`.
+     */
+    private static ?string $fakePrefix = null;
 
     /**
      * Cria a instância na Evolution. `integration` é o valor que a API espera
@@ -201,7 +209,7 @@ class EvolutionClient
             self::$fakeSent[] = $record;
 
             return [
-                'key' => ['id' => 'fake-key-'.count(self::$fakeSent)],
+                'key' => ['id' => self::fakeKey()],
                 'status' => 'sent',
             ];
         }
@@ -288,6 +296,17 @@ class EvolutionClient
         self::$fakeStates = [];
         self::$fakeSent = [];
         self::$fakeWebhooks = [];
+    }
+
+    /**
+     * Chave única por processo + contador local: evita colisão entre jobs
+     * (cada `queue:work --once` é um processo novo) mantendo a ordem.
+     */
+    private static function fakeKey(): string
+    {
+        self::$fakePrefix ??= 'fake-'.substr((string) Str::uuid(), -8);
+
+        return self::$fakePrefix.'-'.count(self::$fakeSent);
     }
 
     /**
