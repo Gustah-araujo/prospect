@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Http;
  *
  * Every request carries the global `apikey`. `fake` mode (E2E) never leaves
  * the process: it answers with a deterministic QR code and an in-memory
- * connection state.
+ * connection state, and records sent messages and webhooks in memory too.
  */
 class EvolutionClient
 {
@@ -30,6 +30,20 @@ class EvolutionClient
      * @var array<string, string>
      */
     private static array $fakeStates = [];
+
+    /**
+     * Envios do fake, na ordem em que aconteceram (instance/number/text).
+     *
+     * @var array<int, array{instance: string, number: string, text: string}>
+     */
+    private static array $fakeSent = [];
+
+    /**
+     * Webhooks configurados pelo fake, por instância.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    private static array $fakeWebhooks = [];
 
     /**
      * Cria a instância na Evolution. `integration` é o valor que a API espera
@@ -169,6 +183,65 @@ class EvolutionClient
     }
 
     /**
+     * Envia uma mensagem de texto pelo número da instância.
+     *
+     * @return array<string, mixed>
+     */
+    public function sendText(string $instanceName, string $number, string $text): array
+    {
+        if ($this->fake()) {
+            self::$fakeSent[] = ['instance' => $instanceName, 'number' => $number, 'text' => $text];
+
+            return [
+                'key' => ['id' => 'fake-key-'.count(self::$fakeSent)],
+                'status' => 'sent',
+            ];
+        }
+
+        return $this->send('post', "/message/sendText/{$instanceName}", [
+            'number' => $number,
+            'text' => $text,
+        ]);
+    }
+
+    /**
+     * Configura o webhook da instância: para quais eventos a Evolution chama
+     * a URL (e com quais headers).
+     *
+     * @param  array<int, string>  $events
+     * @param  array<string, string>  $headers
+     * @return array<string, mixed>
+     */
+    public function setWebhook(string $instanceName, string $url, array $events, bool $enabled = true, array $headers = []): array
+    {
+        if ($this->fake()) {
+            self::$fakeWebhooks[$instanceName] = $this->webhookPayload($url, $events, $enabled, $headers);
+
+            return self::$fakeWebhooks[$instanceName];
+        }
+
+        return $this->send('post', "/webhook/set/{$instanceName}", $this->webhookPayload($url, $events, $enabled, $headers));
+    }
+
+    /**
+     * Webhook configurado na instância, ou null quando a Evolution não devolve
+     * configuração (corpo vazio) para ela.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getWebhook(string $instanceName): ?array
+    {
+        if ($this->fake()) {
+            return self::$fakeWebhooks[$instanceName] ?? null;
+        }
+
+        /** @var array<string, mixed>|null $json */
+        $json = $this->perform('get', "/webhook/find/{$instanceName}")->json();
+
+        return is_array($json) && $json !== [] ? $json : null;
+    }
+
+    /**
      * Teste/E2E: força o estado de uma instância fake.
      */
     public static function fakeSetState(string $instanceName, string $state): void
@@ -177,10 +250,57 @@ class EvolutionClient
     }
 
     /**
+     * Teste/E2E: envios registrados pelo fake (instance/number/text), na ordem.
+     *
+     * @return array<int, array{instance: string, number: string, text: string}>
+     */
+    public static function fakeSentMessages(): array
+    {
+        return self::$fakeSent;
+    }
+
+    /**
+     * Teste/E2E: webhook configurado pelo fake para a instância, ou null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function fakeWebhook(string $instanceName): ?array
+    {
+        return self::$fakeWebhooks[$instanceName] ?? null;
+    }
+
+    /**
+     * Teste/E2E: limpa todo o estado do fake (instâncias, envios e webhooks).
+     */
+    public static function fakeReset(): void
+    {
+        self::$fakeStates = [];
+        self::$fakeSent = [];
+        self::$fakeWebhooks = [];
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<array-key, mixed>
      */
     private function send(string $method, string $path, array $payload = []): array
+    {
+        $json = $this->perform($method, $path, $payload)->json();
+
+        if (! is_array($json)) {
+            throw new EvolutionException('A Evolution API retornou uma resposta inesperada.');
+        }
+
+        return $json;
+    }
+
+    /**
+     * Executa a request e traduz falha de conexão e respostas não-2xx em
+     * EvolutionException. O parse do corpo fica a cargo de quem chama.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function perform(string $method, string $path, array $payload = []): Response
     {
         try {
             $response = $this->request()->{$method}($this->url($path), $payload);
@@ -192,13 +312,27 @@ class EvolutionClient
             throw new EvolutionException($this->errorMessage($response, 'Falha na comunicação com a Evolution API.'));
         }
 
-        $json = $response->json();
+        return $response;
+    }
 
-        if (! is_array($json)) {
-            throw new EvolutionException('A Evolution API retornou uma resposta inesperada.');
-        }
-
-        return $json;
+    /**
+     * Corpo de `webhook/set`. É também o formato que a Evolution devolve em
+     * `webhook/find`, então o fake guarda e responde o mesmo shape.
+     *
+     * @param  array<int, string>  $events
+     * @param  array<string, string>  $headers
+     * @return array<string, array{url: string, enabled: bool, events: array<int, string>, headers: array<string, string>}>
+     */
+    private function webhookPayload(string $url, array $events, bool $enabled, array $headers): array
+    {
+        return [
+            'webhook' => [
+                'url' => $url,
+                'enabled' => $enabled,
+                'events' => $events,
+                'headers' => $headers,
+            ],
+        ];
     }
 
     private function request(): PendingRequest

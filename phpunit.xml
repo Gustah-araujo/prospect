@@ -34,5 +34,7 @@
         <env name="TESTING_ROUTES" value="true"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="SCRAPER_RESOLVE_URL" value=""/>
+        <env name="EVOLUTION_FAKE" value="true"/>
+        <env name="AI_WHATSAPP_FAKE" value="true"/>
     </php>
 </phpunit>
