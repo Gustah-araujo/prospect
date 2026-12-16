@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Setup dos números WhatsApp do usuário: cria a instância na Evolution,
@@ -25,8 +26,10 @@ class WhatsappNumberService
      * instance name é globalmente único (`prospect-{user}-{uuid}`) porque a
      * Evolution é compartilhada entre todos os usuários.
      *
-     * A chamada HTTP roda dentro da transação: se a Evolution falhar, o
-     * registro local não fica órfão.
+     * A criação da instância roda dentro da transação: se a Evolution falhar,
+     * o registro local não fica órfão. O webhook é best-effort — falha de
+     * comunicação não desfaz o número (reconfigurável pelo comando
+     * `whatsapp:configure-webhook`).
      */
     public static function create(User $user, string $label): WhatsappNumber
     {
@@ -44,8 +47,46 @@ class WhatsappNumberService
                 $number->integration->evolutionValue(),
             );
 
+            self::configureWebhook($number);
+
             return $number;
         });
+    }
+
+    /**
+     * Configura o webhook de entrada (`messages.upsert`) na instância recém-
+     * criada. Sem `WHATSAPP_WEBHOOK_URL` não há nada a configurar; qualquer
+     * falha é reportada sem desfazer o número.
+     */
+    private static function configureWebhook(WhatsappNumber $number): void
+    {
+        $url = config('whatsapp.webhook_url');
+        $token = config('whatsapp.webhook_token');
+
+        if (! is_string($url) || $url === '') {
+            Log::warning('Webhook do WhatsApp não configurado (WHATSAPP_WEBHOOK_URL vazio); número criado sem webhook.', [
+                'instance' => $number->instance_name,
+            ]);
+
+            return;
+        }
+
+        try {
+            app(EvolutionClient::class)->setWebhook(
+                $number->instance_name,
+                $url,
+                ['messages.upsert'],
+                true,
+                ['X-Webhook-Token' => is_string($token) ? $token : ''],
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+
+            Log::warning('Falha ao configurar o webhook do WhatsApp na Evolution.', [
+                'instance' => $number->instance_name,
+                'erro' => $exception->getMessage(),
+            ]);
+        }
     }
 
     /**
