@@ -121,6 +121,37 @@ class RunProspectAgentTurnJobTest extends TestCase
             ));
     }
 
+    public function test_a_run_whose_stale_next_check_was_left_behind_gets_a_fallback_delayed_check(): void
+    {
+        Queue::fake();
+        $now = Carbon::parse('2026-12-14 10:00:00');
+        $this->travelTo($now);
+
+        $run = $this->makeRun([
+            'conversation_id' => 'conv-existing',
+            'scraper_job_id' => 'job-1',
+            'status' => ProspectRunStatus::AwaitingScrape,
+            // A check that was already due and never rescheduled: the exact
+            // state that used to leave a run awaiting the scraper forever.
+            'next_check_at' => $now->copy()->subMinutes(5),
+        ]);
+        ProspectAgent::fake(['Vou aguardar.']);
+
+        (new RunProspectAgentTurn($run))->handle(app(ProspectRunService::class));
+
+        $run->refresh();
+        $this->assertSame(ProspectRunStatus::AwaitingScrape, $run->status);
+        $this->assertNotNull($run->next_check_at);
+        $this->assertTrue($run->next_check_at->isFuture());
+        $this->assertTrue(
+            $run->next_check_at->equalTo(
+                $now->copy()->addMinutes(ProspectRunService::CHECK_DELAY_MINUTES)
+            )
+        );
+
+        Queue::assertPushed(RunProspectAgentTurn::class);
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */

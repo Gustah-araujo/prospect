@@ -120,6 +120,9 @@ class ProspectRunService
     /**
      * Safety net: if the agent started/polled a job but ended its turn
      * without scheduling the next check, the orchestrator schedules it.
+     * A `next_check_at` in the past is a stale value the turn consumed (or
+     * never replaced) — without this, the run stays awaiting the scraper
+     * forever with no further check queued.
      */
     private function scheduleFallbackCheck(ProspectRun $run): void
     {
@@ -129,7 +132,7 @@ class ProspectRunService
             return;
         }
 
-        if ($run->next_check_at === null) {
+        if ($run->next_check_at === null || ! $run->next_check_at->isFuture()) {
             $this->scheduleCheck($run);
         }
     }

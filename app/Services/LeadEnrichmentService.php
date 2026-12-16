@@ -10,6 +10,7 @@ use App\Enums\LeadEnrichmentRunStatus;
 use App\Jobs\EnrichLeadJob;
 use App\Models\LeadEnrichmentRun;
 use App\Models\Opportunity;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,21 @@ class LeadEnrichmentService
     public function scheduleNext(): ?LeadEnrichmentRun
     {
         $run = DB::transaction(fn (): ?LeadEnrichmentRun => $this->claimNext());
+
+        if ($run instanceof LeadEnrichmentRun) {
+            EnrichLeadJob::dispatch($run);
+        }
+
+        return $run;
+    }
+
+    /**
+     * Same as scheduleNext, scoped to one owner: the Agents screen button
+     * dispatches the user's own next cold lead instead of a global one.
+     */
+    public function scheduleNextFor(User $user): ?LeadEnrichmentRun
+    {
+        $run = DB::transaction(fn (): ?LeadEnrichmentRun => $this->claimNext($user));
 
         if ($run instanceof LeadEnrichmentRun) {
             EnrichLeadJob::dispatch($run);
@@ -81,8 +97,10 @@ class LeadEnrichmentService
 
     /**
      * Atomically claim the next eligible lead, marking the run as running.
+     * When `$user` is given the search is scoped to that owner (the Agents
+     * screen button dispatches the user's own next cold lead).
      */
-    private function claimNext(): ?LeadEnrichmentRun
+    private function claimNext(?User $user = null): ?LeadEnrichmentRun
     {
         $this->failStaleRuns();
 
@@ -90,7 +108,7 @@ class LeadEnrichmentService
             return null;
         }
 
-        $lead = $this->nextLead();
+        $lead = $this->nextLead($user);
 
         if (! $lead instanceof Opportunity) {
             return null;
@@ -108,15 +126,22 @@ class LeadEnrichmentService
 
     /**
      * The oldest cold lead that still has retry budget, belongs to a user with
-     * a completed agent config, and is not soft-deleted.
+     * a completed agent config, and is not soft-deleted. When `$user` is given
+     * the search is scoped to that owner (the Agents screen button).
      */
-    private function nextLead(): ?Opportunity
+    private function nextLead(?User $user = null): ?Opportunity
     {
         $query = Opportunity::query()
             ->where('lead_status', LeadCycleStatus::NotEnriched->value)
             ->whereHas('contact')
             ->whereHas('user.agentConfig', fn (Builder $config) => $config
-                ->whereNotNull('config_completed_at'))
+                ->whereNotNull('config_completed_at'));
+
+        if ($user !== null) {
+            $query->where('user_id', $user->id);
+        }
+
+        $query
             // Retry budget: a lead already attempted `max_attempts` times is
             // left alone until a human intervenes.
             ->whereRaw(

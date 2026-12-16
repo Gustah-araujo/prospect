@@ -24,9 +24,18 @@ class LeadEnrichmentRunResource extends JsonResource
         $run = $this->resource;
         $findings = $run->findings ?? [];
 
+        // Prefer the eager-loaded relation (Agents screen) and fall back to a
+        // lazy load for the nested OpportunityResource context.
+        $opportunity = $run->relationLoaded('opportunity')
+            ? $run->opportunity
+            : $run->opportunity()->first();
+
         return [
             'id' => (string) $run->id,
             'status' => $run->status->value,
+            'status_label' => $run->status->label(),
+            'lead_title' => $opportunity?->title,
+            'contact_name' => $run->contact?->name,
             'verdict' => is_string($findings['verdict'] ?? null) ? $findings['verdict'] : null,
             'fit_score' => is_numeric($findings['fit_score'] ?? null) ? (int) $findings['fit_score'] : null,
             'company_size' => is_string($findings['company_size'] ?? null) ? $findings['company_size'] : null,

@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils';
 import {
+    Bot,
     ChevronLeft,
     ChevronRight,
     KanbanSquare,
@@ -39,6 +40,12 @@ export default function AppSidebar({ collapsed, onToggle }: Props) {
         {
             title: 'Vendas',
             items: [
+                {
+                    label: 'Agentes',
+                    href: '/agentes',
+                    icon: Bot,
+                    testId: 'nav-agents',
+                },
                 {
                     label: 'Funil',
                     href: '/funnel',

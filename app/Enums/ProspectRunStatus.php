@@ -18,4 +18,17 @@ enum ProspectRunStatus: string
             self::Running, self::AwaitingScrape => false,
         };
     }
+
+    /**
+     * pt-BR label for the Agents screen.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Running => 'Em andamento',
+            self::AwaitingScrape => 'Aguardando scraper',
+            self::Completed => 'Concluída',
+            self::Failed => 'Falhou',
+        };
+    }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AgentConfigController;
+use App\Http\Controllers\AgentController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -141,6 +142,21 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->whereUuid('contact')
         ->middleware('agent.config')
         ->name('contacts.destroy');
+
+    // Agents screen (prospecting + enrichment): the read view is open (like
+    // the leads board); dispatching a run and saving the prospecting config
+    // are business mutations gated by `agent.config`.
+    Route::get('/agentes', [AgentController::class, 'index'])
+        ->name('agent.index');
+    Route::put('/agentes/prospeccao/configuracao', [AgentController::class, 'updateProspectConfig'])
+        ->middleware('agent.config')
+        ->name('agent.prospect-config');
+    Route::post('/agentes/prospeccao', [AgentController::class, 'startProspect'])
+        ->middleware('agent.config')
+        ->name('agent.prospect-run');
+    Route::post('/agentes/enriquecimento', [AgentController::class, 'startEnrichment'])
+        ->middleware('agent.config')
+        ->name('agent.enrichment-run');
 
     Route::get('/funnel', [OpportunityController::class, 'index'])
         ->name('funnel.index');
