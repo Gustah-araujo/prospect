@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 import AgentConfigForm from '@/Components/Settings/AgentConfigForm';
+import WhatsappNumbersCard from '@/Components/Settings/WhatsappNumbersCard';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -11,10 +12,15 @@ import {
 } from '@/components/ui/card';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import type { AgentConfigData } from '@/types/agent-config';
+import type { WhatsappNumberData, WhatsappQr } from '@/types/whatsapp';
 
 interface Props {
     /** Delivered by `AgentConfigResource` (empty resource while pending). */
     config: AgentConfigData;
+    /** Seção WhatsApp: números do usuário (setup via Evolution API). */
+    whatsapp_numbers: WhatsappNumberData[];
+    /** QR code do primeiro número pendente (null quando tudo conectado). */
+    whatsapp_qr: WhatsappQr | null;
 }
 
 /**
@@ -22,7 +28,11 @@ interface Props {
  * represent the user. Editable even while the config is pending — this is
  * the manual unlock path for the CONF-03 read-only gate.
  */
-export default function AgentSettings({ config }: Props) {
+export default function AgentSettings({
+    config,
+    whatsapp_numbers,
+    whatsapp_qr,
+}: Props) {
     return (
         <AuthenticatedLayout>
             <div className="space-y-6">
@@ -99,6 +109,11 @@ export default function AgentSettings({ config }: Props) {
                         )}
                     </CardContent>
                 </Card>
+
+                <WhatsappNumbersCard
+                    numbers={whatsapp_numbers}
+                    qr={whatsapp_qr}
+                />
             </div>
         </AuthenticatedLayout>
     );

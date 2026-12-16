@@ -45,6 +45,24 @@ return [
         'resolve_url' => env('SCRAPER_RESOLVE_URL') ?: null,
     ],
 
+    // Evolution API (WhatsApp): usada na seção de configurações para criar a
+    // instância do usuário, gerar o QR code e consultar o estado de conexão.
+    'evolution' => [
+        // URL pública (na wdocker: http://evolution.localhost, servida pelo nginx)
+        'base_url' => env('EVOLUTION_API_URL', 'http://evolution.localhost'),
+        'timeout' => (int) env('EVOLUTION_TIMEOUT', 30),
+        'api_key' => env('EVOLUTION_API_KEY'),
+
+        // Opt-in: URL de conexão usada quando base_url tem um host que não
+        // resolve para o nginx de dentro do container PHP (*.localhost -> 127.0.0.1).
+        // O Host header de base_url é mantido; deixe vazio para conectar direto.
+        'resolve_url' => env('EVOLUTION_RESOLVE_URL') ?: null,
+
+        // Fake determinístico para E2E (espelha AI_ONBOARDING_FAKE): nunca
+        // chama a Evolution real — responde com QR/estado em memória.
+        'fake' => env('EVOLUTION_FAKE', false),
+    ],
+
     'nominatim' => [
         'url' => env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org/search'),
         'user_agent' => env('NOMINATIM_USER_AGENT', 'Prospect/1.0 (lead prospecting agent)'),

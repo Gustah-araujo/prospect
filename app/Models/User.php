@@ -76,6 +76,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(ProspectRun::class);
     }
 
+    /** @return HasMany<WhatsappNumber, $this> */
+    public function whatsappNumbers(): HasMany
+    {
+        return $this->hasMany(WhatsappNumber::class);
+    }
+
     /** @return HasMany<LeadEnrichmentRun, $this> */
     public function leadEnrichmentRuns(): HasMany
     {

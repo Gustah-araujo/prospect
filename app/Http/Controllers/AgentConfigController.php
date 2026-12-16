@@ -6,9 +6,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateAgentConfigRequest;
 use App\Http\Resources\AgentConfigResource;
+use App\Http\Resources\WhatsappNumberResource;
 use App\Models\AgentConfig;
 use App\Models\User;
 use App\Services\AgentConfigService;
+use App\Services\WhatsappNumberService;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,8 +32,13 @@ class AgentConfigController extends Controller
         // form blank instead of throwing on a null model.
         $config = $this->owner($request)->agentConfig ?? new AgentConfig;
 
+        // Seção WhatsApp (setup): números do usuário + QR code do pendente.
+        $whatsapp = WhatsappNumberService::propsFor($this->owner($request));
+
         return Inertia::render('Settings/Agent', [
             'config' => AgentConfigResource::make($config),
+            'whatsapp_numbers' => WhatsappNumberResource::collection($whatsapp['numbers']),
+            'whatsapp_qr' => $whatsapp['qr'],
         ]);
     }
 

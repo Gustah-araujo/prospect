@@ -14,6 +14,7 @@ use App\Http\Controllers\LeadSimulationController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OpportunityController;
+use App\Http\Controllers\WhatsappNumberController;
 use App\Models\User;
 use App\Services\AgentConfigService;
 use Illuminate\Http\Request;
@@ -95,6 +96,17 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('agent-config.edit');
     Route::put('/configuracoes', [AgentConfigController::class, 'update'])
         ->name('agent-config.update');
+
+    // WhatsApp setup (seção da tela de configurações): cria o número e a
+    // instância na Evolution, e remove o número. O QR code é entregue pelo
+    // próprio `agent-config.edit` (prop `whatsapp_qr`) e a UI faz polling.
+    // Fora do gate `agent.config`: conectar número é setup, não ação do
+    // agente.
+    Route::post('/whatsapp-numbers', [WhatsappNumberController::class, 'store'])
+        ->name('whatsapp-numbers.store');
+    Route::delete('/whatsapp-numbers/{number}', [WhatsappNumberController::class, 'destroy'])
+        ->whereUuid('number')
+        ->name('whatsapp-numbers.destroy');
 
     // Onboarding chat (ONB-01): same group, also NOT gated by
     // `agent.config` — the chat is the conversational unlock path for
