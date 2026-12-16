@@ -1,7 +1,7 @@
 # Roadmap
 
-**Current Milestone:** Fase 3 — Agentes IA: Orquestração WhatsApp (fecha o MVP)
-**Status:** Fase 1 COMPLETE (2026-12-01); Fase 2 COMPLETE (2026-12-02) — próximo passo: spec da Fase 3
+**Current Milestone:** Fase 3 — Orquestração WhatsApp (primeira fatia: contato e conversa do agente)
+**Status:** Fase 1 COMPLETE (2026-12-01); Fase 2 COMPLETE (2026-12-02); Fase 3 spec/design/tasks DONE (draft, 2026-12-16) — aguardando aprovação para execução
 
 **Definição de MVP (2026-12-01):** MVP = Fase 1 + Fase 2 + Fase 3. O funil Kanban sozinho é commodity e não fecha o MVP — o diferencial do produto é a **orquestração de agentes de IA que qualificam e convertem leads via WhatsApp (API oficial da Meta)**, com o humano fechando o negócio.
 
@@ -53,29 +53,32 @@
 
 ---
 
-## Fase 3 — Agentes IA: Orquestração WhatsApp (fecha o MVP)
+## Fase 3 — Orquestração WhatsApp (primeira fatia: contato e conversa)
 
-**Goal:** Agentes de IA atuando no ciclo comercial completo via API oficial da Meta (Cloud API): qualificar leads, abordar via WhatsApp e converter ou encerrar — escalando para o humano no momento certo.
+**Goal:** O agente de IA assume o contato inicial com leads qualificados no WhatsApp (via Evolution API), responde às mensagens e decide quando escalar ao humano (interesse) ou encerrar (desinteresse).
+
+**Spec:** `.specs/features/fase-3/spec.md` (WA-01..08, NOTIF-02) — design/tasks em `.specs/features/fase-3/`.
 
 ### Features
 
-**Integração WhatsApp Cloud API (Meta)** - PLANNED
+**Contato e conversa do agente (Evolution API)** - PLANNED (spec/design/tasks DONE)
 
-- Conexão da conta WhatsApp Business do usuário (Cloud API), webhooks para mensagens recebidas/status
-- Mensagens fora da janela de conversa somente via template aprovado na Meta; conversa livre apenas dentro da customer service window (24h após resposta do lead — duração exata a confirmar na design)
-- Respeitar opt-in, messaging limits e políticas da Meta
+- Botão "Contactar" no card de lead qualificado → job em background com abordagem inicial gerada pelo LLM
+- Envio via Evolution API (Baileys — já integrada) com **override de telefone global** na `.env` (`WHATSAPP_PHONE_OVERRIDE`)
+- Webhook de entrada (`messages.upsert`) → transcript persistido + dedup + novo turno do agente
+- Agente resume a conversa e decide: responde, escala (interesse → Potencial + notificação) ou encerra (desinteresse → Perdido + Reprovado)
+- Escopo D13 preservado: o agente nunca propõe, negocia valor ou fecha
 
-**Agente de Enriquecimento/Qualificação** - PLANNED
+**Integração WhatsApp (números + webhook)** - DONE (setup) / PLANNED (webhook)
 
-- Job agendado/acionado periodicamente para leads "Não enriquecido": pesquisa o lead (empresa/persona) e classifica como qualificado ou descarta educadamente
-- Descarte antecipado de leads sem potencial de conversão, conforme perfil de serviço do usuário (Configurações)
+- Conexão do número via Evolution (`WhatsappNumberService` + tela de Configurações) — DONE
+- Configuração automática do webhook da Evolution por número + comando de reconfiguração — PLANNED (WA-08)
+- Sem template aprovado/janela de 24h: a Evolution usa Baileys (conta comum); delay anti-spam configurável
 
-**Agente de Prospecção/Conversão** - PLANNED
+**Agente de Enriquecimento/Qualificação** - DONE
 
-- Envia abordagem inicial aos leads qualificados usando template aprovado na Meta
-- Após resposta do lead, conversa livre dentro da janela de 24h para tentar converter
-- Lead demonstra interesse → marca como "Potencial", notifica o usuário e escala a conversa para o humano (conversa continua fora da plataforma, no WhatsApp do usuário)
-- Lead recusa → agente agradece educadamente, encerra a conversa e move o lead para "Perdido"
+- Job de enriquecimento para leads "Não enriquecido": pesquisa (web/Apify) e decide qualificado/reprovado/enriquecido
+- Implementado em `LeadEnrichmentAgent` / `EnrichLeadJob` / `lead_enrichment_runs`
 
 ---
 
