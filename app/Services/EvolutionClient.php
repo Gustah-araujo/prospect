@@ -32,9 +32,10 @@ class EvolutionClient
     private static array $fakeStates = [];
 
     /**
-     * Envios do fake, na ordem em que aconteceram (instance/number/text).
+     * Envios do fake, na ordem em que aconteceram (instance/number/text e,
+     * quando configurado, o delay em ms).
      *
-     * @var array<int, array{instance: string, number: string, text: string}>
+     * @var array<int, array{instance: string, number: string, text: string, delay?: int}>
      */
     private static array $fakeSent = [];
 
@@ -183,14 +184,21 @@ class EvolutionClient
     }
 
     /**
-     * Envia uma mensagem de texto pelo número da instância.
+     * Envia uma mensagem de texto pelo número da instância. `$delayMs` (delay
+     * humanizado da Evolution, em milissegundos) só é enviado quando definido.
      *
      * @return array<string, mixed>
      */
-    public function sendText(string $instanceName, string $number, string $text): array
+    public function sendText(string $instanceName, string $number, string $text, ?int $delayMs = null): array
     {
         if ($this->fake()) {
-            self::$fakeSent[] = ['instance' => $instanceName, 'number' => $number, 'text' => $text];
+            $record = ['instance' => $instanceName, 'number' => $number, 'text' => $text];
+
+            if ($delayMs !== null) {
+                $record['delay'] = $delayMs;
+            }
+
+            self::$fakeSent[] = $record;
 
             return [
                 'key' => ['id' => 'fake-key-'.count(self::$fakeSent)],
@@ -198,10 +206,13 @@ class EvolutionClient
             ];
         }
 
-        return $this->send('post', "/message/sendText/{$instanceName}", [
-            'number' => $number,
-            'text' => $text,
-        ]);
+        $payload = ['number' => $number, 'text' => $text];
+
+        if ($delayMs !== null) {
+            $payload['delay'] = $delayMs;
+        }
+
+        return $this->send('post', "/message/sendText/{$instanceName}", $payload);
     }
 
     /**
@@ -252,7 +263,7 @@ class EvolutionClient
     /**
      * Teste/E2E: envios registrados pelo fake (instance/number/text), na ordem.
      *
-     * @return array<int, array{instance: string, number: string, text: string}>
+     * @return array<int, array{instance: string, number: string, text: string, delay?: int}>
      */
     public static function fakeSentMessages(): array
     {

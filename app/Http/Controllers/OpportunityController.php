@@ -12,9 +12,11 @@ use App\Http\Resources\OpportunityResource;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Services\OpportunityService;
+use App\Services\WhatsappContactService;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -62,6 +64,25 @@ class OpportunityController extends Controller
         OpportunityService::create($this->owner($request), $request->validated());
 
         Toast::success('Oportunidade criada!');
+
+        return redirect()->route('funnel.index');
+    }
+
+    public function contact(Request $request): RedirectResponse
+    {
+        $opportunity = $this->findOwnedOpportunity($request);
+
+        $this->authorize('update', $opportunity);
+
+        try {
+            app(WhatsappContactService::class)->start($opportunity);
+        } catch (ValidationException $exception) {
+            Toast::error($exception->getMessage());
+
+            return redirect()->route('funnel.index');
+        }
+
+        Toast::success('Contato iniciado! O agente vai entrar em contato pelo WhatsApp.');
 
         return redirect()->route('funnel.index');
     }

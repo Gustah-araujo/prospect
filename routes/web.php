@@ -175,6 +175,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('/opportunities', [OpportunityController::class, 'store'])
         ->middleware('agent.config')
         ->name('opportunities.store');
+    // Contactar pelo WhatsApp (WA-01): cria a conversa e despacha o job de
+    // abertura — nenhum LLM/HTTP no request.
+    Route::post('/opportunities/{opportunity}/whatsapp/contact', [OpportunityController::class, 'contact'])
+        ->whereUuid('opportunity')
+        ->middleware('agent.config')
+        ->name('opportunities.whatsapp-contact');
     Route::patch('/opportunities/{opportunity}/move', [OpportunityController::class, 'move'])
         ->whereUuid('opportunity')
         ->middleware('agent.config')
