@@ -20,7 +20,12 @@ return new class extends Migration
             $table->string('status')->nullable();
             $table->timestamp('message_timestamp');
             $table->timestamps();
-            $table->index(['whatsapp_conversation_id', 'message_timestamp']);
+            // Explicit short name: the auto-generated index name exceeds
+            // MariaDB/MySQL's 64-char identifier limit.
+            $table->index(
+                ['whatsapp_conversation_id', 'message_timestamp'],
+                'whatsapp_messages_conversation_timestamp_index',
+            );
         });
     }
 

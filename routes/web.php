@@ -1,5 +1,9 @@
 <?php
 
+use App\Enums\LeadCycleStatus;
+use App\Enums\OpportunityStage;
+use App\Enums\WhatsappIntegration;
+use App\Enums\WhatsappNumberStatus;
 use App\Http\Controllers\AgentConfigController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\Auth\EmailVerificationController;
@@ -16,8 +20,12 @@ use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\WhatsappNumberController;
+use App\Models\Contact;
 use App\Models\User;
+use App\Models\WhatsappNumber;
 use App\Services\AgentConfigService;
+use App\Services\EvolutionClient;
+use App\Services\WhatsappWebhookService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -324,4 +332,116 @@ Route::middleware(['auth', 'verified', 'testing.routes'])->group(function (): vo
 
         return response()->json(['cleared' => true]);
     })->name('testing.notifications.clear');
+
+    // WhatsApp E2E setup (T9): the Cypress specs need a connected number
+    // without scanning a QR code, and a way to introspect what the Evolution
+    // fake sent. The number is created once per user and reused afterwards.
+    Route::post('/testing/whatsapp/connect-number', function (Request $request) {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(404);
+        }
+
+        $number = $user->whatsappNumbers()
+            ->where('status', WhatsappNumberStatus::Connected->value)
+            ->first();
+
+        if (! $number instanceof WhatsappNumber) {
+            $number = $user->whatsappNumbers()->create([
+                'label' => 'WhatsApp de teste',
+                'instance_name' => 'prospect-test-'.Str::uuid(),
+                'integration' => WhatsappIntegration::Baileys,
+                'status' => WhatsappNumberStatus::Connected,
+                'remote_number' => '5511999999999',
+                'connected_at' => now(),
+            ]);
+        }
+
+        return response()->json([
+            'instance' => $number->instance_name,
+            'number' => $number->remote_number,
+        ]);
+    })->name('testing.whatsapp-connect-number');
+
+    // WhatsApp E2E injection (T9): plays the Evolution `messages.upsert`
+    // payload through the real webhook service, so the Cypress specs exercise
+    // the production path (resolution, dedup, persistence, turn dispatch)
+    // without a real Evolution call.
+    Route::post('/testing/whatsapp/webhook', function (Request $request) {
+        $request->validate([
+            'instance' => ['required', 'string'],
+            'remote_jid' => ['required', 'string'],
+            'text' => ['required', 'string'],
+            'from_me' => ['sometimes', 'boolean'],
+            'message_key' => ['sometimes', 'string'],
+        ]);
+
+        $messageKey = $request->input('message_key');
+
+        app(WhatsappWebhookService::class)->handle([
+            'event' => 'messages.upsert',
+            'instance' => $request->string('instance')->value(),
+            'data' => [
+                'key' => [
+                    'remoteJid' => $request->string('remote_jid')->value(),
+                    'fromMe' => $request->boolean('from_me'),
+                    'id' => is_string($messageKey) ? $messageKey : null,
+                ],
+                'message' => ['conversation' => $request->string('text')->value()],
+                'messageTimestamp' => now()->timestamp,
+            ],
+        ]);
+
+        return response()->json(['status' => 'ok']);
+    })->name('testing.whatsapp-webhook');
+
+    // Lead seeding for the WhatsApp specs (T9): the CONF-03 gate blocks the
+    // contact/lead UI while the agent config is pending, so the pending-config
+    // card state (W6) cannot be reached through the UI. This closure creates a
+    // qualified lead directly, like the leads.cy.js UI flow does after the
+    // drag-to-qualificado promotion.
+    Route::post('/testing/leads', function (Request $request) {
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:255'],
+        ]);
+
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(404);
+        }
+
+        $contact = $user->contacts()->create([
+            'name' => $request->string('name')->value(),
+            'phone' => $request->string('phone')->value(),
+        ]);
+
+        $lead = $contact->opportunities()->create([
+            'user_id' => $user->id,
+            'title' => $contact->name,
+            'stage' => OpportunityStage::New,
+            'lead_status' => LeadCycleStatus::Qualified,
+            'is_potential' => false,
+            'position' => $user->opportunities()
+                ->where('stage', OpportunityStage::New->value)
+                ->count(),
+        ]);
+
+        return response()->json([
+            'id' => (string) $lead->id,
+            'title' => $lead->title,
+            'phone' => $contact->phone,
+        ]);
+    })->name('testing.leads.store');
+
+    // WhatsApp E2E introspection (T9): the messages recorded by the
+    // Evolution fake, so a spec can assert the phone override reached the
+    // send (WA-02) without reading server logs.
+    Route::get('/testing/whatsapp/sent', function () {
+        return response()->json([
+            'messages' => EvolutionClient::fakeSentMessages(),
+        ]);
+    })->name('testing.whatsapp-sent');
 });

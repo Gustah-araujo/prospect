@@ -257,3 +257,69 @@ Cypress.Commands.add('clearNotifications', () => {
         });
     });
 });
+
+/**
+ * WhatsApp E2E setup (T9): the testing-only routes that stand in for the
+ * Evolution side. All of them need an app page open (auth + verified) so
+ * the CSRF token is read from the document meta tag.
+ */
+
+/** Ensure the user has a connected WhatsApp number; returns { instance, number }. */
+Cypress.Commands.add('connectWhatsappNumber', () => {
+    return cy.get('meta[name="csrf-token"]').then((meta) => {
+        return cy
+            .request({
+                method: 'POST',
+                url: '/testing/whatsapp/connect-number',
+                headers: {
+                    'X-CSRF-TOKEN': meta.attr('content'),
+                },
+            })
+            .then((response) => response.body);
+    });
+});
+
+/**
+ * Inject a lead reply through the real webhook service (T9). The payload
+ * mirrors the Evolution `messages.upsert` shape; `remote_jid` must match the
+ * conversation's normalized `target_jid` (plain digits, `@s.whatsapp.net`
+ * optional) so the service resolves the conversation.
+ */
+Cypress.Commands.add('seedWhatsappWebhook', (payload) => {
+    return cy.get('meta[name="csrf-token"]').then((meta) =>
+        cy.request({
+            method: 'POST',
+            url: '/testing/whatsapp/webhook',
+            headers: { 'X-CSRF-TOKEN': meta.attr('content') },
+            body: payload,
+        }),
+    );
+});
+
+/** Introspect the Evolution fake: the outbound messages it recorded (T9). */
+Cypress.Commands.add('whatsappSentMessages', () => {
+    return cy
+        .request({ method: 'GET', url: '/testing/whatsapp/sent' })
+        .then((response) => response.body.messages);
+});
+
+/**
+ * Seed a qualified lead (contact + qualificado opportunity) for the current
+ * user. Used by the WhatsApp specs whose setup cannot go through the UI: the
+ * CONF-03 gate blocks contact/lead creation while the agent config is
+ * pending (W6).
+ */
+Cypress.Commands.add('seedQualifiedLead', ({ name, phone }) => {
+    return cy.get('meta[name="csrf-token"]').then((meta) => {
+        return cy
+            .request({
+                method: 'POST',
+                url: '/testing/leads',
+                headers: {
+                    'X-CSRF-TOKEN': meta.attr('content'),
+                },
+                body: { name, phone },
+            })
+            .then((response) => response.body);
+    });
+});
