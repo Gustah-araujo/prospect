@@ -22,6 +22,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'agent.config' => EnsureAgentConfigComplete::class,
             'testing.routes' => EnsureTestingRoutesEnabled::class,
         ]);
+
+        // The Evolution webhook is public and signed by the X-Webhook-Token
+        // header, so it must bypass the CSRF guard.
+        $middleware->validateCsrfTokens(except: ['webhooks/evolution']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

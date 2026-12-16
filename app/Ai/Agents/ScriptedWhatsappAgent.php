@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Ai\Agents;
 
+use App\Ai\Tools\MarkInterested;
+use App\Ai\Tools\MarkRejected;
 use App\Ai\Tools\SendWhatsappMessage;
 use App\Models\WhatsappConversation;
 use App\Services\WhatsappConversationService;
@@ -22,6 +24,7 @@ use Laravel\Ai\Promptable;
 use Laravel\Ai\Responses\AgentResponse;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
+use Laravel\Ai\Tools\Request;
 use Stringable;
 
 /**
@@ -86,11 +89,40 @@ class ScriptedWhatsappAgent implements Agent, Conversational, HasTools
 
             $summary = 'Mensagem de abertura enviada ao lead.';
         } else {
-            app(WhatsappSender::class)->send($this->conversation, self::REPLY_MESSAGE);
-
-            $summary = 'Resposta enviada ao lead.';
+            $summary = $this->decide($text);
         }
 
         return new AgentResponse((string) Str::uuid7(), $summary, new TextUsage, new Meta);
+    }
+
+    /**
+     * Deterministic E2E script: interest keywords escalate through
+     * MarkInterested, disinterest keywords reject through MarkRejected, and
+     * anything else gets the canned reply. Disinterest is checked first so
+     * "sem interesse" / "não tenho interesse" never reads as interest.
+     */
+    private function decide(string $text): string
+    {
+        $normalized = mb_strtolower($text);
+
+        if (preg_match('/\b(?:não|nao|desistir|desisto|sem interesse|obrigad[oa])\b/u', $normalized) === 1) {
+            (new MarkRejected($this->conversation))->handle(new Request([
+                'reason' => 'O lead demonstrou desinteresse no serviço.',
+            ]));
+
+            return 'Lead reprovado e conversa encerrada.';
+        }
+
+        if (preg_match('/\b(?:interesse|interessad[oa]|sim|quero)\b/u', $normalized) === 1) {
+            (new MarkInterested($this->conversation))->handle(new Request([
+                'reason' => 'O lead demonstrou interesse no serviço.',
+            ]));
+
+            return 'Lead marcado como interessado e conversa escalada.';
+        }
+
+        app(WhatsappSender::class)->send($this->conversation, self::REPLY_MESSAGE);
+
+        return 'Resposta enviada ao lead.';
     }
 }

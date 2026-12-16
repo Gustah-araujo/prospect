@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Ai\Agents;
 
+use App\Ai\Tools\MarkInterested;
+use App\Ai\Tools\MarkRejected;
 use App\Ai\Tools\SendWhatsappMessage;
 use App\Models\AgentConfig;
 use App\Models\WhatsappConversation;
@@ -62,13 +64,20 @@ class WhatsappConversationAgent implements Agent, Conversational, HasTools
         - apresentar proposta, falar preço, negociar valor ou fechar negócio;
         - se o lead perguntar preço ou condições, responda de forma genérica, sem negociar, e escale ao humano.
 
-        Neste primeiro turno, o objetivo é apenas a mensagem de abertura: chame SendWhatsappMessage uma vez com uma abordagem inicial curta, baseada no serviço, nos nichos e no tom do usuário.
+        Regra de decisão por turno:
+        - se o lead demonstrar interesse real no serviço, chame MarkInterested uma vez com um motivo curto;
+        - se o lead demonstrar desinteresse ou pedir para não continuar, chame MarkRejected uma vez com um motivo curto;
+        - em qualquer outra situação, responda com SendWhatsappMessage (no máximo uma mensagem por turno).
+
+        Nunca chame MarkInterested e MarkRejected no mesmo turno, e nunca envie uma mensagem depois de tomar uma decisão.
+
+        No contato inicial, o objetivo é apenas a mensagem de abertura: chame SendWhatsappMessage uma vez com uma abordagem inicial curta, baseada no serviço, nos nichos e no tom do usuário.
         PROMPT;
     }
 
     /**
-     * The send tool, bound to this conversation. The decision tools arrive in
-     * the turn scope (T7).
+     * The tools bound to this conversation: reply, or decide (escalate /
+     * reject) and hand the lead over.
      *
      * @return list<Tool>
      */
@@ -76,6 +85,8 @@ class WhatsappConversationAgent implements Agent, Conversational, HasTools
     {
         return [
             new SendWhatsappMessage($this->conversation),
+            new MarkInterested($this->conversation),
+            new MarkRejected($this->conversation),
         ];
     }
 

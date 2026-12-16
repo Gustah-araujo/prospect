@@ -14,6 +14,7 @@ use App\Http\Controllers\LeadSimulationController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OpportunityController;
+use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\WhatsappNumberController;
 use App\Models\User;
 use App\Services\AgentConfigService;
@@ -48,6 +49,14 @@ Route::get('/', function (Request $request) {
 // chrome. It is the only public route that renders content (the root
 // redirects guests to login), so it lives before the `guest` group.
 Route::get('/lp', [LandingController::class, 'index'])->name('landing');
+
+// Evolution webhook (WA-03): public, authenticated by the `X-Webhook-Token`
+// header (fail-closed in WebhookController) and excluded from CSRF in
+// bootstrap/app.php. It never renders Inertia and never runs an LLM/HTTP
+// call — it persists the inbound message and queues the agent turn.
+Route::post('/webhooks/evolution', [WebhookController::class, 'evolution'])
+    ->middleware('throttle:60,1')
+    ->name('webhooks.evolution');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');

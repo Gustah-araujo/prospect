@@ -163,6 +163,21 @@ class LeadCycleService
     }
 
     /**
+     * Reject a qualified funnel card as lost (WA-06): force the terminal
+     * `lost` stage, the `reprovado` cycle status, the close timestamp and the
+     * agent's reason. Deliberately does NOT go through `transition`, which
+     * refuses terminal leads (a qualified card is terminal in the cycle).
+     */
+    public static function rejectAsLost(Opportunity $lead, string $reason): void
+    {
+        $lead->stage = OpportunityStage::Lost;
+        $lead->lead_status = LeadCycleStatus::Rejected;
+        $lead->closed_at = now();
+        $lead->lead_reason = $reason;
+        $lead->save();
+    }
+
+    /**
      * Revert the Potencial flag (LEAD-04): a quiet flag-only change — no
      * notification is created for an unmark.
      */
