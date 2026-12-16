@@ -6,6 +6,8 @@ namespace Tests\Feature\Leads;
 
 use App\Ai\Tools\FetchUrl;
 use App\Ai\Tools\FindContactInfo;
+use App\Ai\Tools\InstagramProfile;
+use App\Ai\Tools\MetaAdLibrary;
 use App\Ai\Tools\SaveEnrichment;
 use App\Ai\Tools\SearchWeb;
 use App\Ai\Tools\TransitionLead;
@@ -247,6 +249,152 @@ class LeadEnrichmentToolsTest extends TestCase
         $this->expectException(ValidationException::class);
 
         (new TransitionLead($run))->handle(new Request(['target' => 'qualificado_demais']));
+    }
+
+    public function test_instagram_profile_returns_normalized_profile(): void
+    {
+        $run = $this->makeRun();
+        $this->fakeApify();
+
+        Http::fake([
+            'http://apify.test/v2/actors/*' => Http::response([[
+                'fullName' => 'Clínica Sorriso',
+                'username' => 'clinicasorriso',
+                'biography' => 'Odontologia e estética.',
+                'followersCount' => 12340,
+                'postsCount' => 56,
+                'followsCount' => 210,
+                'isBusinessAccount' => true,
+                'businessCategoryName' => 'Clínicas odontológicas',
+                'verified' => false,
+                'externalUrl' => 'https://clinicasorriso.com.br',
+                'latestPosts' => [[
+                    'timestamp' => '2025-08-12T16:19:28.000Z',
+                    'likesCount' => 1234,
+                    'caption' => 'Novo tratamento.',
+                    'url' => 'https://www.instagram.com/p/ABC/',
+                ]],
+            ]]),
+        ]);
+
+        $result = (string) (new InstagramProfile($run))->handle(new Request([
+            'username' => 'https://www.instagram.com/clinicasorriso',
+        ]));
+
+        $this->assertStringContainsString('Clínica Sorriso', $result);
+        $this->assertStringContainsString('@clinicasorriso', $result);
+        $this->assertStringContainsString('12.340', $result);
+        $this->assertStringContainsString('Clínicas odontológicas', $result);
+        $this->assertStringContainsString('https://clinicasorriso.com.br', $result);
+        $this->assertStringContainsString('https://www.instagram.com/p/ABC/', $result);
+        $this->assertStringContainsString('1.234 curtidas', $result);
+    }
+
+    public function test_instagram_profile_reports_when_not_found(): void
+    {
+        $run = $this->makeRun();
+        $this->fakeApify();
+
+        Http::fake([
+            'http://apify.test/v2/actors/*' => Http::response([]),
+        ]);
+
+        $result = (string) (new InstagramProfile($run))->handle(new Request([
+            'username' => 'nao_existe',
+        ]));
+
+        $this->assertStringContainsString('Perfil não encontrado', $result);
+    }
+
+    public function test_meta_ad_library_returns_normalized_ads(): void
+    {
+        $run = $this->makeRun();
+        $this->fakeApify();
+
+        Http::fake([
+            'http://apify.test/v2/actors/*' => Http::response([[
+                'pageName' => 'Clínica Sorriso',
+                'isActive' => true,
+                'startDateFormatted' => '2025-08-01T07:00:00.000Z',
+                'endDateFormatted' => '2025-08-20T07:00:00.000Z',
+                'publisherPlatform' => ['FACEBOOK', 'INSTAGRAM'],
+                'snapshot' => [
+                    'pageLikeCount' => 8500,
+                    'pageCategories' => ['Health/beauty'],
+                    'body' => ['text' => 'Agende sua avaliação.'],
+                    'linkUrl' => 'https://clinicasorriso.com.br/agendar',
+                ],
+            ]]),
+        ]);
+
+        $result = (string) (new MetaAdLibrary($run))->handle(new Request([
+            'url' => 'clinicasorriso',
+        ]));
+
+        $this->assertStringContainsString('Clínica Sorriso', $result);
+        $this->assertStringContainsString('[ativo]', $result);
+        $this->assertStringContainsString('FACEBOOK, INSTAGRAM', $result);
+        $this->assertStringContainsString('8.500', $result);
+        $this->assertStringContainsString('Agende sua avaliação.', $result);
+        $this->assertStringContainsString('https://clinicasorriso.com.br/agendar', $result);
+    }
+
+    public function test_meta_ad_library_reports_when_nothing_is_found(): void
+    {
+        $run = $this->makeRun();
+        $this->fakeApify();
+
+        Http::fake([
+            'http://apify.test/v2/actors/*' => Http::response([]),
+        ]);
+
+        $result = (string) (new MetaAdLibrary($run))->handle(new Request([
+            'url' => 'https://www.facebook.com/clinicasorriso',
+        ]));
+
+        $this->assertStringContainsString('Nenhum anúncio encontrado', $result);
+    }
+
+    public function test_apify_queries_are_capped_per_lead(): void
+    {
+        $run = $this->makeRun();
+        $this->fakeApify();
+        config(['lead_enrichment.max_apify_queries_per_lead' => 2]);
+
+        Http::fake([
+            'http://apify.test/v2/actors/*' => Http::response([
+                ['username' => 'clinicasorriso', 'fullName' => 'Clínica Sorriso'],
+            ]),
+        ]);
+
+        (new InstagramProfile($run))->handle(new Request(['username' => 'clinicasorriso']));
+        (new InstagramProfile($run))->handle(new Request(['username' => 'clinicasorriso']));
+
+        $this->expectException(ValidationException::class);
+
+        (new InstagramProfile($run))->handle(new Request(['username' => 'clinicasorriso']));
+    }
+
+    public function test_apify_tool_fails_without_api_key(): void
+    {
+        $run = $this->makeRun();
+        config(['services.apify.api_key' => null]);
+
+        try {
+            (new InstagramProfile($run))->handle(new Request(['username' => 'clinicasorriso']));
+            $this->fail('Expected ValidationException for a missing Apify key.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('APIFY_API_KEY', $exception->errors()['username'][0] ?? '');
+        }
+    }
+
+    private function fakeApify(): void
+    {
+        config([
+            'services.apify.api_key' => 'apify-key',
+            'services.apify.base_url' => 'http://apify.test',
+            'services.apify.timeout' => 30,
+        ]);
     }
 
     private function makeRun(): LeadEnrichmentRun

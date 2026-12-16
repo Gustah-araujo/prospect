@@ -23,4 +23,8 @@ return [
     'max_attempts' => (int) env('LEAD_ENRICHMENT_MAX_ATTEMPTS', 3),
 
     'stale_minutes' => (int) env('LEAD_ENRICHMENT_STALE_MINUTES', 6),
+
+    // Hard ceiling on Apify lookups (Instagram, Meta Ad Library) per lead, so a
+    // single enrichment never spends more than a handful of niche queries.
+    'max_apify_queries_per_lead' => (int) env('LEAD_ENRICHMENT_MAX_APIFY_QUERIES', 2),
 ];

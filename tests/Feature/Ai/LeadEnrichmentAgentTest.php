@@ -7,6 +7,8 @@ namespace Tests\Feature\Ai;
 use App\Ai\Agents\LeadEnrichmentAgent;
 use App\Ai\Tools\FetchUrl;
 use App\Ai\Tools\FindContactInfo;
+use App\Ai\Tools\InstagramProfile;
+use App\Ai\Tools\MetaAdLibrary;
 use App\Ai\Tools\SaveEnrichment;
 use App\Ai\Tools\SearchWeb;
 use App\Ai\Tools\TransitionLead;
@@ -31,7 +33,7 @@ class LeadEnrichmentAgentTest extends TestCase
 
         $instructions = (string) (new LeadEnrichmentAgent($run))->instructions();
 
-        foreach (['SearchWeb', 'FetchUrl', 'FindContactInfo', 'SaveEnrichment', 'TransitionLead'] as $toolName) {
+        foreach (['SearchWeb', 'FetchUrl', 'FindContactInfo', 'InstagramProfile', 'MetaAdLibrary', 'SaveEnrichment', 'TransitionLead'] as $toolName) {
             $this->assertStringContainsString($toolName, $instructions);
         }
 
@@ -45,26 +47,32 @@ class LeadEnrichmentAgentTest extends TestCase
         $this->assertStringContainsStringIgnoringCase('reason é OBRIGATÓRIO', $instructions);
     }
 
-    public function test_agent_exposes_the_five_tools_bound_to_the_run(): void
+    public function test_agent_exposes_the_seven_tools_bound_to_the_run(): void
     {
         $run = $this->makeRun();
         $tools = [...(new LeadEnrichmentAgent($run))->tools()];
 
-        $this->assertCount(5, $tools);
+        $this->assertCount(7, $tools);
         $this->assertInstanceOf(SearchWeb::class, $tools[0]);
         $this->assertInstanceOf(FetchUrl::class, $tools[1]);
         $this->assertInstanceOf(FindContactInfo::class, $tools[2]);
-        $this->assertInstanceOf(SaveEnrichment::class, $tools[3]);
-        $this->assertInstanceOf(TransitionLead::class, $tools[4]);
+        $this->assertInstanceOf(InstagramProfile::class, $tools[3]);
+        $this->assertInstanceOf(MetaAdLibrary::class, $tools[4]);
+        $this->assertInstanceOf(SaveEnrichment::class, $tools[5]);
+        $this->assertInstanceOf(TransitionLead::class, $tools[6]);
 
         $this->assertSame('SearchWeb', ToolNameResolver::resolve($tools[0]));
         $this->assertSame('FetchUrl', ToolNameResolver::resolve($tools[1]));
         $this->assertSame('FindContactInfo', ToolNameResolver::resolve($tools[2]));
-        $this->assertSame('SaveEnrichment', ToolNameResolver::resolve($tools[3]));
-        $this->assertSame('TransitionLead', ToolNameResolver::resolve($tools[4]));
+        $this->assertSame('InstagramProfile', ToolNameResolver::resolve($tools[3]));
+        $this->assertSame('MetaAdLibrary', ToolNameResolver::resolve($tools[4]));
+        $this->assertSame('SaveEnrichment', ToolNameResolver::resolve($tools[5]));
+        $this->assertSame('TransitionLead', ToolNameResolver::resolve($tools[6]));
 
         $this->assertSame($run->id, $tools[3]->run->id);
         $this->assertSame($run->id, $tools[4]->run->id);
+        $this->assertSame($run->id, $tools[5]->run->id);
+        $this->assertSame($run->id, $tools[6]->run->id);
     }
 
     public function test_agent_returns_canned_response_and_remembers_the_conversation(): void

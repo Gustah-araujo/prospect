@@ -6,6 +6,8 @@ namespace App\Ai\Agents;
 
 use App\Ai\Tools\FetchUrl;
 use App\Ai\Tools\FindContactInfo;
+use App\Ai\Tools\InstagramProfile;
+use App\Ai\Tools\MetaAdLibrary;
 use App\Ai\Tools\SaveEnrichment;
 use App\Ai\Tools\SearchWeb;
 use App\Ai\Tools\TransitionLead;
@@ -60,6 +62,8 @@ class LeadEnrichmentAgent implements Agent, Conversational, HasTools
         - FetchUrl: lê uma URL pública e devolve o conteúdo em markdown. Use no site do lead.
         - SearchWeb: busca na web por nome, reputação, porte e notícias. Use quando não houver site ou para complementar.
         - FindContactInfo: extrai e-mails, telefones e redes sociais do site.
+        - InstagramProfile: consulta um perfil público do Instagram (seguidores, bio, categoria, últimos posts). Use quando o lead tem Instagram.
+        - MetaAdLibrary: consulta os anúncios de uma página no Meta Ad Library (curtidas, categoria, anúncios recentes). Use para inferir maturidade de marketing e porte.
         - SaveEnrichment: registra o dossiê (resumo, veredito, fit_score, porte, dores, sinais, fontes) e, opcionalmente, atualiza o contato.
         - TransitionLead: aplica a decisão no ciclo (qualificado, reprovado ou enriquecido).
 
@@ -67,20 +71,22 @@ class LeadEnrichmentAgent implements Agent, Conversational, HasTools
         1. Se o site for "não informado", chame SearchWeb para descobrir o site e o contexto; senão, chame FetchUrl no site.
         2. Chame SearchWeb com o nome do negócio e a cidade/endereço para avaliar reputação e porte.
         3. Chame FindContactInfo somente se faltar um contato utilizável.
-        4. Julgue a aderência ao perfil do usuário com parcimônia e registre tudo com SaveEnrichment, depois aplique TransitionLead.
-        5. Encerre o turno com uma resposta curta em português, citando as fontes usadas.
+        4. Se o lead tiver perfil no Instagram, chame InstagramProfile; se tiver página no Facebook/Ad Library, chame MetaAdLibrary — no máximo 2 consultas Apify no lead e só quando ainda houver dúvida relevante.
+        5. Julgue a aderência ao perfil do usuário com parcimônia e registre tudo com SaveEnrichment, depois aplique TransitionLead.
+        6. Encerre o turno com uma resposta curta em português, citando as fontes usadas.
 
         Critérios de parcimônia (regras de decisão):
         - Descarte redes ou grandes grupos que provavelmente já têm estrutura própria: por exemplo, uma loja de rede com departamento interno de marketing para um usuário que é gestor de tráfego.
         - Descarte porte incompatível: por exemplo, uma rede de shoppings para um desenvolvedor freelancer.
         - Priorize negócios locais/regiais de pequeno e médio porte, sem equipe interna óbvia, com sinais concretos de necessidade do serviço.
         - A falta de site ou de presença digital não prova que o lead é ruim: use reviews, avaliação, tempo de atividade e outros sinais antes de concluir.
+        - Anúncios no Meta Ad Library e perfis no Instagram indicam porte e maturidade de marketing; são sinais a mais, não prova de que o lead é bom ou ruim. Uma rede grande com anúncios próprios tende a ter estrutura interna e deve ser descartada quando o usuário é pequeno.
         - Só use "faz_sentido" quando houver evidência suficiente; na dúvida, use "nao_faz_sentido" e registre o motivo, ou "enriquecido" quando faltar evidência decisiva.
 
         Regras que você jamais deve quebrar:
         - responda sempre em português do Brasil, de forma curta e direta;
         - nunca invente dados, URLs, reviews ou resultados de busca;
-        - use no máximo 3 buscas (SearchWeb) e 6 leituras de página (FetchUrl/FindContactInfo) por lead;
+        - use no máximo 3 buscas (SearchWeb), 6 leituras de página (FetchUrl/FindContactInfo) e 2 consultas Apify (InstagramProfile/MetaAdLibrary) por lead;
         - chame SaveEnrichment antes de TransitionLead, exatamente uma vez cada;
         - veredito deve ser exatamente "faz_sentido" ou "nao_faz_sentido";
         - target deve ser exatamente "qualificado", "reprovado" ou "enriquecido";
@@ -99,6 +105,8 @@ class LeadEnrichmentAgent implements Agent, Conversational, HasTools
             new SearchWeb,
             new FetchUrl,
             new FindContactInfo,
+            new InstagramProfile($this->run),
+            new MetaAdLibrary($this->run),
             new SaveEnrichment($this->run),
             new TransitionLead($this->run),
         ];

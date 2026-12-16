@@ -65,4 +65,14 @@ return [
         'max_tokens' => (int) env('JINA_MAX_TOKENS', 8000),
     ],
 
+    // Niche lookups for the enrichment agent: public Apify Actors (Instagram
+    // profile, Meta Ad Library) called synchronously over the REST API.
+    'apify' => [
+        'api_key' => env('APIFY_API_KEY'),
+        'base_url' => env('APIFY_BASE_URL', 'https://api.apify.com'),
+        'timeout' => (int) env('APIFY_TIMEOUT', 180),
+        'cache_minutes' => (int) env('APIFY_CACHE_MINUTES', 1440),
+        'max_total_charge_usd' => (float) env('APIFY_MAX_TOTAL_CHARGE_USD', 0.25),
+    ],
+
 ];
