@@ -57,6 +57,8 @@ graph TD
 
 A Evolution já está integrada (`EvolutionClient` + tela de números, `fc9c507`) e roda em `evolution-api:8080`. A Fase 3 se apoia nela — o que **elimina** a exigência de template pré-aprovado e a janela de customer service da Cloud API. Em contrapartida, o número é uma conta comum (Baileys) e o envio em massa pode aumentar risco de bloqueio: delay configurável (`WHATSAPP_REPLY_DELAY`) e volume baixo nos testes.
 
+**Webhook local:** o DNS embutido do Docker resolve qualquer `*.localhost` para `127.0.0.1` (RFC 6761), então o container da Evolution **não** alcança `prospect.localhost` — o pedido bateria no loopback do próprio container. O webhook local usa o alias DNS do serviço nginx (`http://nginx/webhooks/evolution`), com `nginx` incluído no `server_name` do `prospect.conf`; em produção, usa-se o domínio real.
+
 ### Decisão de orquestração: jobs de fila, nunca no request
 
 Todo turno do agente (contato inicial e respostas) roda em `ShouldQueue`, com lock de turno (`pending_since`) e `report()` no catch — o mesmo molde de `ProcessAgentChatTurn`/`RunProspectAgentTurn`. Nenhuma chamada LLM/HTTP no ciclo da request web.

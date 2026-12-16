@@ -15,7 +15,7 @@
 - E2E: só no host, `CYPRESS_BASE_URL=http://prospect.localhost`, **`npm run build` obrigatório antes** (nginx serve o bundle)
 - PHPUnit: SQLite `:memory:`, `QUEUE_CONNECTION=sync` (dispatch depois do commit), `EVOLUTION_FAKE=true`, `AI_WHATSAPP_FAKE=true`
 - Queue worker (`queue:listen`) precisa estar rodando para os jobs de WhatsApp no E2E
-- Infra do webhook: alias `prospect.localhost` no serviço `nginx` do wdocker (senão o container `evolution-api` não resolve o host da app)
+- Infra do webhook: o DNS do Docker resolve `*.localhost` para o próprio loopback (RFC 6761) — o webhook local usa `http://nginx/webhooks/evolution` (alias DNS do serviço nginx) e o `server_name` do `prospect.conf` inclui `nginx`
 
 ---
 
