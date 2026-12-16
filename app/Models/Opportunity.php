@@ -83,6 +83,18 @@ class Opportunity extends Model
     }
 
     /**
+     * The lead's WhatsApp conversation, if one was started. One conversation
+     * per lead (the unique index backs the HasOne); eager-loaded by the board
+     * scopes so cards can show the agent's status.
+     *
+     * @return HasOne<WhatsappConversation, $this>
+     */
+    public function whatsappConversation(): HasOne
+    {
+        return $this->hasOne(WhatsappConversation::class);
+    }
+
+    /**
      * Opportunities of the user for the sales funnel board: eager-loads the
      * contact (including soft-deleted ones, so cards keep showing the name)
      * and orders by stage and position. Pre-qualification leads stay out of
@@ -95,8 +107,11 @@ class Opportunity extends Model
     public function scopeForBoard(Builder $query, User $user): Builder
     {
         return $query
-            ->with(['contact' => fn (BelongsTo $contactQuery) => $contactQuery
-                ->withoutGlobalScope(SoftDeletingScope::class)])
+            ->with([
+                'contact' => fn (BelongsTo $contactQuery) => $contactQuery
+                    ->withoutGlobalScope(SoftDeletingScope::class),
+                'whatsappConversation',
+            ])
             ->where('user_id', $user->id)
             ->where(fn (Builder $leadFilter) => $leadFilter
                 ->whereNull('lead_status')
@@ -122,8 +137,11 @@ class Opportunity extends Model
     public function scopeForLeadsBoard(Builder $query, User $user): Builder
     {
         return $query
-            ->with(['contact' => fn (BelongsTo $contactQuery) => $contactQuery
-                ->withoutGlobalScope(SoftDeletingScope::class)])
+            ->with([
+                'contact' => fn (BelongsTo $contactQuery) => $contactQuery
+                    ->withoutGlobalScope(SoftDeletingScope::class),
+                'whatsappConversation',
+            ])
             ->where('user_id', $user->id)
             ->whereIn('lead_status', array_map(
                 static fn (LeadCycleStatus $status): string => $status->value,
