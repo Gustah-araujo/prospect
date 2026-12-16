@@ -110,7 +110,7 @@ T7 ──────→ T10 ┴──→ T11
 
 **Done when**:
 - [ ] `WhatsappSender::send` aplica override, normaliza, chama `EvolutionClient::sendText`, persiste outbound
-- [ ] `WhatsappContactService::start` valida (qualificado/telefone/número/conversa ativa) e cria conversa `queued`
+- [ ] `WhatsappContactService::start` valida (qualificado/telefone/número/ausência de conversa) e cria conversa `queued`
 - [ ] `POST /opportunities/{opportunity}/whatsapp/contact` (`auth`+`verified`+`agent.config`+`whereUuid`) com toast
 - [ ] Dispatch **depois** do commit; falha da Evolution → conversa `failed`
 - [ ] Gates: `php artisan test` (+~8: override, validações, 404 cross-user, gate 403, falha do envio) + `composer quality` + `npm run quality`
@@ -155,7 +155,7 @@ T7 ──────→ T10 ┴──→ T11
 **Done when**:
 - [ ] `OpportunityResource` += `whatsapp_conversation` (`whenLoaded`); shared prop `whatsapp.phone_override_configured`
 - [ ] Botão `data-cy="card-contact-button"` + badge `data-cy="card-whatsapp-status"` com os estados
-- [ ] Desabilitado sem telefone/override, sem número, com conversa ativa ou config pendente
+- [ ] Desabilitado sem telefone/override, sem número, com qualquer conversa ou config pendente
 - [ ] Gates: `php artisan test` (+~4: resource, smoke da página) + `composer quality` + `npm run quality` + E2E W1/W2 (host, build)
 
 **Tests**: feature + e2e (W1, W2)

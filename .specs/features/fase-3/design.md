@@ -137,7 +137,7 @@ Todo turno do agente (contato inicial e respostas) roda em `ShouldQueue`, com lo
 #### `app/Services/WhatsappContactService.php`
 
 - `start(Opportunity $opportunity): WhatsappConversation`
-  - **Valida** (ValidationException pt-BR): `lead_status = qualificado`; não terminal; telefone ou override; número conectado do usuário; sem conversa `queued`/`active`
+  - **Valida** (ValidationException pt-BR): `lead_status = qualificado`; não terminal; telefone ou override; número conectado do usuário; nenhuma conversa existente (1:1)
   - **Transaction**: cria `WhatsappConversation` (`queued`, `target_jid` = override ?? telefone)
   - **Dispatch** `StartWhatsappContactJob` **depois** do commit (lição Fase 2: `QUEUE_CONNECTION=sync` no phpunit)
 - `connectedNumber(User): ?WhatsappNumber` — primeiro `status = connected`
@@ -242,7 +242,7 @@ return [
 
 #### `resources/js/Components/Funnel/OpportunityCard.tsx` (ALTER)
 
-- Botão **"Contactar"** (`data-cy="card-contact-button"`, ícone WhatsApp) quando `lead_status === 'qualificado'`, não terminal, `contact.phone || whatsapp.phone_override_configured`, sem conversa ativa, e `agent_config.complete`
+- Botão **"Contactar"** (`data-cy="card-contact-button"`, ícone WhatsApp) quando `lead_status === 'qualificado'`, não terminal, `contact.phone || whatsapp.phone_override_configured`, sem nenhuma conversa, e `agent_config.complete`
 - Badge de estado (`data-cy="card-whatsapp-status"`): `Contatando…` / `Em conversa` / `Potencial`
 - `router.post(route('opportunities.whatsapp-contact', { opportunity: id }))` com `onError` → toast
 

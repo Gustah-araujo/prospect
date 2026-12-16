@@ -26,7 +26,7 @@ A Fase 3 (primeira fatia) entrega o **ciclo de contato WhatsApp do agente com o 
 
 ### Contato inicial
 
-- **Botão "Contactar"** somente em cards de **lead qualificado** (`lead_status = qualificado`) com telefone (ou override configurado) e sem conversa ativa.
+- **Botão "Contactar"** somente em cards de **lead qualificado** (`lead_status = qualificado`) com telefone (ou override configurado) e ainda sem nenhuma conversa (o modelo é 1:1).
 - A **abordagem inicial é gerada pelo LLM** (serviço + tom + exemplares de estilo da `AgentConfig`), não é template fixo.
 - O clique dispara `StartWhatsappContactJob` em background — nunca uma chamada LLM/HTTP no request.
 
@@ -65,7 +65,7 @@ A Fase 3 (primeira fatia) entrega o **ciclo de contato WhatsApp do agente com o 
 
 - **Um número WhatsApp por usuário** é escolhido (o primeiro `connected`); múltiplos números ficam para depois.
 - **Sem telefone e sem override** → botão "Contactar" desabilitado com orientação ("Conecte um número no WhatsApp nas Configurações").
-- **Conversa ativa única por oportunidade** — um segundo clique em "Contactar" é recusado enquanto houver conversa `queued`/`active`.
+- **Uma conversa por oportunidade, nunca reaberta** — `opportunity_id` é único; um segundo clique em "Contactar" (inclusive após `escalated`/`rejected`/`failed`) é recusado.
 - **`is_potential` já marcado** → `markPotential` não duplica a flag; a notificação pode repetir (aceitável por enquanto).
 - **Sem `Expired`**: conversa sem resposta permanece `active` indefinidamente (consequência de "sem limites").
 

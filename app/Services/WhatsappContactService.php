@@ -111,14 +111,17 @@ class WhatsappContactService
             ]);
         }
 
-        $active = WhatsappConversation::query()
+        $conversation = WhatsappConversation::query()
             ->where('opportunity_id', $opportunity->id)
-            ->active()
-            ->exists();
+            ->first();
 
-        if ($active) {
+        if ($conversation !== null) {
+            // One conversation per opportunity, ever: a decided/failed
+            // conversation is never re-opened (the unique index backs it).
             throw ValidationException::withMessages([
-                'opportunity' => 'Este lead já está em conversa.',
+                'opportunity' => $conversation->status->isActive()
+                    ? 'Este lead já está em conversa.'
+                    : 'Este lead já foi contactado.',
             ]);
         }
     }

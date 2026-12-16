@@ -37,10 +37,10 @@ O produto já qualifica leads (Fase 2) e já conecta o número WhatsApp do usuá
 **Why P1**: É a entrada do fluxo — sem isso nenhum lead é contactado.
 
 **Acceptance Criteria**:
-1. WHEN um card de **lead qualificado** (não terminal, com telefone ou override configurado, sem conversa ativa) é renderizado THEN system SHALL exibir a ação **"Contactar"**.
+1. WHEN um card de **lead qualificado** (não terminal, com telefone ou override configurado e ainda sem conversa) é renderizado THEN system SHALL exibir a ação **"Contactar"**.
 2. WHEN a ação é clicada THEN system SHALL criar a conversa (`queued`), despachar `StartWhatsappContactJob` e retornar ao funil com toast de confirmação — **sem** chamar LLM nem HTTP no request.
 3. WHEN o job roda THEN o agente SHALL gerar a **abordagem inicial** (serviço + tom + exemplares de estilo) e enviá-la via Evolution; a conversa passa a `active`.
-4. WHEN não há telefone nem override, OU não há número WhatsApp conectado, OU já existe conversa ativa THEN a ação SHALL estar indisponível, com indicação do motivo.
+4. WHEN não há telefone nem override, OU não há número WhatsApp conectado, OU já existe qualquer conversa THEN a ação SHALL estar indisponível, com indicação do motivo.
 5. WHEN lead de outro usuário é contactado (UUID direto) THEN system SHALL retornar 404.
 
 **Independent Test**: Clicar "Contactar" → conversa criada + job enfileirado + mensagem inicial enviada (fake).
