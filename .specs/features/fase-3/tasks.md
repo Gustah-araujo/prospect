@@ -2,11 +2,21 @@
 
 **Design**: `.specs/features/fase-3/design.md`
 **Spec**: `.specs/features/fase-3/spec.md`
-**Status**: Draft — aguardando aprovação
+**Status**: Executed COMPLETE (2026-12-17) — Fase 3 (primeira fatia WhatsApp) fechada; ver Progress Log
 
 **Progress Log**:
 
-- (nenhuma task executada)
+- T1 ✅ DONE (`0914d63`) — `EvolutionClient` `sendText`/`setWebhook`/`getWebhook` + fake, `PhoneNumber`, `config/whatsapp.php`, `.env.example`, `phpunit.xml`; 26 testes
+- T2 ✅ DONE (`9b828fc`) — enum + migrations + models + factory + relation/scopes; 10 testes; desvios: índice único antes de `constrained()` e FK explícita em `WhatsappMessage::conversation()`
+- T3+T4 ✅ DONE (`ee97fdb`) — `WhatsappSender` (override + delay), `WhatsappContactService`, `WhatsappConversationService::start`, agente + `SendWhatsappMessage`, `StartWhatsappContactJob`, `ScriptedWhatsappAgent`, action/rota; 19 testes
+- T8 ✅ DONE (`5c6d95a`) — `setWebhook` ao conectar o número + comando `whatsapp:configure-webhook`; 6 testes
+- T5 ✅ DONE (`cb4a330`) — Resource + shared prop + tipos + botão/badge no card; 5 testes
+- T6+T7 ✅ DONE (`49828e0`) — webhook + controller + rota (CSRF except) + `ProcessWhatsappTurnJob` + `MarkInterested`/`MarkRejected` + `rejectAsLost`; 25 testes
+- T9 ✅ DONE (`057a311`) — rotas testing-only + comandos + specs W1–W4/W6 + J3; E2E 6/6
+- T10 ✅ DONE (`8bc1819`) — `WhatsappInterestEmail` (queued) + dedup do e-mail genérico
+- Fix ✅ (`492f082`) — fake-key única entre processos de fila
+- Fix ✅ (`f5dffe5`) — 1 conversa por oportunidade + docs
+- T11 ✅ DONE — gates finais, coverage 90.33%, docs de estado
 
 **Infra de execução** (lições Fase 1/2 + AGENTS.md):
 

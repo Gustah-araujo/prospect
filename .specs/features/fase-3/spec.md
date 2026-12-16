@@ -6,13 +6,13 @@ O produto já qualifica leads (Fase 2) e já conecta o número WhatsApp do usuá
 
 ## Goals
 
-- [ ] Botão **"Contactar"** no card de lead qualificado, disparando um **job em background** com a abordagem inicial gerada pelo agente
-- [ ] Envio de mensagens via **Evolution API** com **override de telefone** global na `.env` (todo envio vai para o mesmo número)
-- [ ] **Webhook de entrada** da Evolution que persiste o transcript, deduplica e dispara novos turnos do agente
-- [ ] **Agente de conversa** que resume o histórico e decide a cada resposta: responde, escala (interesse) ou encerra (desinteresse)
-- [ ] **Escalação por interesse** → `is_potential` + notificação; **encerramento por desinteresse** → Perdido + Reprovado
-- [ ] Estado da conversa visível no funil (badge/status no card)
-- [ ] Qualidade: `composer quality` + `npm run quality` verdes, smoke test por rota/página, custo de LLM zero em testes
+- [x] Botão **"Contactar"** no card de lead qualificado, disparando um **job em background** com a abordagem inicial gerada pelo agente
+- [x] Envio de mensagens via **Evolution API** com **override de telefone** global na `.env` (todo envio vai para o mesmo número)
+- [x] **Webhook de entrada** da Evolution que persiste o transcript, deduplica e dispara novos turnos do agente
+- [x] **Agente de conversa** que resume o histórico e decide a cada resposta: responde, escala (interesse) ou encerra (desinteresse)
+- [x] **Escalação por interesse** → `is_potential` + notificação; **encerramento por desinteresse** → Perdido + Reprovado
+- [x] Estado da conversa visível no funil (badge/status no card)
+- [x] Qualidade: `composer quality` + `npm run quality` verdes, smoke test por rota/página, custo de LLM zero em testes
 
 ## Out of Scope
 
@@ -217,15 +217,15 @@ O produto já qualifica leads (Fase 2) e já conecta o número WhatsApp do usuá
 
 | ID | Story | Phase | Status |
 |---|---|---|---|
-| WA-01 | P1 Contactar lead qualificado | Design | Draft |
-| WA-02 | P1 Envio via Evolution com override | Design | Draft |
-| WA-03 | P1 Webhook de respostas | Design | Draft |
-| WA-04 | P1 Agente de conversa | Design | Draft |
-| WA-05 | P1 Escalação por interesse | Design | Draft |
-| WA-06 | P1 Encerramento por desinteresse | Design | Draft |
-| WA-07 | P1 Estado da conversa no funil | Design | Draft |
-| WA-08 | P1 Configuração do webhook por número | Design | Draft |
-| NOTIF-02 | P2 E-mail de interesse | Design | Draft |
+| WA-01 | P1 Contactar lead qualificado | Design | Verified |
+| WA-02 | P1 Envio via Evolution com override | Design | Verified |
+| WA-03 | P1 Webhook de respostas | Design | Verified |
+| WA-04 | P1 Agente de conversa | Design | Verified |
+| WA-05 | P1 Escalação por interesse | Design | Verified |
+| WA-06 | P1 Encerramento por desinteresse | Design | Verified |
+| WA-07 | P1 Estado da conversa no funil | Design | Verified |
+| WA-08 | P1 Configuração do webhook por número | Design | Verified |
+| NOTIF-02 | P2 E-mail de interesse | Design | Verified |
 
 **Coverage:** 9 total, 9 mapped to stories, 0 unmapped ✅
 
@@ -233,10 +233,10 @@ O produto já qualifica leads (Fase 2) e já conecta o número WhatsApp do usuá
 
 ## Success Criteria
 
-- [ ] Jornada J3 ponta a ponta: contato qualificado → "Contactar" → agente envia → resposta do lead → interesse (Potencial + notificação) OU desinteresse (Perdido + Reprovado)
-- [ ] Override de telefone: com `WHATSAPP_PHONE_OVERRIDE` todo envio vai para o número fixo
-- [ ] Webhook seguro: sem token válido nada é processado; duplicata não reprocessa
-- [ ] Escopo D13 respeitado: o agente nunca propõe/negocia/fecha
-- [ ] `composer quality` + `npm run quality` verdes; smoke test por rota/página nova
-- [ ] Custo de LLM zero em testes (fakes PHPUnit + scripted agent E2E)
-- [ ] UI 100% pt-BR
+- [x] Jornada J3 ponta a ponta: contato qualificado → "Contactar" → agente envia → resposta do lead → interesse (Potencial + notificação) OU desinteresse (Perdido + Reprovado)
+- [x] Override de telefone: com `WHATSAPP_PHONE_OVERRIDE` todo envio vai para o número fixo
+- [x] Webhook seguro: sem token válido nada é processado; duplicata não reprocessa
+- [x] Escopo D13 respeitado: o agente nunca propõe/negocia/fecha
+- [x] `composer quality` + `npm run quality` verdes; smoke test por rota/página nova
+- [x] Custo de LLM zero em testes (fakes PHPUnit + scripted agent E2E)
+- [x] UI 100% pt-BR

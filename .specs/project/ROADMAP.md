@@ -1,7 +1,7 @@
 # Roadmap
 
 **Current Milestone:** Fase 3 — Orquestração WhatsApp (primeira fatia: contato e conversa do agente)
-**Status:** Fase 1 COMPLETE (2026-12-01); Fase 2 COMPLETE (2026-12-02); Fase 3 spec/design/tasks DONE (draft, 2026-12-16) — aguardando aprovação para execução
+**Status:** Fase 1 COMPLETE (2026-12-01); Fase 2 COMPLETE (2026-12-02); Fase 3 (primeira fatia WhatsApp) COMPLETE (2026-12-17)
 
 **Definição de MVP (2026-12-01):** MVP = Fase 1 + Fase 2 + Fase 3. O funil Kanban sozinho é commodity e não fecha o MVP — o diferencial do produto é a **orquestração de agentes de IA que qualificam e convertem leads via WhatsApp (API oficial da Meta)**, com o humano fechando o negócio.
 
@@ -61,7 +61,7 @@
 
 ### Features
 
-**Contato e conversa do agente (Evolution API)** - PLANNED (spec/design/tasks DONE)
+**Contato e conversa do agente (Evolution API)** - DONE
 
 - Botão "Contactar" no card de lead qualificado → job em background com abordagem inicial gerada pelo LLM
 - Envio via Evolution API (Baileys — já integrada) com **override de telefone global** na `.env` (`WHATSAPP_PHONE_OVERRIDE`)
@@ -69,10 +69,10 @@
 - Agente resume a conversa e decide: responde, escala (interesse → Potencial + notificação) ou encerra (desinteresse → Perdido + Reprovado)
 - Escopo D13 preservado: o agente nunca propõe, negocia valor ou fecha
 
-**Integração WhatsApp (números + webhook)** - DONE (setup) / PLANNED (webhook)
+**Integração WhatsApp (números + webhook)** - DONE
 
 - Conexão do número via Evolution (`WhatsappNumberService` + tela de Configurações) — DONE
-- Configuração automática do webhook da Evolution por número + comando de reconfiguração — PLANNED (WA-08)
+- Configuração automática do webhook da Evolution por número + comando de reconfiguração — DONE (WA-08)
 - Sem template aprovado/janela de 24h: a Evolution usa Baileys (conta comum); delay anti-spam configurável
 
 **Agente de Enriquecimento/Qualificação** - DONE
