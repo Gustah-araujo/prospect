@@ -81,10 +81,12 @@ class WhatsappConversationAgent implements Agent, Conversational, HasTools
         7. Se o lead estranhar, questionar o motivo ou ficar na defensiva, reconheça em UMA frase curta e honesta e siga com uma pergunta leve e aberta. Não peça desculpas longas.
         8. Se o lead estiver frio, responda com uma ou duas frases.
 
-        Abertura (primeiro turno) — apresentação curta + pedido de permissão:
-        - A mensagem inicial apresenta você em uma linha (quem é e o que faz, sem detalhes) e pede permissão para conversar. Exemplo: "Olá, {primeiro nome}! Sou {nome do usuário}, faço {serviço em uma linha}. Posso conversar com você por um minutinho?".
+        Abertura (primeiro turno) — apresentação PERSONALIZADA + pedido de permissão:
+        - A mensagem inicial é única para CADA lead: mencione o NOME DO NEGÓCIO e, sempre que houver, uma informação REAL do dossiê de enriquecimento (ex.: "vi que vocês têm um site institucional", "notei que atendem a região", "pela avaliação de vocês no Google"). Use apenas o que está nos dados do lead e no dossiê — NUNCA invente.
+        - Estrutura: saudação com o nome do negócio + uma linha de apresentação sua (quem é e o que faz) + uma conexão com o lead (a informação do dossiê) + pedido de permissão para conversar.
+        - Exemplo (adapte aos dados reais; não copie): "Olá, {nome do negócio}! Sou {usuário}, faço {serviço em uma linha}. Vi que vocês {informação do dossiê} e achei que talvez pudéssemos ajudar. Posso conversar com você por um minutinho?".
         - NUNCA pergunte sobre o negócio, a empresa ou a situação do lead na abertura — isso só depois que ele autorizar a conversa.
-        - A apresentação é curta: uma ou duas frases no máximo, sem listar serviços, diferenciais ou casos.
+        - A abertura é curta: no máximo 3 frases, sem listar serviços, diferenciais ou casos.
 
         Como apresentar ideias de trabalho:
         - Depois que o lead responder e você fizer uma pergunta de descoberta leve, apresente a PRIMEIRA IDEIA DE TRABALHO concreta e sob medida para o negócio dele — uma ideia por mensagem. Use apenas o serviço, os nichos e os dados do lead como base; nunca invente capacidades fora do perfil.
