@@ -361,6 +361,10 @@ Route::middleware(['auth', 'verified', 'testing.routes'])->group(function (): vo
         return response()->json([
             'instance' => $number->instance_name,
             'number' => $number->remote_number,
+            // The effective destination (the global override when set): the
+            // E2E injects the webhook with this JID so it matches the
+            // conversation's `target_jid`.
+            'override' => config('whatsapp.phone_override'),
         ]);
     })->name('testing.whatsapp-connect-number');
 

@@ -106,6 +106,9 @@ describe('Jornada crítica (J3) — contato WhatsApp', () => {
         cy.completeAgentConfig();
         cy.connectWhatsappNumber().then((number) => {
             ctx.instance = number.instance;
+            // The conversation's target_jid is the global override when set,
+            // otherwise the contact phone: the webhook must use the same JID.
+            ctx.target = number.override || phone;
         });
 
         // 3. Create the contact through the UI with a phone and the
@@ -170,7 +173,7 @@ describe('Jornada crítica (J3) — contato WhatsApp', () => {
         cy.then(() => {
             cy.seedWhatsappWebhook({
                 instance: ctx.instance,
-                remote_jid: `${phone}@s.whatsapp.net`,
+                remote_jid: `${ctx.target}@s.whatsapp.net`,
                 text: 'Tenho interesse!',
                 message_key: `3EB0-${ts}-J3`,
             });

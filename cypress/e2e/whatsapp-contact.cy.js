@@ -122,6 +122,9 @@ const setupQualifiedLead = ({ name, phone }) => {
     cy.completeAgentConfig();
     cy.connectWhatsappNumber().then((number) => {
         ctx.instance = number.instance;
+        // The conversation's target_jid is the global override when set,
+        // otherwise the contact phone: the webhook must use the same JID.
+        ctx.target = number.override || phone;
     });
     createContactWithPhone(name, phone);
     qualifyLead(name);
@@ -249,7 +252,7 @@ describe('WhatsApp contact — interest (W3)', () => {
 
             cy.seedWhatsappWebhook({
                 instance: ctx.instance,
-                remote_jid: `${phone}@s.whatsapp.net`,
+                remote_jid: `${ctx.target}@s.whatsapp.net`,
                 text: 'Tenho interesse!',
                 message_key: `3EB0-${Date.now()}-W3`,
             });
@@ -277,7 +280,7 @@ describe('WhatsApp contact — disinterest (W4)', () => {
 
             cy.seedWhatsappWebhook({
                 instance: ctx.instance,
-                remote_jid: `${phone}@s.whatsapp.net`,
+                remote_jid: `${ctx.target}@s.whatsapp.net`,
                 text: 'Não tenho interesse, obrigado',
                 message_key: `3EB0-${Date.now()}-W4`,
             });
