@@ -49,7 +49,7 @@ class ScriptedWhatsappAgent implements Agent, Conversational, HasTools
      * Fixed pt-BR opening, grounded on the owner's service/niches/tone by the
      * real agent — this one only rehearses the flow.
      */
-    public const OPENING_MESSAGE = 'Olá! Aqui é o assistente do Prospect. Posso conversar com você por um minuto?';
+    public const OPENING_MESSAGE = 'Olá! Sou o assistente do Prospect, ajudo pequenos negócios a aparecer mais. Posso conversar com você por um minutinho?';
 
     public const REPLY_MESSAGE = 'Entendi! Vou conversar com o responsável pelo atendimento e já te retorno por aqui.';
 

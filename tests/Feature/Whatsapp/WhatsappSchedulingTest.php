@@ -137,8 +137,9 @@ class WhatsappSchedulingTest extends TestCase
     {
         $instructions = (string) (new WhatsappConversationAgent($this->activeConversation()))->instructions();
 
-        $this->assertStringContainsString('PERGUNTA DE PERMISSÃO', $instructions);
+        $this->assertStringContainsString('apresenta você em uma linha', $instructions);
         $this->assertStringContainsString('Posso conversar', $instructions);
+        $this->assertStringContainsString('NUNCA pergunte sobre o negócio', $instructions);
     }
 
     public function test_the_agent_instructions_include_the_dossier_notes(): void
