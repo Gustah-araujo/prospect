@@ -11,6 +11,7 @@ use App\Ai\Tools\SendWhatsappMessage;
 use App\Enums\LeadCycleStatus;
 use App\Enums\OpportunityStage;
 use App\Enums\WhatsappConversationStatus;
+use App\Jobs\SendWhatsappMessageJob;
 use App\Jobs\StartWhatsappContactJob;
 use App\Models\Contact;
 use App\Models\Opportunity;
@@ -21,6 +22,7 @@ use App\Services\WhatsappConversationService;
 use App\Services\WhatsappSender;
 use App\Services\WhatsappWebhookService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
 use Mockery;
@@ -137,17 +139,26 @@ class WhatsappEdgeCasesTest extends TestCase
         $this->assertDatabaseHas('whatsapp_messages', ['message_key' => 'empty-1', 'body' => '']);
     }
 
-    public function test_sender_omits_the_delay_when_the_config_is_not_numeric(): void
+    public function test_sender_applies_the_configured_typing_window(): void
     {
-        config(['whatsapp.reply_delay_seconds' => null]);
+        config([
+            'whatsapp.typing_min_seconds' => 3,
+            'whatsapp.typing_max_seconds' => 3,
+        ]);
 
-        app(WhatsappSender::class)->send(
+        Queue::fake();
+
+        $message = app(WhatsappSender::class)->queue(
             $this->conversation(WhatsappConversationStatus::Active),
             'Oi',
         );
 
+        (new SendWhatsappMessageJob($message))->handle(app(WhatsappSender::class));
+
         $sent = EvolutionClient::fakeSentMessages();
-        $this->assertArrayNotHasKey('delay', $sent[0]);
+
+        $this->assertGreaterThanOrEqual(2400, $sent[0]['delay']);
+        $this->assertLessThanOrEqual(3600, $sent[0]['delay']);
     }
 
     public function test_sender_falls_back_to_a_generated_key_when_the_api_omits_it(): void
@@ -157,12 +168,16 @@ class WhatsappEdgeCasesTest extends TestCase
 
         $this->app->instance(EvolutionClient::class, $client);
 
-        $message = app(WhatsappSender::class)->send(
+        Queue::fake();
+
+        $message = app(WhatsappSender::class)->queue(
             $this->conversation(WhatsappConversationStatus::Active),
             'Oi',
         );
 
-        $this->assertStringStartsWith('outbound-', $message->message_key);
+        app(WhatsappSender::class)->deliver($message);
+
+        $this->assertStringStartsWith('outbound-', $message->refresh()->message_key);
     }
 
     public function test_contact_job_marks_the_conversation_failed_when_the_service_throws(): void

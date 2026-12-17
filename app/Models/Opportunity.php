@@ -98,8 +98,9 @@ class Opportunity extends Model
      * Opportunities of the user for the sales funnel board: eager-loads the
      * contact (including soft-deleted ones, so cards keep showing the name)
      * and orders by stage and position. Pre-qualification leads stay out of
-     * the funnel; only common (lead_status NULL) and qualified opportunities
-     * are returned.
+     * the funnel; common (lead_status NULL), qualified and lost opportunities
+     * are returned — a lead the agent rejected is marked `lost` in the funnel
+     * (and `reprovado` in the leads board), so it must show in "Perdido".
      *
      * @param  Builder<Opportunity>  $query
      * @return Builder<Opportunity>
@@ -115,7 +116,8 @@ class Opportunity extends Model
             ->where('user_id', $user->id)
             ->where(fn (Builder $leadFilter) => $leadFilter
                 ->whereNull('lead_status')
-                ->orWhere('lead_status', LeadCycleStatus::Qualified->value))
+                ->orWhere('lead_status', LeadCycleStatus::Qualified->value)
+                ->orWhere('stage', OpportunityStage::Lost->value))
             ->orderBy('stage')
             ->orderBy('position');
     }

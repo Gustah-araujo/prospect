@@ -11,6 +11,7 @@ use App\Enums\LeadCycleStatus;
 use App\Enums\OpportunityStage;
 use App\Enums\WhatsappConversationStatus;
 use App\Jobs\ProcessWhatsappTurnJob;
+use App\Jobs\SendWhatsappMessageJob;
 use App\Models\Contact;
 use App\Models\Opportunity;
 use App\Models\User;
@@ -19,11 +20,14 @@ use App\Notifications\LeadMarkedPotential;
 use App\Services\EvolutionClient;
 use App\Services\LeadCycleService;
 use App\Services\WhatsappConversationService;
+use App\Services\WhatsappSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\ObjectSchema;
 use Laravel\Ai\Tools\Request;
+use RuntimeException;
 use Tests\TestCase;
 use Throwable;
 
@@ -244,19 +248,38 @@ class WhatsappConversationTurnTest extends TestCase
         $this->assertNull($conversation->pending_since);
     }
 
-    public function test_process_turn_job_marks_the_conversation_failed_on_error(): void
+    public function test_process_turn_job_marks_the_conversation_failed_when_the_service_throws(): void
     {
-        $conversation = $this->activeConversation();
-        $conversation->forceFill(['target_jid' => ''])->save();
-        $this->inbound($conversation, 'Como funciona?');
+        $this->mock(WhatsappConversationService::class, function ($mock): void {
+            $mock->shouldReceive('runTurn')->andThrow(new RuntimeException('boom'));
+        });
 
-        ProcessWhatsappTurnJob::dispatch($conversation);
+        $conversation = $this->activeConversation();
+        $this->inbound($conversation, 'Oi');
+
+        (new ProcessWhatsappTurnJob($conversation))
+            ->handle(app(WhatsappConversationService::class));
 
         $conversation->refresh();
 
         $this->assertSame(WhatsappConversationStatus::Failed, $conversation->status);
         $this->assertNotNull($conversation->finished_at);
-        $this->assertNull($conversation->pending_since);
+    }
+
+    public function test_delivery_job_marks_the_message_failed_when_the_target_is_invalid(): void
+    {
+        Queue::fake();
+
+        $conversation = $this->activeConversation();
+
+        $message = app(WhatsappSender::class)->queue($conversation, 'Olá!');
+
+        $conversation->forceFill(['target_jid' => ''])->save();
+
+        (new SendWhatsappMessageJob($message))->handle(app(WhatsappSender::class));
+
+        $this->assertSame('failed', $message->refresh()->status);
+        $this->assertSame(WhatsappConversationStatus::Active, $conversation->refresh()->status);
     }
 
     public function test_mark_interested_tool_requires_a_reason(): void

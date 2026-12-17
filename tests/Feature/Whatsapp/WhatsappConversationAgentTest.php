@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Whatsapp;
 
 use App\Ai\Agents\WhatsappConversationAgent;
+use App\Ai\Tools\LoadSalesSkill;
 use App\Ai\Tools\MarkInterested;
 use App\Ai\Tools\MarkRejected;
 use App\Ai\Tools\SendWhatsappMessage;
@@ -91,10 +92,11 @@ class WhatsappConversationAgentTest extends TestCase
             $this->conversationFor(User::factory()->create()),
         ))->tools();
 
-        $this->assertCount(3, $tools);
+        $this->assertCount(4, $tools);
         $this->assertInstanceOf(SendWhatsappMessage::class, $tools[0]);
         $this->assertInstanceOf(MarkInterested::class, $tools[1]);
         $this->assertInstanceOf(MarkRejected::class, $tools[2]);
+        $this->assertInstanceOf(LoadSalesSkill::class, $tools[3]);
     }
 
     private function conversationFor(User $user): WhatsappConversation

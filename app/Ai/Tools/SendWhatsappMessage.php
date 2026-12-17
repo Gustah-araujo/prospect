@@ -42,11 +42,11 @@ class SendWhatsappMessage implements Tool
             'text' => ['required', 'string', 'max:2000'],
         ]);
 
-        $message = app(WhatsappSender::class)->send($this->conversation, $data['text']);
+        $message = app(WhatsappSender::class)->queue($this->conversation, $data['text']);
 
         $this->sent = true;
 
-        return 'Mensagem enviada: '.$message->body;
+        return 'Mensagem enfileirada para envio: '.$message->body;
     }
 
     public function schema(JsonSchema $schema): array

@@ -85,7 +85,7 @@ class ScriptedWhatsappAgent implements Agent, Conversational, HasTools
         $text = is_string($prompt) ? $prompt : '';
 
         if ($text === WhatsappConversationService::START_MESSAGE) {
-            app(WhatsappSender::class)->send($this->conversation, self::OPENING_MESSAGE);
+            app(WhatsappSender::class)->queue($this->conversation, self::OPENING_MESSAGE);
 
             $summary = 'Mensagem de abertura enviada ao lead.';
         } else {
@@ -121,7 +121,7 @@ class ScriptedWhatsappAgent implements Agent, Conversational, HasTools
             return 'Lead marcado como interessado e conversa escalada.';
         }
 
-        app(WhatsappSender::class)->send($this->conversation, self::REPLY_MESSAGE);
+        app(WhatsappSender::class)->queue($this->conversation, self::REPLY_MESSAGE);
 
         return 'Resposta enviada ao lead.';
     }

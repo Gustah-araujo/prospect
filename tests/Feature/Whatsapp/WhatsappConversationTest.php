@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Whatsapp;
 
 use App\Enums\LeadCycleStatus;
+use App\Enums\OpportunityStage;
 use App\Enums\WhatsappConversationStatus;
 use App\Models\Contact;
 use App\Models\Opportunity;
@@ -220,5 +221,32 @@ class WhatsappConversationTest extends TestCase
             'body' => 'Olá, tenho interesse',
             'message_timestamp' => '2026-12-16 10:00:00',
         ]);
+    }
+
+    public function test_the_funnel_includes_a_lead_rejected_as_lost(): void
+    {
+        $user = User::factory()->create();
+
+        // A lead the agent rejected is `lost` in the funnel and `reprovado`
+        // in the leads board: it must show in the funnel's "Perdido" column.
+        $rejected = Opportunity::factory()
+            ->forContact(Contact::factory()->for($user)->create())
+            ->create([
+                'stage' => OpportunityStage::Lost,
+                'lead_status' => LeadCycleStatus::Rejected,
+            ]);
+
+        // A lead rejected before qualification (not lost) stays out.
+        $preQualificationRejected = Opportunity::factory()
+            ->forContact(Contact::factory()->for($user)->create())
+            ->create([
+                'stage' => OpportunityStage::New,
+                'lead_status' => LeadCycleStatus::Rejected,
+            ]);
+
+        $boardIds = Opportunity::query()->forBoard($user)->pluck('id')->all();
+
+        $this->assertContains($rejected->id, $boardIds);
+        $this->assertNotContains($preQualificationRejected->id, $boardIds);
     }
 }

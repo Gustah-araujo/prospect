@@ -168,29 +168,30 @@ const pollCardStatus = (title, expected, timeoutMs = 30000) => {
 };
 
 /**
- * Poll until the card is gone from the funnel board (the disinterest path
- * rejects the lead, which leaves `scopeForBoard`).
+ * Poll until the card lands in the given funnel column (the disinterest
+ * path rejects the lead, which moves it to the "Perdido" column).
  */
-const pollCardLeftFunnel = (title, timeoutMs = 30000) => {
+const pollCardInColumn = (title, stage, timeoutMs = 30000) => {
     const start = Date.now();
 
     const attempt = () => {
         if (Date.now() - start > timeoutMs) {
             throw new Error(
-                `Card "${title}" still in the funnel after ${timeoutMs}ms`,
+                `Card "${title}" not in column "${stage}" after ${timeoutMs}ms`,
             );
         }
 
         cy.reload();
 
         return cy.get('body').then(($body) => {
-            const present =
+            const inColumn =
                 $body
+                    .find(`[data-cy="column-${stage}"]`)
                     .find('[data-cy="opportunity-card"]')
                     .filter((_, element) => element.textContent.includes(title))
                     .length > 0;
 
-            if (!present) {
+            if (inColumn) {
                 return;
             }
 
@@ -263,7 +264,7 @@ describe('WhatsApp contact — interest (W3)', () => {
 });
 
 describe('WhatsApp contact — disinterest (W4)', () => {
-    it('injects a disinterest reply, the card leaves the funnel and the lead lands in "Reprovado"', () => {
+    it('injects a disinterest reply, the card moves to "Perdido" and the lead lands in "Reprovado"', () => {
         const name = `W4 Lead ${Date.now()}`;
         const phone = '5511988887777';
 
@@ -281,9 +282,10 @@ describe('WhatsApp contact — disinterest (W4)', () => {
                 message_key: `3EB0-${Date.now()}-W4`,
             });
 
-            // WA-06: the lead is rejected as lost, so it leaves the funnel
-            // board (scopeForBoard keeps only plain/qualified leads).
-            pollCardLeftFunnel(name);
+            // WA-06 + ajuste: the lead is rejected as lost — it moves to the
+            // funnel's "Perdido" column (scopeForBoard includes stage=lost)
+            // and stays in the leads board as "Reprovado".
+            pollCardInColumn(name, 'lost');
 
             cy.get('[data-cy="nav-leads"]').click();
             cy.url().should('match', /\/leads/);

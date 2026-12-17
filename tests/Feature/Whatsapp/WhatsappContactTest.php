@@ -9,6 +9,7 @@ use App\Ai\Tools\SendWhatsappMessage;
 use App\Enums\LeadCycleStatus;
 use App\Enums\OpportunityStage;
 use App\Enums\WhatsappConversationStatus;
+use App\Jobs\SendWhatsappMessageJob;
 use App\Jobs\StartWhatsappContactJob;
 use App\Models\AgentConfig;
 use App\Models\Contact;
@@ -281,32 +282,51 @@ class WhatsappContactTest extends TestCase
         Queue::assertNotPushed(StartWhatsappContactJob::class);
     }
 
-    public function test_sender_sends_through_the_evolution_fake_and_persists_the_outbound_message(): void
+    public function test_sender_queues_the_outbound_message_and_the_delivery_job_sends_it(): void
     {
-        config(['whatsapp.reply_delay_seconds' => 2]);
+        config([
+            'whatsapp.typing_min_seconds' => 2,
+            'whatsapp.typing_max_seconds' => 2,
+        ]);
+
+        $target = '5511988887777';
 
         $user = User::factory()->create();
         $lead = $this->qualifiedLead($user);
         $conversation = WhatsappConversation::factory()->forOpportunity($lead)->create([
             'status' => WhatsappConversationStatus::Queued,
-            'target_jid' => '5511988887777',
+            'target_jid' => $target,
         ]);
 
-        $message = app(WhatsappSender::class)->send($conversation, 'Olá, tudo bem?');
+        Queue::fake();
+
+        $message = app(WhatsappSender::class)->queue($conversation, 'Olá, tudo bem?');
 
         $this->assertTrue($message->from_me);
         $this->assertSame('Olá, tudo bem?', $message->body);
-        $this->assertSame('sent', $message->status);
+        $this->assertSame('queued', $message->status);
         $this->assertNotNull($message->message_timestamp);
-        $this->assertSame('5511988887777', $conversation->refresh()->target_jid);
+        $this->assertSame($target, $conversation->refresh()->target_jid);
+
+        Queue::assertPushed(
+            SendWhatsappMessageJob::class,
+            fn (SendWhatsappMessageJob $job): bool => $job->message->is($message),
+        );
+
+        (new SendWhatsappMessageJob($message))->handle(app(WhatsappSender::class));
+
+        $message->refresh();
+
+        $this->assertSame('sent', $message->status);
 
         $sent = EvolutionClient::fakeSentMessages();
 
-        $this->assertSame('5511988887777', $sent[0]['number']);
+        $this->assertSame($target, $sent[0]['number']);
         $this->assertSame('Olá, tudo bem?', $sent[0]['text']);
         $this->assertSame($conversation->whatsappNumber->instance_name, $sent[0]['instance']);
-        // The configured reply delay reaches the Evolution payload.
-        $this->assertSame(2000, $sent[0]['delay']);
+        // The typing delay is within the configured 2s window (±20% jitter).
+        $this->assertGreaterThanOrEqual(1600, $sent[0]['delay']);
+        $this->assertLessThanOrEqual(2400, $sent[0]['delay']);
     }
 
     public function test_sender_applies_the_phone_override_and_persists_the_new_target_jid(): void
@@ -320,19 +340,22 @@ class WhatsappContactTest extends TestCase
             'target_jid' => '5511988887777',
         ]);
 
-        app(WhatsappSender::class)->send($conversation, 'Olá!');
+        $message = app(WhatsappSender::class)->queue($conversation, 'Olá!');
+
+        (new SendWhatsappMessageJob($message))->handle(app(WhatsappSender::class));
 
         $this->assertSame('5511900001111', $conversation->refresh()->target_jid);
         $this->assertSame('5511900001111', EvolutionClient::fakeSentMessages()[0]['number']);
     }
 
-    public function test_sender_posts_the_delay_to_the_evolution_api(): void
+    public function test_sender_posts_the_typing_delay_to_the_evolution_api(): void
     {
         config([
             'services.evolution.fake' => false,
             'services.evolution.base_url' => 'http://evolution.test',
             'services.evolution.resolve_url' => null,
-            'whatsapp.reply_delay_seconds' => 2,
+            'whatsapp.typing_min_seconds' => 2,
+            'whatsapp.typing_max_seconds' => 2,
         ]);
 
         Http::fake([
@@ -348,19 +371,31 @@ class WhatsappContactTest extends TestCase
             'target_jid' => '5511988887777',
         ]);
 
-        app(WhatsappSender::class)->send($conversation, 'Olá!');
+        Queue::fake();
 
-        Http::assertSent(fn (ClientRequest $request): bool => $request->url() === 'http://evolution.test/message/sendText/'.$conversation->whatsappNumber->instance_name
-            && $request->data() === [
-                'number' => '5511988887777',
-                'text' => 'Olá!',
-                'delay' => 2000,
-            ]);
+        $message = app(WhatsappSender::class)->queue($conversation, 'Olá!');
+
+        app(WhatsappSender::class)->deliver($message);
+
+        Http::assertSent(function (ClientRequest $request): bool {
+            if (! str_starts_with($request->url(), 'http://evolution.test/message/sendText/')) {
+                return false;
+            }
+
+            $data = $request->data();
+
+            return $data['number'] === '5511988887777'
+                && $data['text'] === 'Olá!'
+                && $data['delay'] >= 1600
+                && $data['delay'] <= 2400;
+        });
     }
 
     public function test_start_sends_the_scripted_opening_and_moves_the_conversation_to_active(): void
     {
         config(['whatsapp.fake' => true]);
+
+        Queue::fake();
 
         $user = User::factory()->create();
         $lead = $this->qualifiedLead($user);
@@ -378,9 +413,14 @@ class WhatsappContactTest extends TestCase
 
         $outbound = $conversation->messages()->where('from_me', true)->sole();
 
+        // The opening is queued (async); the delivery job sends it later.
         $this->assertSame(ScriptedWhatsappAgent::OPENING_MESSAGE, $outbound->body);
-        $this->assertSame('sent', $outbound->status);
+        $this->assertSame('queued', $outbound->status);
+        $this->assertSame([], EvolutionClient::fakeSentMessages());
 
+        (new SendWhatsappMessageJob($outbound))->handle(app(WhatsappSender::class));
+
+        $this->assertSame('sent', $outbound->refresh()->status);
         $this->assertSame('5511988887777', EvolutionClient::fakeSentMessages()[0]['number']);
     }
 
@@ -401,31 +441,31 @@ class WhatsappContactTest extends TestCase
         $this->assertSame([], EvolutionClient::fakeSentMessages());
     }
 
-    public function test_start_marks_the_conversation_failed_when_the_evolution_send_fails(): void
+    public function test_delivery_job_marks_the_message_failed_when_the_evolution_send_fails(): void
     {
         config([
-            'whatsapp.fake' => true,
             'services.evolution.fake' => false,
+            'services.evolution.base_url' => 'http://evolution.test',
+            'services.evolution.resolve_url' => null,
         ]);
 
         Http::fake([
-            '*' => Http::response(['message' => 'Evolution indisponível'], 503),
+            'http://evolution.test/*' => Http::response(['message' => 'Evolution indisponível'], 503),
         ]);
+
+        Queue::fake();
 
         $user = User::factory()->create();
         $lead = $this->qualifiedLead($user);
-        $conversation = WhatsappConversation::factory()->forOpportunity($lead)->create([
-            'status' => WhatsappConversationStatus::Queued,
-        ]);
+        $conversation = WhatsappConversation::factory()->forOpportunity($lead)->create();
 
-        app(WhatsappConversationService::class)->start($conversation);
+        $message = app(WhatsappSender::class)->queue($conversation, 'Olá!');
 
-        $conversation->refresh();
+        (new SendWhatsappMessageJob($message))->handle(app(WhatsappSender::class));
 
-        $this->assertSame(WhatsappConversationStatus::Failed, $conversation->status);
-        $this->assertNotNull($conversation->finished_at);
-        $this->assertStringContainsString('Evolution indisponível', (string) $conversation->summary);
-        $this->assertSame(0, $conversation->messages()->count());
+        $this->assertSame('failed', $message->refresh()->status);
+        // The conversation is untouched: the next inbound message can retry.
+        $this->assertSame(WhatsappConversationStatus::Active, $conversation->refresh()->status);
     }
 
     public function test_send_tool_allows_a_single_message_per_turn(): void
@@ -438,7 +478,7 @@ class WhatsappContactTest extends TestCase
 
         $confirmation = (string) $tool->handle(new Request(['text' => 'Olá, tudo bem?']));
 
-        $this->assertStringContainsString('Mensagem enviada', $confirmation);
+        $this->assertStringContainsString('Mensagem enfileirada', $confirmation);
         $this->assertSame(1, $conversation->messages()->where('from_me', true)->count());
 
         $this->expectException(ValidationException::class);
