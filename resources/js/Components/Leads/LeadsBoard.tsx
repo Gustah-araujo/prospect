@@ -254,7 +254,7 @@ export default function LeadsBoard({ leads, agentConfigComplete }: Props) {
         <>
             <div
                 data-cy="leads-board"
-                className="flex gap-4 overflow-x-auto pb-2"
+                className="flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2"
             >
                 {LEAD_CYCLE_STATUSES.map((status) => (
                     <LeadCycleColumn

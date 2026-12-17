@@ -51,7 +51,7 @@ export default function LeadCycleColumn({
             <div
                 ref={registerList}
                 data-cycle={status}
-                className="flex min-h-20 flex-col gap-2 p-2"
+                className="flex min-h-20 flex-1 flex-col gap-2 overflow-y-auto p-2"
             >
                 {leads.map((lead) => (
                     <LeadCard

@@ -54,7 +54,7 @@ export default function StageColumn({
             <div
                 ref={registerList}
                 data-stage={stage}
-                className="flex min-h-20 flex-col gap-2 p-2"
+                className="flex min-h-20 flex-1 flex-col gap-2 overflow-y-auto p-2"
             >
                 {opportunities.map((opportunity) => (
                     <OpportunityCard

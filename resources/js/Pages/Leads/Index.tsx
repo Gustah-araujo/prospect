@@ -24,7 +24,10 @@ export default function LeadsIndex({ leads }: Props) {
 
     return (
         <AuthenticatedLayout>
-            <div className="space-y-6">
+            {/* Full-height board: the wrapper is capped at the viewport minus
+                the header (h-14) and the main padding (p-6), so a column with
+                many cards scrolls internally instead of growing the page. */}
+            <div className="flex h-[calc(100dvh_-_3.5rem_-_3rem)] flex-col gap-6">
                 {!configComplete && <AgentConfigPendingAlert />}
 
                 <h1 className="text-3xl font-bold tracking-tight">Leads</h1>
