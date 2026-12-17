@@ -8,6 +8,9 @@ use App\Ai\Agents\WhatsappConversationAgent;
 use App\Ai\Tools\LoadSalesSkill;
 use App\Ai\Tools\MarkInterested;
 use App\Ai\Tools\MarkRejected;
+use App\Ai\Tools\RecordLeadNote;
+use App\Ai\Tools\ScheduleFollowUp;
+use App\Ai\Tools\ScheduleMessageToContact;
 use App\Ai\Tools\SendWhatsappMessage;
 use App\Enums\LeadCycleStatus;
 use App\Enums\OpportunityStage;
@@ -92,11 +95,14 @@ class WhatsappConversationAgentTest extends TestCase
             $this->conversationFor(User::factory()->create()),
         ))->tools();
 
-        $this->assertCount(4, $tools);
+        $this->assertCount(7, $tools);
         $this->assertInstanceOf(SendWhatsappMessage::class, $tools[0]);
         $this->assertInstanceOf(MarkInterested::class, $tools[1]);
         $this->assertInstanceOf(MarkRejected::class, $tools[2]);
-        $this->assertInstanceOf(LoadSalesSkill::class, $tools[3]);
+        $this->assertInstanceOf(ScheduleFollowUp::class, $tools[3]);
+        $this->assertInstanceOf(ScheduleMessageToContact::class, $tools[4]);
+        $this->assertInstanceOf(RecordLeadNote::class, $tools[5]);
+        $this->assertInstanceOf(LoadSalesSkill::class, $tools[6]);
     }
 
     private function conversationFor(User $user): WhatsappConversation

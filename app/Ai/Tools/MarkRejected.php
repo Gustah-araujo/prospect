@@ -33,7 +33,7 @@ class MarkRejected implements Tool
         ]);
 
         app(WhatsappConversationService::class)->reject(
-            $this->conversation->opportunity,
+            $this->conversation,
             $data['reason'],
         );
 

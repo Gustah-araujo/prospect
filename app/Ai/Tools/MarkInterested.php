@@ -33,7 +33,7 @@ class MarkInterested implements Tool
         ]);
 
         app(WhatsappConversationService::class)->escalate(
-            $this->conversation->opportunity,
+            $this->conversation,
             $data['reason'],
         );
 

@@ -44,6 +44,7 @@ class WhatsappContactService
         $conversation = DB::transaction(fn (): WhatsappConversation => WhatsappConversation::query()->create([
             'user_id' => $opportunity->user_id,
             'opportunity_id' => $opportunity->id,
+            'contact_id' => $opportunity->contact_id,
             'whatsapp_number_id' => $number->id,
             'status' => WhatsappConversationStatus::Queued,
             'target_jid' => $destination,
@@ -113,11 +114,13 @@ class WhatsappContactService
 
         $conversation = WhatsappConversation::query()
             ->where('opportunity_id', $opportunity->id)
+            ->where('contact_id', $opportunity->contact_id)
             ->first();
 
         if ($conversation !== null) {
-            // One conversation per opportunity, ever: a decided/failed
-            // conversation is never re-opened (the unique index backs it).
+            // One conversation per lead contact, ever: a decided/failed
+            // conversation is never re-opened. Other contacts the agent added
+            // (referrals) have their own conversations.
             throw ValidationException::withMessages([
                 'opportunity' => $conversation->status->isActive()
                     ? 'Este lead já está em conversa.'

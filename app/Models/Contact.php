@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -54,6 +55,19 @@ class Contact extends Model
     public function opportunities(): HasMany
     {
         return $this->hasMany(Opportunity::class);
+    }
+
+    /**
+     * Opportunities this contact is linked to through the pivot (as the
+     * original contact, a gatekeeper, a decision maker or a referral).
+     *
+     * @return BelongsToMany<Opportunity, $this>
+     */
+    public function linkedOpportunities(): BelongsToMany
+    {
+        return $this->belongsToMany(Opportunity::class, 'opportunity_contacts')
+            ->withPivot(['role', 'is_primary'])
+            ->withTimestamps();
     }
 
     /**

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Enums\WhatsappConversationStatus;
 use App\Models\Opportunity;
+use App\Models\WhatsappConversation;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -17,7 +20,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class OpportunityResource extends JsonResource
 {
     /**
-     * @return array{id: string, title: string, stage: string, lead_status: string|null, lead_reason: string|null, is_potential: bool, value: float|null, position: int, closed_at: string|null, created_at: string, contact: ContactResource, latest_enrichment_run: LeadEnrichmentRunResource|null, whatsapp_conversation: WhatsappConversationResource|null}
+     * @return array{id: string, title: string, stage: string, lead_status: string|null, lead_reason: string|null, is_potential: bool, value: float|null, position: int, closed_at: string|null, created_at: string, contact: ContactResource, latest_enrichment_run: LeadEnrichmentRunResource|null, whatsapp_conversation: WhatsappConversationResource|null, whatsapp_conversations_count: int|null, notes: AnonymousResourceCollection}
      */
     public function toArray(Request $request): array
     {
@@ -51,10 +54,35 @@ class OpportunityResource extends JsonResource
             ),
             // Nested-model rule: the WhatsApp conversation is wrapped in its
             // own Resource and only present when the board query eager-loaded
-            // it (null when the lead was never contacted).
-            'whatsapp_conversation' => new WhatsappConversationResource(
-                $this->whenLoaded('whatsappConversation')
-            ),
+            // the conversations (null when the lead was never contacted).
+            'whatsapp_conversation' => $this->primaryConversation(),
+            'whatsapp_conversations_count' => $opportunity->relationLoaded('whatsappConversations')
+                ? $opportunity->whatsappConversations->count()
+                : null,
+            // The agent's dossier thread (what it did, what is pending).
+            'notes' => OpportunityNoteResource::collection($this->whenLoaded('notes')),
         ];
+    }
+
+    /**
+     * The conversation the card should surface: an escalated one when any
+     * exists (the human must act), otherwise the primary contact's, otherwise
+     * the first. Null when the lead was never contacted.
+     */
+    private function primaryConversation(): ?WhatsappConversationResource
+    {
+        if (! $this->resource->relationLoaded('whatsappConversations')) {
+            return null;
+        }
+
+        $conversations = $this->resource->whatsappConversations;
+
+        $conversation = $conversations->firstWhere('status', WhatsappConversationStatus::Escalated)
+            ?? $conversations->firstWhere('contact_id', $this->resource->contact_id)
+            ?? $conversations->first();
+
+        return $conversation instanceof WhatsappConversation
+            ? new WhatsappConversationResource($conversation)
+            : null;
     }
 }

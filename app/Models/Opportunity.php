@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -83,15 +84,48 @@ class Opportunity extends Model
     }
 
     /**
-     * The lead's WhatsApp conversation, if one was started. One conversation
-     * per lead (the unique index backs the HasOne); eager-loaded by the board
-     * scopes so cards can show the agent's status.
+     * The contacts linked to this lead: the original one plus any gatekeeper,
+     * decision maker or referral the agent added (`opportunity_contacts`).
      *
-     * @return HasOne<WhatsappConversation, $this>
+     * @return BelongsToMany<Contact, $this>
      */
-    public function whatsappConversation(): HasOne
+    public function contacts(): BelongsToMany
     {
-        return $this->hasOne(WhatsappConversation::class);
+        return $this->belongsToMany(Contact::class, 'opportunity_contacts')
+            ->withPivot(['role', 'is_primary'])
+            ->withTimestamps();
+    }
+
+    /**
+     * The agent's dossier for this lead: what it did, what is pending and what
+     * it learned. The agent appends to it and reads it back as memory.
+     *
+     * @return HasMany<OpportunityNote, $this>
+     */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(OpportunityNote::class)->orderBy('created_at');
+    }
+
+    /**
+     * The lead's WhatsApp conversations — one per linked contact.
+     *
+     * @return HasMany<WhatsappConversation, $this>
+     */
+    public function whatsappConversations(): HasMany
+    {
+        return $this->hasMany(WhatsappConversation::class);
+    }
+
+    /**
+     * The messages the agent scheduled for this lead (follow-ups, first
+     * contact with a referral).
+     *
+     * @return HasMany<WhatsappScheduledMessage, $this>
+     */
+    public function scheduledMessages(): HasMany
+    {
+        return $this->hasMany(WhatsappScheduledMessage::class);
     }
 
     /**
@@ -111,7 +145,8 @@ class Opportunity extends Model
             ->with([
                 'contact' => fn (BelongsTo $contactQuery) => $contactQuery
                     ->withoutGlobalScope(SoftDeletingScope::class),
-                'whatsappConversation',
+                'whatsappConversations',
+                'notes',
             ])
             ->where('user_id', $user->id)
             ->where(fn (Builder $leadFilter) => $leadFilter
@@ -142,7 +177,8 @@ class Opportunity extends Model
             ->with([
                 'contact' => fn (BelongsTo $contactQuery) => $contactQuery
                     ->withoutGlobalScope(SoftDeletingScope::class),
-                'whatsappConversation',
+                'whatsappConversations',
+                'notes',
             ])
             ->where('user_id', $user->id)
             ->whereIn('lead_status', array_map(

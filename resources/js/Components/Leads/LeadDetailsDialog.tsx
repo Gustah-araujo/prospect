@@ -11,7 +11,7 @@ import {
 import { LEAD_STATUS_LABELS } from '@/types/lead';
 import type { Contact } from '@/types/contact';
 import type { LeadEnrichmentRun } from '@/types/enrichment';
-import type { Opportunity } from '@/types/opportunity';
+import type { Opportunity, OpportunityNote } from '@/types/opportunity';
 
 interface Props {
     lead: Opportunity | null;
@@ -139,6 +139,45 @@ function BulletList({ title, items }: { title: string; items: string[] }) {
     );
 }
 
+function NotesSection({ notes }: { notes: OpportunityNote[] }) {
+    return (
+        <section data-cy="lead-details-notes" className="space-y-2">
+            <h3 className="text-sm font-medium text-muted-foreground">
+                Notas do agente
+            </h3>
+            {notes.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    Nenhuma anotação ainda.
+                </p>
+            ) : (
+                <ul className="space-y-2">
+                    {notes.map((note) => (
+                        <li
+                            key={note.id}
+                            className="rounded-md border bg-muted/30 p-2"
+                        >
+                            <p className="whitespace-pre-wrap text-sm">
+                                {note.body}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {note.author === 'agent'
+                                    ? 'Agente'
+                                    : note.author === 'user'
+                                      ? 'Você'
+                                      : 'Sistema'}{' '}
+                                ·{' '}
+                                {new Date(note.created_at).toLocaleString(
+                                    'pt-BR',
+                                )}
+                            </p>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+}
+
 function ContactSection({ contact }: { contact: Contact }) {
     return (
         <section data-cy="lead-details-contact" className="space-y-1">
@@ -225,6 +264,7 @@ export default function LeadDetailsDialog({ lead, open, onOpenChange }: Props) {
                 <div className="space-y-5">
                     <ReasonSection reason={reason} />
                     {run && <DossierSection run={run} />}
+                    {lead?.notes && <NotesSection notes={lead.notes} />}
                     {lead?.contact && <ContactSection contact={lead.contact} />}
                 </div>
 

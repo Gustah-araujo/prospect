@@ -215,7 +215,7 @@ class WhatsappConversationTurnTest extends TestCase
         $conversation = $this->activeConversation();
 
         app(WhatsappConversationService::class)->escalate(
-            $conversation->opportunity,
+            $conversation,
             'O lead demonstrou interesse.',
         );
 

@@ -88,7 +88,7 @@ class WhatsappInterestEmailTest extends TestCase
         $conversation = $this->activeConversation($user);
 
         app(WhatsappConversationService::class)->escalate(
-            $conversation->opportunity,
+            $conversation,
             'O lead demonstrou interesse.',
         );
 
@@ -108,7 +108,7 @@ class WhatsappInterestEmailTest extends TestCase
         $conversation = $this->activeConversation($user);
         $lead = $conversation->opportunity;
 
-        app(WhatsappConversationService::class)->escalate($lead, 'O lead demonstrou interesse.');
+        app(WhatsappConversationService::class)->escalate($conversation, 'O lead demonstrou interesse.');
 
         Notification::assertSentTo(
             $user,
@@ -143,7 +143,7 @@ class WhatsappInterestEmailTest extends TestCase
         $conversation = $this->activeConversation($user);
 
         app(WhatsappConversationService::class)->escalate(
-            $conversation->opportunity,
+            $conversation,
             'O lead demonstrou interesse.',
         );
 

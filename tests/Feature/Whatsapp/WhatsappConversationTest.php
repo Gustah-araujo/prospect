@@ -125,18 +125,22 @@ class WhatsappConversationTest extends TestCase
         $this->assertEqualsCanonicalizing([$queued->id, $active->id], $activeIds);
     }
 
-    public function test_opportunity_whatsapp_conversation_relation_resolves_and_is_one_to_one(): void
+    public function test_opportunity_has_many_whatsapp_conversations(): void
     {
         $conversation = WhatsappConversation::factory()->create();
         $opportunity = $conversation->opportunity;
 
-        $this->assertTrue($opportunity->whatsappConversation->is($conversation));
+        $this->assertTrue($opportunity->whatsappConversations->first()->is($conversation));
         $this->assertSame($opportunity->id, $conversation->opportunity_id);
+        $this->assertSame($opportunity->contact_id, $conversation->contact_id);
 
-        // One conversation per lead: the unique index backs the HasOne.
-        $this->expectException(QueryException::class);
+        // A lead can have several conversations — one per linked contact.
+        $otherContact = Contact::factory()->for($opportunity->user)->create();
+        WhatsappConversation::factory()
+            ->for($opportunity)
+            ->create(['contact_id' => $otherContact->id]);
 
-        WhatsappConversation::factory()->forOpportunity($opportunity)->create();
+        $this->assertSame(2, $opportunity->whatsappConversations()->count());
     }
 
     public function test_deleting_a_conversation_deletes_its_messages(): void
@@ -172,12 +176,12 @@ class WhatsappConversationTest extends TestCase
         $board = Opportunity::query()->forBoard($user)->get();
         $leads = Opportunity::query()->forLeadsBoard($user)->get();
 
-        $board->each(fn (Opportunity $opportunity) => $this->assertTrue($opportunity->relationLoaded('whatsappConversation')));
-        $leads->each(fn (Opportunity $opportunity) => $this->assertTrue($opportunity->relationLoaded('whatsappConversation')));
+        $board->each(fn (Opportunity $opportunity) => $this->assertTrue($opportunity->relationLoaded('whatsappConversations')));
+        $leads->each(fn (Opportunity $opportunity) => $this->assertTrue($opportunity->relationLoaded('whatsappConversations')));
 
-        $this->assertTrue($board->find($qualified->id)->whatsappConversation->is($conversation));
-        $this->assertNull($board->find($common->id)->whatsappConversation);
-        $this->assertNull($leads->find($rejected->id)->whatsappConversation);
+        $this->assertTrue($board->find($qualified->id)->whatsappConversations->first()->is($conversation));
+        $this->assertCount(0, $board->find($common->id)->whatsappConversations);
+        $this->assertCount(0, $leads->find($rejected->id)->whatsappConversations);
     }
 
     public function test_message_belongs_to_a_conversation_and_dedups_by_key(): void

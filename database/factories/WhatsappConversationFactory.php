@@ -32,6 +32,9 @@ class WhatsappConversationFactory extends Factory
                     ->create())
                 ->create()
                 ->id,
+            'contact_id' => fn (array $attributes) => Opportunity::query()
+                ->whereKey($attributes['opportunity_id'])
+                ->value('contact_id'),
             'whatsapp_number_id' => fn (array $attributes) => WhatsappNumber::factory()
                 ->forUser(User::query()->whereKey((int) $attributes['user_id'])->firstOrFail())
                 ->connected()
@@ -67,6 +70,14 @@ class WhatsappConversationFactory extends Factory
     }
 
     /**
+     * Conversation paused until a scheduled follow-up fires.
+     */
+    public function waitingfollowup(): static
+    {
+        return $this->state(['status' => WhatsappConversationStatus::WaitingFollowUp]);
+    }
+
+    /**
      * Conversation escalated to the human.
      */
     public function escalated(): static
@@ -98,6 +109,7 @@ class WhatsappConversationFactory extends Factory
     {
         return $this->for($opportunity)->state(fn () => [
             'user_id' => $opportunity->user_id,
+            'contact_id' => $opportunity->contact_id,
             'whatsapp_number_id' => WhatsappNumber::factory()
                 ->forUser(User::findOrFail($opportunity->user_id))
                 ->connected()

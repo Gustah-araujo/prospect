@@ -77,7 +77,7 @@ class WhatsappEdgeCasesTest extends TestCase
         $agent = new ScriptedWhatsappAgent($this->conversation(WhatsappConversationStatus::Active));
 
         $this->assertStringContainsString('roteirizado', (string) $agent->instructions());
-        $this->assertCount(1, $agent->tools());
+        $this->assertCount(6, $agent->tools());
     }
 
     public function test_webhook_ignores_payloads_without_a_key_or_instance(): void

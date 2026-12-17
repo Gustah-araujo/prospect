@@ -6,6 +6,9 @@ namespace App\Ai\Agents;
 
 use App\Ai\Tools\MarkInterested;
 use App\Ai\Tools\MarkRejected;
+use App\Ai\Tools\RecordLeadNote;
+use App\Ai\Tools\ScheduleFollowUp;
+use App\Ai\Tools\ScheduleMessageToContact;
 use App\Ai\Tools\SendWhatsappMessage;
 use App\Models\WhatsappConversation;
 use App\Services\WhatsappConversationService;
@@ -46,7 +49,7 @@ class ScriptedWhatsappAgent implements Agent, Conversational, HasTools
      * Fixed pt-BR opening, grounded on the owner's service/niches/tone by the
      * real agent — this one only rehearses the flow.
      */
-    public const OPENING_MESSAGE = 'Olá! Tudo bem? Aqui é o assistente do Prospect. Vi o seu perfil e acredito que podemos ajudar o seu negócio. Posso te contar como funciona?';
+    public const OPENING_MESSAGE = 'Olá! Aqui é o assistente do Prospect. Posso conversar com você por um minuto?';
 
     public const REPLY_MESSAGE = 'Entendi! Vou conversar com o responsável pelo atendimento e já te retorno por aqui.';
 
@@ -64,6 +67,11 @@ class ScriptedWhatsappAgent implements Agent, Conversational, HasTools
     {
         return [
             new SendWhatsappMessage($this->conversation),
+            new MarkInterested($this->conversation),
+            new MarkRejected($this->conversation),
+            new ScheduleFollowUp($this->conversation),
+            new ScheduleMessageToContact($this->conversation),
+            new RecordLeadNote($this->conversation),
         ];
     }
 
@@ -96,10 +104,11 @@ class ScriptedWhatsappAgent implements Agent, Conversational, HasTools
     }
 
     /**
-     * Deterministic E2E script: interest keywords escalate through
-     * MarkInterested, disinterest keywords reject through MarkRejected, and
-     * anything else gets the canned reply. Disinterest is checked first so
-     * "sem interesse" / "não tenho interesse" never reads as interest.
+     * Deterministic E2E script: disinterest rejects, a referral schedules the
+     * first message to the new contact, a "later" answer schedules a follow-up,
+     * interest escalates through MarkInterested, and anything else gets the
+     * canned reply. Disinterest is checked first so "sem interesse" never
+     * reads as interest.
      */
     private function decide(string $text): string
     {
@@ -111,6 +120,29 @@ class ScriptedWhatsappAgent implements Agent, Conversational, HasTools
             ]));
 
             return 'Lead reprovado e conversa encerrada.';
+        }
+
+        // Referral: the person does not decide and passes another contact.
+        if (preg_match('/\b(?:chefe|responsav[ée]l|n[ãa]o decido|quem decide|gerente|dono)\b/u', $normalized) === 1
+            && preg_match('/\b(?:contato|telefone|n[uu]mero|passar|falar com|aqui[ée]?)\b/u', $normalized) === 1
+        ) {
+            (new ScheduleMessageToContact($this->conversation))->handle(new Request([
+                'name' => 'Contato indicado',
+                'phone' => '5511999999999',
+                'note' => 'Indicação recebida no WhatsApp.',
+            ]));
+
+            return 'Indicação registrada e mensagem agendada para o novo contato.';
+        }
+
+        // No decision now, but no refusal: schedule a follow-up.
+        if (preg_match('/\b(?:depois|daqui|ocupa|agora n[ãa]o|falo depois|mais tarde)\b/u', $normalized) === 1) {
+            (new ScheduleFollowUp($this->conversation))->handle(new Request([
+                'days' => 7,
+                'note' => 'Follow-up combinado no WhatsApp.',
+            ]));
+
+            return 'Follow-up agendado.';
         }
 
         if (preg_match('/\b(?:interesse|interessad[oa]|sim|quero)\b/u', $normalized) === 1) {

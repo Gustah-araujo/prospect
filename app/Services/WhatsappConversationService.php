@@ -7,11 +7,19 @@ namespace App\Services;
 use App\Ai\Agents\ScriptedWhatsappAgent;
 use App\Ai\Agents\WhatsappConversationAgent;
 use App\Enums\WhatsappConversationStatus;
+use App\Enums\WhatsappScheduledMessageKind;
+use App\Enums\WhatsappScheduledMessageStatus;
+use App\Jobs\ProcessWhatsappScheduledMessageJob;
+use App\Models\Contact;
 use App\Models\Opportunity;
+use App\Models\OpportunityContact;
+use App\Models\OpportunityNote;
 use App\Models\User;
 use App\Models\WhatsappConversation;
 use App\Models\WhatsappMessage;
+use App\Models\WhatsappScheduledMessage;
 use App\Notifications\WhatsappInterestEmail;
+use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -139,8 +147,10 @@ class WhatsappConversationService
      * escalated with the agent's reason. The in-app database notification
      * comes from `markPotential` and stays intact.
      */
-    public function escalate(Opportunity $opportunity, string $reason): void
+    public function escalate(WhatsappConversation $conversation, string $reason): void
     {
+        $opportunity = $conversation->opportunity;
+
         // The in-app database notification comes from `markPotential`; the
         // generic Potencial e-mail is suppressed here because this path sends
         // the more specific WhatsappInterestEmail below.
@@ -155,36 +165,226 @@ class WhatsappConversationService
 
         $owner->notify(new WhatsappInterestEmail($opportunity));
 
-        $conversation = $opportunity->whatsappConversation;
-
-        if ($conversation instanceof WhatsappConversation) {
-            $conversation->forceFill([
-                'status' => WhatsappConversationStatus::Escalated->value,
-                'decision_reason' => $reason,
-                'decided_at' => now(),
-                'finished_at' => now(),
-            ])->save();
-        }
+        $conversation->forceFill([
+            'status' => WhatsappConversationStatus::Escalated->value,
+            'decision_reason' => $reason,
+            'decided_at' => now(),
+            'finished_at' => now(),
+        ])->save();
     }
 
     /**
      * Close the lead as lost: reject it in the cycle (reason included) and
      * close the conversation as rejected.
      */
-    public function reject(Opportunity $opportunity, string $reason): void
+    public function reject(WhatsappConversation $conversation, string $reason): void
     {
-        LeadCycleService::rejectAsLost($opportunity, $reason);
+        LeadCycleService::rejectAsLost($conversation->opportunity, $reason);
 
-        $conversation = $opportunity->whatsappConversation;
+        $conversation->forceFill([
+            'status' => WhatsappConversationStatus::Rejected->value,
+            'decision_reason' => $reason,
+            'decided_at' => now(),
+            'finished_at' => now(),
+        ])->save();
+    }
 
-        if ($conversation instanceof WhatsappConversation) {
-            $conversation->forceFill([
-                'status' => WhatsappConversationStatus::Rejected->value,
-                'decision_reason' => $reason,
-                'decided_at' => now(),
-                'finished_at' => now(),
-            ])->save();
+    /**
+     * Schedule a follow-up with the same contact: the conversation pauses as
+     * `waiting_follow_up` and a delayed job runs the agent turn at `run_at`.
+     */
+    public function scheduleFollowUp(WhatsappConversation $conversation, int $days, ?string $note = null): WhatsappScheduledMessage
+    {
+        $opportunity = $conversation->opportunity;
+        $runAt = now()->addDays(max(1, $days));
+
+        if (is_string($note) && trim($note) !== '') {
+            $this->recordNote($conversation, trim($note));
         }
+
+        $scheduled = WhatsappScheduledMessage::query()->create([
+            'user_id' => $opportunity->user_id,
+            'opportunity_id' => $opportunity->id,
+            'contact_id' => $conversation->contact_id,
+            'whatsapp_conversation_id' => $conversation->id,
+            'kind' => WhatsappScheduledMessageKind::FollowUp,
+            'prompt' => 'Faça um follow-up com este lead: retome o assunto com naturalidade, '
+                .'considerando o que já aconteceu e o dossiê.',
+            'run_at' => $runAt,
+            'status' => WhatsappScheduledMessageStatus::Scheduled,
+        ]);
+
+        $conversation->forceFill(['status' => WhatsappConversationStatus::WaitingFollowUp->value])->save();
+
+        ProcessWhatsappScheduledMessageJob::dispatch($scheduled)->delay($runAt);
+
+        return $scheduled;
+    }
+
+    /**
+     * Schedule the first message to another contact a referral pointed to:
+     * links the contact to the lead (pivot) and creates its conversation,
+     * whose opening turn runs at the scheduled time.
+     */
+    public function scheduleMessageToContact(
+        WhatsappConversation $conversation,
+        string $name,
+        ?string $phone,
+        ?string $note = null,
+    ): ?WhatsappConversation {
+        $opportunity = $conversation->opportunity;
+        $contact = $this->resolveContact($opportunity, $name, $phone);
+
+        if (! $contact instanceof Contact) {
+            return null;
+        }
+
+        OpportunityContact::query()->firstOrCreate(
+            ['opportunity_id' => $opportunity->id, 'contact_id' => $contact->id],
+            ['role' => 'referral', 'is_primary' => false],
+        );
+
+        if (is_string($note) && trim($note) !== '') {
+            $this->recordNote(
+                $conversation,
+                trim($note).' Novo contato: '.$contact->name.($contact->phone ? ' ('.$contact->phone.')' : '').'.',
+            );
+        }
+
+        $target = $this->destinationFor($contact);
+
+        if ($target === null) {
+            return null;
+        }
+
+        $newConversation = WhatsappConversation::query()->create([
+            'user_id' => $opportunity->user_id,
+            'opportunity_id' => $opportunity->id,
+            'contact_id' => $contact->id,
+            'whatsapp_number_id' => $conversation->whatsapp_number_id,
+            'status' => WhatsappConversationStatus::Queued,
+            'target_jid' => $target,
+        ]);
+
+        $runAt = now()->addMinute();
+
+        $scheduled = WhatsappScheduledMessage::query()->create([
+            'user_id' => $opportunity->user_id,
+            'opportunity_id' => $opportunity->id,
+            'contact_id' => $contact->id,
+            'whatsapp_conversation_id' => $newConversation->id,
+            'kind' => WhatsappScheduledMessageKind::NewContact,
+            'prompt' => self::START_MESSAGE,
+            'run_at' => $runAt,
+            'status' => WhatsappScheduledMessageStatus::Scheduled,
+        ]);
+
+        ProcessWhatsappScheduledMessageJob::dispatch($scheduled)->delay($runAt);
+
+        return $newConversation;
+    }
+
+    /**
+     * Append an entry to the lead's dossier (the agent's memory + the owner's
+     * visibility).
+     */
+    public function recordNote(WhatsappConversation $conversation, string $body): OpportunityNote
+    {
+        return OpportunityNote::query()->create([
+            'user_id' => $conversation->user_id,
+            'opportunity_id' => $conversation->opportunity_id,
+            'author' => OpportunityNote::AUTHOR_AGENT,
+            'body' => $body,
+        ]);
+    }
+
+    /**
+     * Run the agent turn of a scheduled message (a follow-up). The conversation
+     * becomes active again for the turn; the agent may reply or schedule
+     * another follow-up.
+     */
+    public function runScheduledTurn(WhatsappConversation $conversation, string $prompt): void
+    {
+        if (! $this->beginTurn($conversation)) {
+            return;
+        }
+
+        try {
+            $conversation->refresh();
+
+            if (! $conversation->status->isActive()) {
+                return;
+            }
+
+            if ($conversation->status === WhatsappConversationStatus::WaitingFollowUp) {
+                $conversation->forceFill(['status' => WhatsappConversationStatus::Active->value])->save();
+            }
+
+            $response = $this->agent($conversation)
+                ->continueOrStart($conversation->conversation_id, as: $conversation->user)
+                ->prompt($prompt, provider: 'opencode');
+
+            $conversation->refresh();
+
+            $updates = [
+                'turn_count' => $conversation->turn_count + 1,
+                'summary' => mb_substr((string) $response, 0, 1000),
+            ];
+
+            $conversationId = $response->conversationId;
+
+            if (is_string($conversationId) && $conversationId !== '' && $conversationId !== $conversation->conversation_id) {
+                $updates['conversation_id'] = $conversationId;
+            }
+
+            $conversation->forceFill($updates)->save();
+        } finally {
+            $this->clearTurn($conversation);
+        }
+    }
+
+    /**
+     * The contact a referral pointed to: reuse the owner's contact with the
+     * same phone, otherwise create it.
+     */
+    private function resolveContact(Opportunity $opportunity, string $name, ?string $phone): ?Contact
+    {
+        $name = trim($name);
+
+        if ($name === '') {
+            return null;
+        }
+
+        $normalized = PhoneNumber::normalize($phone);
+
+        if ($normalized !== null) {
+            $existing = Contact::query()
+                ->where('user_id', $opportunity->user_id)
+                ->where('phone', 'like', '%'.$normalized)
+                ->first();
+
+            if ($existing instanceof Contact) {
+                return $existing;
+            }
+        }
+
+        return Contact::query()->create([
+            'user_id' => $opportunity->user_id,
+            'name' => $name,
+            'phone' => $normalized,
+        ]);
+    }
+
+    /**
+     * The destination for a contact: the global override when set, otherwise
+     * the contact's phone, normalized.
+     */
+    private function destinationFor(Contact $contact): ?string
+    {
+        $override = config('whatsapp.phone_override');
+        $raw = is_string($override) && $override !== '' ? $override : $contact->phone;
+
+        return PhoneNumber::normalize($raw);
     }
 
     /**

@@ -30,6 +30,13 @@ export function isTerminalStage(stage: OpportunityStage): boolean {
 }
 
 /** Shape delivered by `OpportunityResource` as the flat board prop. */
+export interface OpportunityNote {
+    id: string;
+    author: 'agent' | 'system' | 'user';
+    body: string;
+    created_at: string;
+}
+
 export interface Opportunity {
     id: string; // UUID
     title: string;
@@ -49,6 +56,9 @@ export interface Opportunity {
     // WhatsApp conversation started from the card (WA-01/WA-07); null until the
     // lead is contacted. Drives the "Contactar" button and the status badge.
     whatsapp_conversation: WhatsappConversation | null;
+    whatsapp_conversations_count: number | null;
+    /** The agent's dossier thread (what it did, what is pending). */
+    notes: OpportunityNote[];
 }
 
 export type OpportunityColumns = Record<OpportunityStage, Opportunity[]>;

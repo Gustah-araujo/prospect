@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property int $user_id
  * @property string $opportunity_id
+ * @property string|null $contact_id
  * @property string $whatsapp_number_id
  * @property WhatsappConversationStatus $status
  * @property string $target_jid
@@ -39,6 +40,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'user_id',
     'opportunity_id',
+    'contact_id',
     'whatsapp_number_id',
     'status',
     'target_jid',
@@ -66,6 +68,12 @@ class WhatsappConversation extends Model
     public function opportunity(): BelongsTo
     {
         return $this->belongsTo(Opportunity::class);
+    }
+
+    /** @return BelongsTo<Contact, $this> */
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class);
     }
 
     /** @return BelongsTo<WhatsappNumber, $this> */
