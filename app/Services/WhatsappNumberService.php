@@ -75,7 +75,7 @@ class WhatsappNumberService
             app(EvolutionClient::class)->setWebhook(
                 $number->instance_name,
                 $url,
-                ['messages.upsert'],
+                ['MESSAGES_UPSERT'],
                 true,
                 ['X-Webhook-Token' => is_string($token) ? $token : ''],
             );

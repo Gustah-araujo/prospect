@@ -47,7 +47,7 @@ class WhatsappWebhookConfigTest extends TestCase
         $this->assertSame([
             'url' => 'https://prospect.test/webhooks/evolution',
             'enabled' => true,
-            'events' => ['messages.upsert'],
+            'events' => ['MESSAGES_UPSERT'],
             'headers' => ['X-Webhook-Token' => 'segredo'],
         ], EvolutionClient::fakeWebhook($number->instance_name)['webhook']);
     }
@@ -113,7 +113,7 @@ class WhatsappWebhookConfigTest extends TestCase
             $this->assertNotNull($webhook);
             $this->assertSame('https://prospect.test/webhooks/evolution', $webhook['webhook']['url']);
             $this->assertTrue($webhook['webhook']['enabled']);
-            $this->assertSame(['messages.upsert'], $webhook['webhook']['events']);
+            $this->assertSame(['MESSAGES_UPSERT'], $webhook['webhook']['events']);
             $this->assertSame(['X-Webhook-Token' => 'segredo'], $webhook['webhook']['headers']);
         }
 
@@ -142,7 +142,7 @@ class WhatsappWebhookConfigTest extends TestCase
 
         $this->artisan('whatsapp:configure-webhook')
             ->expectsOutputToContain('Webhooks configurados: 1 sucesso(s), 1 falha(s).')
-            ->expectsOutputToContain('Falha ao configurar o webhook do número')
+            ->expectsOutputToContain('Webhook não configurado para')
             ->assertFailed();
 
         Http::assertSent(fn (ClientRequest $request): bool => str_contains($request->url(), '/webhook/set/bad-instance'));

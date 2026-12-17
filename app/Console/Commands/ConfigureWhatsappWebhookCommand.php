@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Enums\WhatsappNumberStatus;
 use App\Models\WhatsappNumber;
 use App\Services\EvolutionClient;
+use App\Services\EvolutionException;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -44,18 +45,25 @@ class ConfigureWhatsappWebhookCommand extends Command
                 $client->setWebhook(
                     $number->instance_name,
                     $url,
-                    ['messages.upsert'],
+                    ['MESSAGES_UPSERT'],
                     true,
                     ['X-Webhook-Token' => is_string($token) ? $token : ''],
                 );
 
                 $successes++;
+            } catch (EvolutionException $exception) {
+                // Expected: the instance no longer exists in the Evolution
+                // API (e.g. a leftover test number). Warn without a stack
+                // trace and keep going.
+                $failures++;
+
+                $this->warn("Webhook não configurado para {$number->label} ({$number->instance_name}): {$exception->getMessage()}");
             } catch (Throwable $exception) {
                 $failures++;
 
                 report($exception);
 
-                $this->error("Falha ao configurar o webhook do número {$number->label} ({$number->instance_name}).");
+                $this->error("Erro inesperado ao configurar o webhook de {$number->label} ({$number->instance_name}): {$exception->getMessage()}");
             }
         }
 

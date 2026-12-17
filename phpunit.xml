@@ -36,5 +36,9 @@
         <env name="SCRAPER_RESOLVE_URL" value=""/>
         <env name="EVOLUTION_FAKE" value="true"/>
         <env name="AI_WHATSAPP_FAKE" value="true"/>
+        <env name="WHATSAPP_PHONE_OVERRIDE" value=""/>
+        <env name="WHATSAPP_WEBHOOK_URL" value="http://nginx/webhooks/evolution"/>
+        <env name="WHATSAPP_WEBHOOK_TOKEN" value="testing-webhook-token"/>
+        <env name="WHATSAPP_REPLY_DELAY" value="0"/>
     </php>
 </phpunit>
