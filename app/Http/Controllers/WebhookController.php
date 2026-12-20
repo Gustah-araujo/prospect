@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\WhatsappWebhookService;
+use App\Support\BackgroundLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,7 +30,17 @@ class WebhookController extends Controller
             abort(401);
         }
 
-        app(WhatsappWebhookService::class)->handle($request->all());
+        $payload = $request->all();
+
+        BackgroundLogger::event('webhook.evolution.received', [
+            'actor' => 'webhook',
+            'ip' => $request->ip(),
+            'event' => $payload['event'] ?? null,
+            'instance' => $payload['instance'] ?? null,
+            'bytes' => strlen($request->getContent()),
+        ]);
+
+        app(WhatsappWebhookService::class)->handle($payload);
 
         return response()->json(['status' => 'ok']);
     }

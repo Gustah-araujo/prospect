@@ -1,6 +1,8 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
+use Monolog\Handler\RotatingFileHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
 use Monolog\Processor\PsrLogMessageProcessor;
@@ -63,6 +65,32 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+        ],
+
+        // Structured background activity (jobs, scheduler, webhooks, AI turns).
+        // JSON Lines, one object per line, so an external collector can ingest it
+        // (OpenObserve, Grafana Loki, etc.) without parsing free-form text.
+        'background' => [
+            'driver' => 'monolog',
+            'handler' => RotatingFileHandler::class,
+            'handler_with' => [
+                'filename' => storage_path('logs/background.log'),
+                'maxFiles' => (int) env('LOG_BACKGROUND_DAYS', 14),
+            ],
+            'formatter' => JsonFormatter::class,
+            'level' => env('LOG_BACKGROUND_LEVEL', 'info'),
+        ],
+
+        // Same JSON stream on stderr: the Docker `json-file` driver captures it,
+        // which is the simplest hand-off to a log collector later.
+        'background_stderr' => [
+            'driver' => 'monolog',
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => 'php://stderr',
+            ],
+            'formatter' => JsonFormatter::class,
+            'level' => env('LOG_BACKGROUND_LEVEL', 'info'),
         ],
 
         'daily' => [

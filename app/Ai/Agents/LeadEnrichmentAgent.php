@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Ai\Agents;
 
+use App\Ai\AiUsageTarget;
+use App\Ai\Contracts\TracksAiUsage;
 use App\Ai\Tools\FetchUrl;
 use App\Ai\Tools\FindContactInfo;
 use App\Ai\Tools\InstagramProfile;
@@ -11,6 +13,7 @@ use App\Ai\Tools\MetaAdLibrary;
 use App\Ai\Tools\SaveEnrichment;
 use App\Ai\Tools\SearchWeb;
 use App\Ai\Tools\TransitionLead;
+use App\Enums\AiRunType;
 use App\Models\AgentConfig;
 use App\Models\LeadEnrichmentRun;
 use Laravel\Ai\Concerns\RemembersConversations;
@@ -26,11 +29,21 @@ use Stringable;
  * research tools and decides whether it fits the owner's profile, persisting a
  * dossier and moving the lead through the qualification cycle.
  */
-class LeadEnrichmentAgent implements Agent, Conversational, HasTools
+class LeadEnrichmentAgent implements Agent, Conversational, HasTools, TracksAiUsage
 {
     use Promptable, RemembersConversations;
 
     public function __construct(public LeadEnrichmentRun $run) {}
+
+    public function aiUsageTarget(): AiUsageTarget
+    {
+        return new AiUsageTarget(
+            AiRunType::LeadEnrichmentRun,
+            $this->run->id,
+            $this->run->user_id,
+            $this->run->conversation_id,
+        );
+    }
 
     public function instructions(): Stringable|string
     {

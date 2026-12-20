@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Ai\Agents;
 
+use App\Ai\AiUsageTarget;
+use App\Ai\Contracts\TracksAiUsage;
 use App\Ai\SalesSkills\SalesSkillLibrary;
 use App\Ai\Tools\FlagLeadSignal;
 use App\Ai\Tools\LoadSalesSkill;
+use App\Enums\AiRunType;
 use App\Models\AgentConfig;
 use App\Models\LeadSimulation;
 use App\Models\User;
@@ -24,7 +27,7 @@ use Stringable;
  * The user plays that lead; the third constructor argument binds every signal
  * to this exact simulation rather than to the owner's whole account.
  */
-class LeadSimulationAgent implements Agent, Conversational, HasTools
+class LeadSimulationAgent implements Agent, Conversational, HasTools, TracksAiUsage
 {
     use Promptable, RemembersConversations;
 
@@ -34,6 +37,16 @@ class LeadSimulationAgent implements Agent, Conversational, HasTools
         public ?array $persona,
         public LeadSimulation $simulation,
     ) {}
+
+    public function aiUsageTarget(): AiUsageTarget
+    {
+        return new AiUsageTarget(
+            AiRunType::LeadSimulation,
+            $this->simulation->id,
+            $this->simulation->user_id,
+            $this->simulation->conversation_id,
+        );
+    }
 
     public function instructions(): Stringable|string
     {

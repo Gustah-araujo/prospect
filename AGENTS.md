@@ -45,6 +45,34 @@ For Cypress E2E work (specs, commands, `data-cy` attributes, seeding endpoints),
 - **Auth routes pending** — `/login` and `/register` do not exist yet; the `register`/Mailpit Cypress commands are ready and waiting for them
 - **UI in pt-BR, codebase in English**
 
+## Background Logging
+
+All background activity is logged as structured JSON Lines on the dedicated
+`background` channel (`config/logging.php`; `LOG_BACKGROUND_LEVEL`,
+`LOG_BACKGROUND_DAYS`). Use `App\Support\BackgroundLogger` — never `Log::` directly
+for background activity — and never log raw arguments, prompts or personal data
+(sensitive keys are redacted automatically).
+
+| Event | Emitted by | Key fields |
+|---|---|---|
+| `job.started` / `job.finished` / `job.failed` / `job.timed_out` | `LogJobLifecycle` (queue events) | `job`, `job_id`, `queue`, `run_type`, `run_id`, `duration_ms`, `error` |
+| `command.started` / `command.finished` | `LogCommandLifecycle` | `command`, `exit_code` |
+| `schedule.started` / `finished` / `failed` / `skipped` | `LogScheduledTaskLifecycle` | `command`, `runtime_ms` |
+| `webhook.evolution.received` | `WebhookController` | `event`, `instance`, `bytes` (never the payload body) |
+| `ai.turn.completed` / `ai.turn.failed` | `LogAiAgentTurn` | `agent`, `provider`, `model`, `usage.*`, `cost_usd`, `run_id` |
+| `ai.tool.called` / `ai.tool.failed` | `LogAiToolCall` | `tool`, `duration_ms`, `status` (never `arguments`) |
+
+Token/cost totals are also accumulated on the run-like rows:
+`prospect_runs`, `lead_enrichment_runs`, `whatsapp_conversations` and
+`lead_simulations` (`tokens_in`, `tokens_out`, `cache_read_tokens`,
+`cache_write_tokens`, `reasoning_tokens`, `turn_count`, `cost_usd`,
+`last_turn_at`). Rates live in `config/ai.php` (`pricing`, per 1M tokens).
+
+`background_stderr` mirrors the same JSON to `php://stderr`, which the Docker
+`json-file` driver captures — point a collector (Alloy/Vector/Fluent Bit) at it
+to ingest into OpenObserve later. The log files rotate daily under
+`storage/logs/background-*.log`.
+
 ## Pull Requests
 
 - **All PRs opened by AI agents MUST be created as DRAFT** — unless it is the final version fully ready to be merged. This ensures no PR is accidentally merged before human review.

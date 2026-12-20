@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Ai\Agents;
 
+use App\Ai\AiUsageTarget;
+use App\Ai\Contracts\TracksAiUsage;
 use App\Ai\Tools\CheckScraperJob;
 use App\Ai\Tools\GeocodeCity;
 use App\Ai\Tools\ImportScraperLeads;
 use App\Ai\Tools\ScheduleScraperCheck;
 use App\Ai\Tools\StartScraperJob;
 use App\Ai\Tools\UpdateLead;
+use App\Enums\AiRunType;
 use App\Models\ProspectRun;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
@@ -25,11 +28,21 @@ use Stringable;
  * five tools (geocode → start job → check → schedule/resume → import), and
  * every delayed turn continues the same stored conversation.
  */
-class ProspectAgent implements Agent, Conversational, HasTools
+class ProspectAgent implements Agent, Conversational, HasTools, TracksAiUsage
 {
     use Promptable, RemembersConversations;
 
     public function __construct(public ProspectRun $run) {}
+
+    public function aiUsageTarget(): AiUsageTarget
+    {
+        return new AiUsageTarget(
+            AiRunType::ProspectRun,
+            $this->run->id,
+            $this->run->user_id,
+            $this->run->conversation_id,
+        );
+    }
 
     public function instructions(): Stringable|string
     {

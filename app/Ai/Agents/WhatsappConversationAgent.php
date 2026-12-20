@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Ai\Agents;
 
+use App\Ai\AiUsageTarget;
+use App\Ai\Contracts\TracksAiUsage;
 use App\Ai\SalesSkills\SalesSkillLibrary;
 use App\Ai\Tools\LoadSalesSkill;
 use App\Ai\Tools\MarkInterested;
@@ -12,6 +14,7 @@ use App\Ai\Tools\RecordLeadNote;
 use App\Ai\Tools\ScheduleFollowUp;
 use App\Ai\Tools\ScheduleMessageToContact;
 use App\Ai\Tools\SendWhatsappMessage;
+use App\Enums\AiRunType;
 use App\Models\AgentConfig;
 use App\Models\WhatsappConversation;
 use Laravel\Ai\Concerns\RemembersConversations;
@@ -38,11 +41,21 @@ use Stringable;
  * follow-up (`ScheduleFollowUp`) or the first message to another contact a
  * referral pointed to (`ScheduleMessageToContact`).
  */
-class WhatsappConversationAgent implements Agent, Conversational, HasTools
+class WhatsappConversationAgent implements Agent, Conversational, HasTools, TracksAiUsage
 {
     use Promptable, RemembersConversations;
 
     public function __construct(public WhatsappConversation $conversation) {}
+
+    public function aiUsageTarget(): AiUsageTarget
+    {
+        return new AiUsageTarget(
+            AiRunType::WhatsappConversation,
+            $this->conversation->id,
+            $this->conversation->user_id,
+            $this->conversation->conversation_id,
+        );
+    }
 
     public function instructions(): Stringable|string
     {

@@ -206,4 +206,31 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Token Pricing (per 1M tokens, USD)
+    |--------------------------------------------------------------------------
+    |
+    | Used to estimate the cost of each agent turn and accumulate it on the
+    | run-like rows (see AiCost/AiUsageRecorder). Keys are provider model
+    | names; `default` applies when the model is not listed. Adjust to the
+    | current provider prices — these are only estimates.
+    |
+    */
+
+    'pricing' => [
+        'default' => [
+            'input' => 1.00,
+            'output' => 5.00,
+            'cache_read' => 0.10,
+            'cache_write' => 1.25,
+        ],
+        'claude-haiku-5-5' => [
+            'input' => 1.00,
+            'output' => 5.00,
+            'cache_read' => 0.10,
+            'cache_write' => 1.25,
+        ],
+    ],
+
 ];
