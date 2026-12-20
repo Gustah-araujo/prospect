@@ -203,6 +203,54 @@ class LeadEnrichmentSchedulerTest extends TestCase
         $this->assertNull($run->error);
     }
 
+    public function test_service_applies_the_verdict_when_the_agent_saves_without_transitioning(): void
+    {
+        $opportunity = $this->makeLead();
+        $run = LeadEnrichmentRun::factory()->forOpportunity($opportunity)->create([
+            'status' => LeadEnrichmentRunStatus::Running,
+        ]);
+
+        (new SaveEnrichment($run))->handle(new Request([
+            'summary' => 'Aderente ao perfil.',
+            'verdict' => 'faz_sentido',
+        ]));
+
+        LeadEnrichmentAgent::fake(['Pronto.']);
+
+        app(LeadEnrichmentService::class)->run($run);
+
+        $run->refresh();
+        $opportunity->refresh();
+
+        $this->assertSame(LeadEnrichmentRunStatus::Qualified, $run->status);
+        $this->assertSame(LeadCycleStatus::Qualified, $opportunity->lead_status);
+        $this->assertSame('Aderente ao perfil.', $opportunity->lead_reason);
+    }
+
+    public function test_service_rejects_when_the_agent_saves_a_negative_verdict_without_transitioning(): void
+    {
+        $opportunity = $this->makeLead();
+        $run = LeadEnrichmentRun::factory()->forOpportunity($opportunity)->create([
+            'status' => LeadEnrichmentRunStatus::Running,
+        ]);
+
+        (new SaveEnrichment($run))->handle(new Request([
+            'summary' => 'Fora do perfil.',
+            'verdict' => 'nao_faz_sentido',
+        ]));
+
+        LeadEnrichmentAgent::fake(['Pronto.']);
+
+        app(LeadEnrichmentService::class)->run($run);
+
+        $run->refresh();
+        $opportunity->refresh();
+
+        $this->assertSame(LeadEnrichmentRunStatus::Rejected, $run->status);
+        $this->assertSame(LeadCycleStatus::Rejected, $opportunity->lead_status);
+        $this->assertSame('Fora do perfil.', $opportunity->lead_reason);
+    }
+
     public function test_service_ignores_terminal_runs(): void
     {
         $opportunity = $this->makeLead();

@@ -88,11 +88,62 @@ class LeadEnrichmentService
             return;
         }
 
+        $this->ensureTransition($run);
+
         $run->forceFill([
             'status' => $this->statusFor($run),
             'finished_at' => now(),
             'error' => null,
         ])->save();
+    }
+
+    /**
+     * The agent is instructed to call TransitionLead after SaveEnrichment, but
+     * a weaker model may stop right after saving the dossier. When the lead is
+     * still cold, apply the recorded verdict so a completed investigation is
+     * never left stuck in "nao_enriquecido" with no decision.
+     */
+    private function ensureTransition(LeadEnrichmentRun $run): void
+    {
+        $lead = Opportunity::query()->whereKey($run->opportunity_id)->first();
+
+        if (! $lead instanceof Opportunity) {
+            return;
+        }
+
+        if ($lead->lead_status !== LeadCycleStatus::NotEnriched) {
+            return;
+        }
+
+        $findings = $run->findings;
+        $verdict = $findings['verdict'] ?? null;
+
+        $target = match ($verdict) {
+            'faz_sentido' => LeadCycleStatus::Qualified,
+            'nao_faz_sentido' => LeadCycleStatus::Rejected,
+            default => null,
+        };
+
+        if (! $target instanceof LeadCycleStatus) {
+            return;
+        }
+
+        $summary = isset($findings['summary']) && is_string($findings['summary'])
+            ? trim($findings['summary'])
+            : '';
+
+        $reason = $summary !== ''
+            ? mb_substr($summary, 0, 1000)
+            : 'Decisão aplicada a partir do veredito do enriquecimento.';
+
+        $position = Opportunity::query()
+            ->where('user_id', $lead->user_id)
+            ->where('lead_status', $target->value)
+            ->count();
+
+        LeadCycleService::transition($lead, $target, $position);
+
+        $lead->forceFill(['lead_reason' => $reason])->save();
     }
 
     /**
