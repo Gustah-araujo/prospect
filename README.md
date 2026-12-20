@@ -165,3 +165,147 @@ leads "Não enriquecido" sem duplicar (dedupe por `place_id`/e-mail/telefone) e 
 (`ImportScraperLeads`). Requer **queue worker** rodando (`php artisan queue:work`) para os
 turnos e as verificações adiadas. A tool `UpdateLead` permite atualizar leads já
 cadastrados pelo agente.
+
+## WhatsApp (Evolution API)
+
+A orquestração de conversas do Prospect usa um container externo da
+[Evolution API](https://github.com/evolution-api/evolution-api) (Baileys) e fala com ela
+**apenas pela API REST** configurada em `EVOLUTION_API_URL` — não há código da
+Evolution dentro deste repositório. Diferentemente da Cloud API da Meta, a Evolution
+usa uma conta comum (Baileys): não há template pré-aprovado nem janela de 24h, e o
+envio em massa pode aumentar o risco de bloqueio (mitigado com o delay humanizado de
+envio).
+
+### Subindo o container na wdocker
+
+A Evolution roda como serviço da stack wdocker (`evolution-api`, rede `w2o`) e é
+exposta pelo nginx em `http://evolution.localhost`. Ela depende do PostgreSQL e do
+Redis da própria stack. Já está declarada em
+`/home/gustavo/wdocker/docker-compose.yml`:
+
+```yaml
+postgres:
+  image: postgres:16-alpine
+  container_name: wdocker-postgres
+  environment:
+    - POSTGRES_USER=postgres
+    - POSTGRES_PASSWORD=postgres
+    - POSTGRES_DB=evolution
+  ports:
+    - "5432:5432"
+  volumes:
+    - evolution_postgres:/var/lib/postgresql/data
+  networks:
+    - w2o
+  restart: always
+
+evolution-api:
+  image: evoapicloud/evolution-api:v2.3.8
+  container_name: evolution-api
+  ports:
+    - "8080:8080"
+  env_file:
+    - ./evolution/.env
+  volumes:
+    - evolution_instances:/evolution/instances
+  networks:
+    - w2o
+  restart: always
+```
+
+Para subir/recriar:
+
+```bash
+cd /home/gustavo/wdocker
+docker compose up -d --no-deps evolution-api
+docker exec wdocker-nginx-1 nginx -t && docker exec wdocker-nginx-1 nginx -s reload
+```
+
+- A Evolution sobe na porta `8080` e o nginx faz o proxy em
+  `http://evolution.localhost` (`/home/gustavo/wdocker/nginx/conf/evolution.conf`). A
+  API key global fica em `/home/gustavo/wdocker/evolution/.env`
+  (`AUTHENTICATION_API_KEY`) e precisa ser a mesma configurada em `EVOLUTION_API_KEY`
+  no `.env` do Prospect.
+- `evolution_instances` (`/evolution/instances`) guarda as instâncias/QR codes criados;
+  `evolution_postgres` guarda mensagens, contatos e chats (a Evolution persiste por
+  padrão — veja as chaves `DATABASE_SAVE_*` no `.env` dela).
+- O `SERVER_URL` do `.env` da Evolution é `http://evolution.localhost`, ou seja, os
+  webhooks gerados por ela apontam para o nginx.
+
+Verifique se está de pé:
+
+```bash
+# do host
+curl -s http://evolution.localhost/
+
+# de dentro do container PHP
+docker exec wdocker-php85-1 curl -s -H 'Host: evolution.localhost' http://nginx/
+```
+
+### Conectando o Prospect à Evolution
+
+Configure no `.env` do Prospect a URL pública da Evolution:
+
+```env
+EVOLUTION_API_URL=http://evolution.localhost
+EVOLUTION_API_KEY=sua-api-key
+EVOLUTION_TIMEOUT=30
+```
+
+De dentro dos containers PHP da wdocker, `*.localhost` resolve para `127.0.0.1` (o
+próprio container), então ative a opção **opt-in** de conexão. Ela faz o cliente HTTP
+conectar no nginx interno mantendo o `Host` público, para o nginx casar o
+`server_name`:
+
+```env
+# Opt-in: URL de conexão usada quando EVOLUTION_API_URL tem um host que não
+# resolve para o nginx de dentro do container PHP (*.localhost -> 127.0.0.1).
+EVOLUTION_RESOLVE_URL=http://nginx
+```
+
+- Sem `EVOLUTION_RESOLVE_URL`, o cliente usa apenas `EVOLUTION_API_URL` (comportamento
+  tradicional).
+- Em produção, use `EVOLUTION_API_URL=https://evolution.seudominio.com` e deixe
+  `EVOLUTION_RESOLVE_URL` vazio — o host público resolve normalmente de onde o PHP roda.
+
+### Webhook de entrada
+
+A Evolution chama `POST /webhooks/evolution` nas mensagens recebidas (evento
+`MESSAGES_UPSERT`). O token compartilhado vai no header `X-Webhook-Token` e a rota é
+fail-closed: sem token válido, responde 404. Configure no `.env`:
+
+```env
+WHATSAPP_WEBHOOK_URL=http://nginx/webhooks/evolution
+WHATSAPP_WEBHOOK_TOKEN=algum-token
+```
+
+- No wdocker, o `WHATSAPP_WEBHOOK_URL` usa `http://nginx/webhooks/evolution` (alias
+  DNS do serviço nginx) porque `*.localhost` não resolve de dentro do container da
+  Evolution (RFC 6761). O `server_name` do `prospect.conf` inclui `nginx`; em
+  produção, usa-se o domínio real.
+- O webhook é configurado automaticamente ao conectar um número e pode ser
+  reconfigurado em lote com `php artisan whatsapp:configure-webhook`.
+
+### API REST usada pelo Prospect
+
+| Método | Rota | Função |
+|---|---|---|
+| `POST` | `/instance/create` | Cria a instância do usuário (Baileys) e devolve o QR code |
+| `GET` | `/instance/connect/{instance}` | Gera/devolve o QR code de conexão |
+| `GET` | `/instance/connectionState/{instance}` | Estado: `open`, `connecting`, `close` |
+| `GET` | `/instance/fetchInstances` | Lista instâncias (número conectado) |
+| `DELETE` | `/instance/logout/{instance}` | Desconecta a instância |
+| `DELETE` | `/instance/delete/{instance}` | Remove a instância |
+| `POST` | `/message/sendText/{instance}` | Envia texto para um número |
+| `POST` | `/webhook/set/{instance}` | Configura URL/eventos/headers do webhook |
+| `GET` | `/webhook/find/{instance}` | Mostra o webhook configurado |
+
+Todas as chamadas enviam o header `apikey` (a `AUTHENTICATION_API_KEY` da Evolution).
+
+### Uso pelo Prospect
+
+O número do usuário é conectado na tela de Configurações (cria a instância, exibe o QR
+code e acompanha o estado de conexão). O agente de conversa envia a abordagem inicial e
+as respostas via `EvolutionClient::sendText`; as respostas do lead chegam pelo webhook
+e disparam novos turnos em background. Requer **queue worker** rodando
+(`php artisan queue:work`) para os turnos e as entregas.
