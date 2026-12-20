@@ -40,6 +40,7 @@ class GeocodeCityToolTest extends TestCase
         Http::assertSent(fn ($request): bool => $request->url() !== ''
             && str_contains($request->url(), 'nominatim.openstreetmap.org')
             && $request['q'] === 'Blumenau, SC'
+            && $request['countrycodes'] === 'br'
             && $request->hasHeader('User-Agent'));
         Http::assertSentCount(1);
     }

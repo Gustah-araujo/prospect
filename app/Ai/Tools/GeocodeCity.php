@@ -76,7 +76,16 @@ class GeocodeCity implements Tool
                 ->timeout($this->configInt('services.nominatim.timeout', 15))
                 ->get(
                     $this->configString('services.nominatim.url', 'https://nominatim.openstreetmap.org/search'),
-                    ['format' => 'json', 'limit' => 1, 'q' => $city],
+                    [
+                        'format' => 'json',
+                        'limit' => 1,
+                        'q' => $city,
+                        // O Nominatim retorna o primeiro resultado global: sem a
+                        // restrição, "Joinville" resolve para a comuna francesa
+                        // (48.44, 5.14) em vez de Joinville/SC. O Prospect é
+                        // pt-BR, então fixamos o país.
+                        'countrycodes' => 'br',
+                    ],
                 );
         } catch (Throwable $exception) {
             throw ValidationException::withMessages([
