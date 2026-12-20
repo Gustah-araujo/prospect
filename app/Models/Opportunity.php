@@ -80,7 +80,19 @@ class Opportunity extends Model
      */
     public function latestEnrichmentRun(): HasOne
     {
-        return $this->hasOne(LeadEnrichmentRun::class)->latestOfMany('created_at');
+        // Subquery correlacionada em vez de `latestOfMany()`: o Eloquent agrega
+        // `MAX(id)` para desempate, e o PostgreSQL não tem `max(uuid)`. A
+        // subquery pelo `created_at` funciona igual em MySQL/MariaDB e PostgreSQL.
+        return $this->hasOne(LeadEnrichmentRun::class)
+            ->where('created_at', function ($query) {
+                $query->selectRaw('max(created_at)')
+                    ->from('lead_enrichment_runs as latest_enrichment_runs')
+                    ->whereColumn(
+                        'latest_enrichment_runs.opportunity_id',
+                        'lead_enrichment_runs.opportunity_id',
+                    );
+            })
+            ->orderByDesc('created_at');
     }
 
     /**

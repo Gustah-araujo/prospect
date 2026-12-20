@@ -16,7 +16,7 @@ npm run dev            # Vite hot reload
 ## Testes e Qualidade
 
 ```bash
-php artisan test       # PHPUnit (SQLite in-memory)
+php artisan test       # PHPUnit (PostgreSQL `prospect_test` na stack Jarvis)
 composer quality       # Pint + PHPMD + PHPStan
 npm run quality        # ESLint + Prettier
 npm run build          # Build de produção (Vite)
@@ -24,7 +24,7 @@ npm run build          # Build de produção (Vite)
 
 ## Produção
 
-O deploy em produção usa `docker-compose.prod.yml` (Caddy + PHP-FPM + MariaDB + Mailpit).
+O deploy em produção usa `docker-compose.prod.yml` (Caddy + PHP-FPM + PostgreSQL + Mailpit).
 
 Desenvolvimento: `composer dev` (artisan serve + queue + pail + vite via concurrently).
 
@@ -176,58 +176,71 @@ usa uma conta comum (Baileys): não há template pré-aprovado nem janela de 24h
 envio em massa pode aumentar o risco de bloqueio (mitigado com o delay humanizado de
 envio).
 
-### Subindo o container na wdocker
+### Subindo o container na stack Jarvis
 
-A Evolution roda como serviço da stack wdocker (`evolution-api`, rede `w2o`) e é
-exposta pelo nginx em `http://evolution.localhost`. Ela depende do PostgreSQL e do
-Redis da própria stack. Já está declarada em
-`/home/gustavo/wdocker/docker-compose.yml`:
+A Evolution roda como serviço da stack Jarvis (`~/jarvis/docker-compose.yml`), na rede
+`backend`, e é exposta pelo nginx em `http://evolution.localhost`. Ela depende do
+PostgreSQL e do Redis da própria stack. Já está declarada em
+`/home/gustavo/jarvis/docker-compose.yml`:
 
 ```yaml
 postgres:
   image: postgres:16-alpine
-  container_name: wdocker-postgres
+  container_name: postgres
   environment:
-    - POSTGRES_USER=postgres
-    - POSTGRES_PASSWORD=postgres
-    - POSTGRES_DB=evolution
-  ports:
-    - "5432:5432"
+    POSTGRES_DB: ${POSTGRES_DATABASE}
+    POSTGRES_USER: ${POSTGRES_USERNAME}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
   volumes:
-    - evolution_postgres:/var/lib/postgresql/data
+    - postgres_data:/var/lib/postgresql/data
   networks:
-    - w2o
-  restart: always
+    - backend
+  restart: unless-stopped
+
+redis:
+  image: redis:7-alpine
+  container_name: redis
+  command: redis-server --appendonly yes
+  volumes:
+    - redis_data:/data
+  networks:
+    - backend
+  restart: unless-stopped
 
 evolution-api:
   image: evoapicloud/evolution-api:v2.3.8
   container_name: evolution-api
-  ports:
-    - "8080:8080"
   env_file:
     - ./evolution/.env
   volumes:
     - evolution_instances:/evolution/instances
+  expose:
+    - "8080"
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
   networks:
-    - w2o
-  restart: always
+    - backend
+  restart: unless-stopped
 ```
 
 Para subir/recriar:
 
 ```bash
-cd /home/gustavo/wdocker
-docker compose up -d --no-deps evolution-api
-docker exec wdocker-nginx-1 nginx -t && docker exec wdocker-nginx-1 nginx -s reload
+cd /home/gustavo/jarvis
+docker compose up -d postgres redis evolution-api
+docker exec nginx nginx -t && docker exec nginx nginx -s reload
 ```
 
-- A Evolution sobe na porta `8080` e o nginx faz o proxy em
-  `http://evolution.localhost` (`/home/gustavo/wdocker/nginx/conf/evolution.conf`). A
-  API key global fica em `/home/gustavo/wdocker/evolution/.env`
+- A Evolution sobe na porta `8080` (sem publish no host; o nginx faz o proxy em
+  `http://evolution.localhost`, `/home/gustavo/jarvis/docker/nginx/services/evolution.conf`).
+  A API key global fica em `/home/gustavo/jarvis/evolution/.env`
   (`AUTHENTICATION_API_KEY`) e precisa ser a mesma configurada em `EVOLUTION_API_KEY`
   no `.env` do Prospect.
 - `evolution_instances` (`/evolution/instances`) guarda as instâncias/QR codes criados;
-  `evolution_postgres` guarda mensagens, contatos e chats (a Evolution persiste por
+  `postgres_data` guarda mensagens, contatos e chats (a Evolution persiste por
   padrão — veja as chaves `DATABASE_SAVE_*` no `.env` dela).
 - O `SERVER_URL` do `.env` da Evolution é `http://evolution.localhost`, ou seja, os
   webhooks gerados por ela apontam para o nginx.
@@ -239,7 +252,7 @@ Verifique se está de pé:
 curl -s http://evolution.localhost/
 
 # de dentro do container PHP
-docker exec wdocker-php85-1 curl -s -H 'Host: evolution.localhost' http://nginx/
+docker exec php-fpm-8.4 curl -s -H 'Host: evolution.localhost' http://nginx/
 ```
 
 ### Conectando o Prospect à Evolution
@@ -252,7 +265,7 @@ EVOLUTION_API_KEY=sua-api-key
 EVOLUTION_TIMEOUT=30
 ```
 
-De dentro dos containers PHP da wdocker, `*.localhost` resolve para `127.0.0.1` (o
+De dentro dos containers PHP da stack Jarvis, `*.localhost` resolve para `127.0.0.1` (o
 próprio container), então ative a opção **opt-in** de conexão. Ela faz o cliente HTTP
 conectar no nginx interno mantendo o `Host` público, para o nginx casar o
 `server_name`:
@@ -279,7 +292,7 @@ WHATSAPP_WEBHOOK_URL=http://nginx/webhooks/evolution
 WHATSAPP_WEBHOOK_TOKEN=algum-token
 ```
 
-- No wdocker, o `WHATSAPP_WEBHOOK_URL` usa `http://nginx/webhooks/evolution` (alias
+- Na stack Jarvis, o `WHATSAPP_WEBHOOK_URL` usa `http://nginx/webhooks/evolution` (alias
   DNS do serviço nginx) porque `*.localhost` não resolve de dentro do container da
   Evolution (RFC 6761). O `server_name` do `prospect.conf` inclui `nginx`; em
   produção, usa-se o domínio real.

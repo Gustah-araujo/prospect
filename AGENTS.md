@@ -10,13 +10,13 @@ For Cypress E2E work (specs, commands, `data-cy` attributes, seeding endpoints),
 
 ## Environment
 
-- Development runs natively (PHP built-in server, `php artisan test` uses SQLite in-memory). Production uses `docker-compose.prod.yml`
+- Development runs natively (PHP built-in server). `php artisan test` roda no PostgreSQL `prospect_test` da stack Jarvis (o CI também usa PostgreSQL). Production uses `docker-compose.prod.yml`
 
 ## Stack
 
 | Layer | Tech |
 |-------|------|
-| Backend | Laravel 13.x, PHP 8.3+, MariaDB |
+| Backend | Laravel 13.x, PHP 8.3+, PostgreSQL |
 | Frontend | React 19, InertiaJS 2.x, TypeScript (strict), shadcn/ui |
 | Testing | PHPUnit (feature tests), Cypress (E2E) |
 
@@ -86,7 +86,13 @@ cp .env.example .env
 php artisan key:generate
 php artisan serve      # http://localhost:8000
 npm run dev            # Vite hot reload
-php artisan test       # SQLite in-memory, no DB server needed
+php artisan test       # PostgreSQL prospect_test (stack Jarvis)
+```
+
+Para criar o banco de testes da stack Jarvis (uma vez):
+
+```bash
+docker exec postgres createdb -U evolution prospect_test
 ```
 
 Production deployment uses `docker-compose.prod.yml`.

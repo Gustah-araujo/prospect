@@ -33,11 +33,17 @@ class ContactController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $contacts = $this->owner($request)->contacts()
-            ->when($search !== '', fn ($query) => $query->where(
-                fn ($scope) => $scope
-                    ->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-            ))
+            ->when($search !== '', function ($query) use ($search) {
+                // LOWER() nos dois lados: case-insensitive em MySQL/MariaDB e
+                // em PostgreSQL (cujo LIKE é case-sensitive por padrão).
+                $like = '%'.mb_strtolower($search).'%';
+
+                $query->where(
+                    fn ($scope) => $scope
+                        ->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(email) LIKE ?', [$like])
+                );
+            })
             ->latest()
             ->paginate(15)
             ->withQueryString();

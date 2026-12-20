@@ -48,7 +48,7 @@ return [
     // Evolution API (WhatsApp): usada na seção de configurações para criar a
     // instância do usuário, gerar o QR code e consultar o estado de conexão.
     'evolution' => [
-        // URL pública (na wdocker: http://evolution.localhost, servida pelo nginx)
+        // URL pública (na stack Jarvis: http://evolution.localhost, servida pelo nginx)
         'base_url' => env('EVOLUTION_API_URL', 'http://evolution.localhost'),
         'timeout' => (int) env('EVOLUTION_TIMEOUT', 30),
         'api_key' => env('EVOLUTION_API_KEY'),
