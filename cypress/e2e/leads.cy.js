@@ -422,3 +422,49 @@ describe('Leads — alerta de config pendente (CONF-02, spec L7)', () => {
         cy.get('[data-cy="agent-config-alert"]').should('not.exist');
     });
 });
+
+// O refresh vem antes do enriquecimento: o job de enriquecimento roda de
+// verdade na fila (worker único) e pode levar dezenas de segundos, atrasando
+// o e-mail de verificação do registro do teste seguinte.
+describe('Leads — atualizar', () => {
+    it('recarrega o board ao clicar em Atualizar', () => {
+        registerVerified(uniqueEmail());
+        cy.get('[data-cy="nav-leads"]').click();
+        cy.url().should('match', /\/leads/);
+
+        cy.intercept('GET', '/leads').as('leadsReload');
+        cy.get('[data-cy="leads-refresh-button"]').click();
+        cy.wait('@leadsReload')
+            .its('response.statusCode')
+            .should('eq', 200);
+    });
+});
+
+describe('Leads — enriquecer (fila)', () => {
+    it('enfileira um lead específico pelo botão do card e reflete o estado', () => {
+        const contactName = `Enriquecer Lead ${Date.now()}`;
+        setupLeadInNotEnriched(contactName);
+
+        cy.intercept('POST', '**/leads/*/enrich').as('enrichRequest');
+
+        cy.contains('[data-cy^="lead-card-"]', contactName)
+            .find('[data-cy^="lead-card-enrich-button-"]')
+            .should('be.visible')
+            .and('contain', 'Enriquecer')
+            .click();
+
+        // POST redirects stay 302 (EnsureGetOnRedirect only rewrites
+        // PUT/PATCH/DELETE); Inertia follows it with the board GET.
+        cy.wait('@enrichRequest')
+            .its('response.statusCode')
+            .should('satisfy', (code) => code === 200 || code === 302);
+        cy.assertToast('success', 'Enriquecimento disparado!');
+
+        // O card passa a exibir o estado enfileirado/em andamento: a run
+        // mais recente fica running/pending e o botão é desabilitado.
+        cy.contains('[data-cy^="lead-card-"]', contactName)
+            .find('[data-cy^="lead-card-enrich-button-"]')
+            .should('be.disabled')
+            .and('contain', 'Enriquecendo');
+    });
+});

@@ -41,6 +41,11 @@ class EnrichLeadJob implements ShouldQueue
                 'finished_at' => now(),
                 'error' => mb_substr($exception->getMessage(), 0, 1000),
             ]);
+        } finally {
+            // The slot is free (success or failure): start the next queued
+            // enrichment, so a full queue drains without waiting for the
+            // scheduler tick.
+            $service->dispatchNext();
         }
     }
 }

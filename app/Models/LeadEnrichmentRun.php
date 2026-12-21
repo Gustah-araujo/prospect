@@ -78,6 +78,17 @@ class LeadEnrichmentRun extends Model
         return $query->where('status', LeadEnrichmentRunStatus::Running->value);
     }
 
+    /**
+     * Runs waiting for the global slot, oldest first.
+     *
+     * @param  Builder<LeadEnrichmentRun>  $query
+     * @return Builder<LeadEnrichmentRun>
+     */
+    public function scopePending(Builder $query): Builder
+    {
+        return $query->where('status', LeadEnrichmentRunStatus::Pending->value);
+    }
+
     protected function casts(): array
     {
         return [

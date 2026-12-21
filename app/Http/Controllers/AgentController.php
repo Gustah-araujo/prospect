@@ -110,9 +110,15 @@ class AgentController extends Controller
 
     public function startEnrichment(Request $request): RedirectResponse
     {
-        $run = app(LeadEnrichmentService::class)->scheduleNextFor($this->owner($request));
+        $service = app(LeadEnrichmentService::class);
 
-        if ($run === null) {
+        // One lead per click: the run is queued even while another is
+        // running; `dispatchNext` starts it (or an older pending one) when
+        // the global slot is free.
+        $queued = $service->enqueueNext($this->owner($request));
+        $started = $service->dispatchNext();
+
+        if ($queued === null && $started === null) {
             Toast::error('Nenhum lead elegível para enriquecimento agora.');
 
             return redirect()->route('agent.index');

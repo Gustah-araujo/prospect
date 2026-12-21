@@ -9,6 +9,7 @@ use App\Http\Resources\OpportunityResource;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Services\LeadCycleService;
+use App\Services\LeadEnrichmentService;
 use App\Support\Toast;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,34 @@ class LeadController extends Controller
 
         // No toast/flash on purpose — board mutation pattern (mirrors
         // opportunities.move: the page keeps its state client-side).
+        return redirect()->route('leads.index');
+    }
+
+    /**
+     * Enfileira um enriquecimento para ESTE lead (botão "Enriquecer" do
+     * card). Com o slot livre a run já inicia; com outra run ativo fica
+     * `pending`. Lead que não está mais frio (ou já está na fila) é
+     * recusado com toast de erro.
+     */
+    public function enrich(Request $request): RedirectResponse
+    {
+        $lead = $this->findOwnedLead($request);
+
+        $this->authorize('update', $lead);
+
+        $service = app(LeadEnrichmentService::class);
+        $run = $service->enqueueFor($lead);
+
+        if ($run === null) {
+            Toast::error('Este lead não pode mais ser enriquecido.');
+
+            return redirect()->route('leads.index');
+        }
+
+        $service->dispatchNext();
+
+        Toast::success('Enriquecimento disparado!');
+
         return redirect()->route('leads.index');
     }
 

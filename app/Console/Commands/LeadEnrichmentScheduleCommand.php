@@ -10,24 +10,30 @@ use Illuminate\Console\Command;
 
 /**
  * Scheduler entry point for the lead enrichment agent. Runs periodically:
- * when no enrichment is active and an eligible cold lead exists, it claims the
- * lead and dispatches the queued enrichment turn.
+ * it queues the next eligible cold lead (one per tick) and starts the
+ * oldest pending run when the global slot is free. A busy slot never
+ * blocks the queue — the run waits as `pending`.
  */
 class LeadEnrichmentScheduleCommand extends Command
 {
     protected $signature = 'lead-enrichment:schedule';
 
-    protected $description = 'Agenda o próximo enriquecimento de lead (um por vez), se houver lead frio elegível';
+    protected $description = 'Enfileira o próximo enriquecimento de lead e inicia a run pendente mais antiga, se houver slot';
 
     public function handle(LeadEnrichmentService $service): int
     {
-        $run = $service->scheduleNext();
+        $queued = $service->enqueueNext();
+        $started = $service->dispatchNext();
+
+        $run = $started ?? $queued;
 
         if (! $run instanceof LeadEnrichmentRun) {
             return self::SUCCESS;
         }
 
-        $this->info("Enriquecimento agendado para o lead {$run->opportunity_id} (tentativa {$run->attempts}).");
+        $state = $started instanceof LeadEnrichmentRun ? 'iniciado' : 'na fila';
+
+        $this->info("Enriquecimento {$state} para o lead {$run->opportunity_id} (tentativa {$run->attempts}).");
 
         return self::SUCCESS;
     }

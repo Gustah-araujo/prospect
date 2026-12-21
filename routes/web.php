@@ -220,6 +220,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->whereUuid('opportunity')
         ->middleware('agent.config')
         ->name('leads.transition');
+    // Enfileira o enriquecimento de um lead específico (botão "Enriquecer"
+    // do card). Negócio: gate `agent.config`, mesma estratégia de ownership.
+    Route::post('/leads/{opportunity}/enrich', [LeadController::class, 'enrich'])
+        ->whereUuid('opportunity')
+        ->middleware('agent.config')
+        ->name('leads.enrich');
 
     // Potencial flag (LEAD-04): business mutation on a qualified funnel
     // card — gated by `agent.config` like every other write.

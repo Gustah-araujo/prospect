@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
 
@@ -7,6 +8,8 @@ import FunnelBoard from '@/Components/Funnel/FunnelBoard';
 import OpportunityForm from '@/Components/Funnel/OpportunityForm';
 import { Button } from '@/components/ui/button';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { useRefresh } from '@/hooks/use-refresh';
+import { cn } from '@/lib/utils';
 import type { Contact } from '@/types/contact';
 import type { Opportunity } from '@/types/opportunity';
 
@@ -15,6 +18,9 @@ interface Props {
     /** Full contact list for the form combobox (name-ordered). */
     contacts: Contact[];
 }
+
+const RELOAD_ONLY = ['opportunities'];
+const AUTO_REFRESH_MS = 30000;
 
 export default function FunnelIndex({ opportunities, contacts }: Props) {
     const [formOpen, setFormOpen] = useState(false);
@@ -27,6 +33,7 @@ export default function FunnelIndex({ opportunities, contacts }: Props) {
     // read-only — new/edit/delete actions and drags are disabled, the
     // pending banner (CONF-02) links to the settings page.
     const configComplete = usePage().props.agent_config.complete;
+    const { refresh, refreshing } = useRefresh(RELOAD_ONLY, AUTO_REFRESH_MS);
 
     function openCreateDialog(): void {
         setEditingOpportunity(null);
@@ -54,13 +61,31 @@ export default function FunnelIndex({ opportunities, contacts }: Props) {
                     <h1 className="text-3xl font-bold tracking-tight">
                         Funil de vendas
                     </h1>
-                    <Button
-                        onClick={openCreateDialog}
-                        disabled={!configComplete}
-                        data-cy="new-opportunity-button"
-                    >
-                        Nova oportunidade
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        {/* Auto-refresh a cada 30s (pulada com a aba inativa)
+                            — ver o hook use-refresh. */}
+                        <Button
+                            variant="outline"
+                            onClick={refresh}
+                            disabled={refreshing}
+                            data-cy="funnel-refresh-button"
+                        >
+                            <RefreshCw
+                                className={cn(
+                                    'size-4',
+                                    refreshing && 'animate-spin',
+                                )}
+                            />
+                            {refreshing ? 'Atualizando...' : 'Atualizar'}
+                        </Button>
+                        <Button
+                            onClick={openCreateDialog}
+                            disabled={!configComplete}
+                            data-cy="new-opportunity-button"
+                        >
+                            Nova oportunidade
+                        </Button>
+                    </div>
                 </div>
 
                 <FunnelBoard

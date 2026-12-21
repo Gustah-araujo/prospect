@@ -270,3 +270,15 @@ describe('Funnel — delete (PIPE-03)', () => {
         cy.get('[data-cy="funnel-board"]').should('not.contain', title);
     });
 });
+
+describe('Funnel — atualizar', () => {
+    it('recarrega o board ao clicar em Atualizar', () => {
+        registerVerifiedAndOpenFunnel(uniqueEmail());
+
+        cy.intercept('GET', '/funnel').as('funnelReload');
+        cy.get('[data-cy="funnel-refresh-button"]').click();
+        cy.wait('@funnelReload')
+            .its('response.statusCode')
+            .should('eq', 200);
+    });
+});

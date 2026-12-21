@@ -10,11 +10,12 @@ return [
     | Enriquecimento de leads
     |--------------------------------------------------------------------------
     |
-    | Orquestração do agente de enriquecimento: um lead por vez, escolhido pelo
-    | scheduler. `daily_cap_per_user` é opcional (null desliga); quando
-    | definido, limita quantos enriquecimentos cada usuário pode disparar por
-    | dia. `max_attempts` controla os retries e `stale_minutes` desconsidera
-    | uma run travada há mais tempo que o timeout do job.
+    | Orquestração do agente de enriquecimento: fila de runs com um slot
+    | global por vez (a pendente mais antiga inicia quando o slot libera).
+    | `daily_cap_per_user` é opcional (null desliga); quando definido,
+    | limita quantos enriquecimentos cada usuário pode disparar por dia.
+    | `max_attempts` controla os retries e `stale_minutes` desconsidera uma
+    | run travada há mais tempo que o timeout do job.
     |
     */
 
