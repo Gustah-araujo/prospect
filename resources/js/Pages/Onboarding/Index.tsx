@@ -32,9 +32,7 @@ export default function OnboardingIndex({
             <div className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">
-                            Onboarding
-                        </h1>
+                        <h1 className="page-title">Onboarding</h1>
                         <p className="text-sm text-muted-foreground">
                             Converse com o assistente para configurar o seu
                             agente — poucos minutos e ele sabe quem você é, para

@@ -2,6 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { Link } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
+import ThemeToggle from '@/Components/Shared/ThemeToggle';
 
 /**
  * Standalone marketing chrome for the public landing page (`/lp`).
@@ -11,12 +12,12 @@ import { Button } from '@/components/ui/button';
  */
 export default function LandingLayout({ children }: PropsWithChildren) {
     return (
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <div className="app-canvas flex min-h-screen flex-col bg-background text-foreground">
             <header
                 data-cy="landing-header"
                 className="fixed inset-x-0 top-4 z-50 mx-auto w-[calc(100%-2rem)] max-w-6xl"
             >
-                <div className="flex h-14 items-center justify-between gap-4 rounded-2xl border bg-background/80 px-4 shadow-sm backdrop-blur-md">
+                <div className="glass flex h-14 items-center justify-between gap-4 rounded-3xl px-4">
                     <Link
                         href={route('landing')}
                         className="flex items-center gap-2.5"
@@ -52,6 +53,7 @@ export default function LandingLayout({ children }: PropsWithChildren) {
                     </nav>
 
                     <div className="flex items-center gap-2">
+                        <ThemeToggle />
                         <Button asChild variant="ghost" size="sm">
                             <Link
                                 href={route('login')}

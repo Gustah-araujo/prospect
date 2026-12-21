@@ -1,223 +1,107 @@
----
-name: design-system
-description: Visual design system, layout patterns, and component conventions for this project. Use when building or modifying any React component in this project. Triggers on creating layouts, pages, components, or styling work.
----
-
 # Design System
 
 Visual patterns, layout architecture, and component conventions for this project. Every new page or component must follow these rules.
 
 ## Design Direction
 
-**Tone:** Refined, trustworthy, clean, with subtle warmth. Not cold/corporate, not playful.
-**Aesthetic:** Dark sidebar with indigo accent. Light content area. Instrument Sans throughout.
-**Status:** Only light mode implemented. Dark mode variables are defined but not active.
+**Concept:** Painel Espacial — the chrome recedes and content floats in inset panels with generous corners, hierarchy by elevation, spring motion and pointer-down feedback (based on Apple's fluid-interface principles).
+
+**Tone:** refined, trustworthy, warm; never cold/corporate. **Aesthetic:** light canvas with a subtle indigo wash, white raised surfaces, indigo accent. **Dark mode:** fully supported (`system | light | dark`, persisted on `users.theme`); surfaces lift above the canvas and text stays high-contrast.
+
+**Font:** Instrument Sans throughout (bunny, weights 400/500/600). Mono fallback stack for numbers.
 
 ## Color Tokens
 
-All colors use OKLCH via CSS custom properties defined in `resources/css/app.css`.
-Use existing shadcn variables — never hardcode color values.
+All colors are OKLCH CSS custom properties in `resources/css/app.css`; the shadcn semantic variables are re-mapped onto the spatial surfaces. Never hardcode color values.
 
-### Semantic Variables
+| Variable | Light | Dark | Purpose |
+|---|---|---|---|
+| `--background` / `--canvas` | `oklch(0.958 0.008 276)` | `oklch(0.150 0.012 270)` | Page canvas (warm off-white / deep navy) |
+| `--card` | `oklch(1 0 0 / .92)` | `oklch(0.200 0.012 270 / .92)` | Floating panels |
+| `--popover` | `oklch(1 0 0 / .96)` | `oklch(0.225 0.012 270 / .96)` | Menus, dialogs |
+| `--primary` | `oklch(0.511 0.262 276.966)` | `oklch(0.648 0.150 276.966)` | Indigo actions |
+| `--accent` | `oklch(0.940 0.040 276.966)` | `oklch(0.270 0.080 276.966)` | Tinted icon chips, highlight |
+| `--border` | `oklch(0.885 0.012 272)` | `oklch(0.300 0.020 270)` | Hairlines |
+| `--muted-foreground` | `oklch(0.520 0.020 272)` | `oklch(0.680 0.020 270)` | Secondary text |
+| `--ring` | primary @ .28 | primary @ .45 | Focus ring |
+| `--hero*` | dark navy brand block | lifted navy | Landing hero / featured plan |
 
-| Variable | Light Value (OKLCH) | Purpose |
-|-----------|---------------------|---------|
-| `--background` | `0.985 0.002 270` | Main page background — slightly warm off-white |
-| `--foreground` | `0.21 0.01 270` | Primary text |
-| `--primary` | `0.511 0.262 276.966` | Indigo — primary actions, focus rings |
-| `--accent` | `0.945 0.03 276.966` | Subtle indigo tint for hover states |
-| `--destructive` | `0.577 0.245 27.325` | Red — errors, negative values |
-| `--sidebar` | `0.21 0.02 270` | Dark navy sidebar background |
-
-### Status Colors
-
-Use standard Tailwind semantic classes for status feedback (not custom colors):
-
-```
-text-emerald-600  → positive states (success, gains)
-text-rose-600     → negative states (errors, losses)
-text-amber-600    → warnings (pending, overdue)
-```
-
-### Never
-
-- Hardcode hex/rgb/oklch values in components
-- Use gray-on-colored-bg text — tint text to match the background hue
-- Pure black (#000) or pure white (#fff)
+### Surfaces & helpers
+- `.app-canvas` — brand radial wash over the background (light + dark variants).
+- `.glass` — translucent blurred material for floating chrome (sidebar can use solid `--sidebar` instead).
+- `shadow-elevation-1/2/3` — ambient shadows per theme.
+- `.pressable` — scale feedback on `:active`.
+- Status colors: `text-emerald-600` / `text-rose-600` / `text-amber-600` already carry dark-mode overrides; prefer them.
 
 ## Typography
 
-**Font:** Instrument Sans (already loaded via `bunny()` in vite config)
-**Mono (numbers):** JetBrains Mono (font variable defined, font not yet loaded)
-
-### Text Scale
-
 | Class | Use |
-|-------|-----|
-| `text-3xl tracking-tight font-bold` | Page titles (top-level heading) |
+|---|---|
+| `page-title` (2rem/750/−0.03em) | Page titles |
 | `text-2xl font-semibold tracking-tight` | Section headings |
 | `text-lg font-semibold` | Card titles |
 | `text-sm font-medium text-muted-foreground` | Subtitles, labels |
-| `text-sm` | Body text |
-| `text-xs text-muted-foreground` | Meta info, captions |
-| `text-[10px] uppercase tracking-wider font-semibold` | Sidebar section labels |
+| `text-sm` | Body |
+| `text-xs text-muted-foreground` | Meta, captions |
+| `text-[10px] uppercase tracking-[0.14em] font-semibold` | Sidebar section labels |
 
-### Emphasis Values
-
-Use `font-semibold` for emphasized numeric values. Align values right in tables.
-
-```tsx
-<p className="text-2xl font-semibold">1.250</p>
-```
+Numbers use `font-mono` + `tabular-nums`.
 
 ## Layout Architecture
 
-### Component Hierarchy
-
 ```
-AuthenticatedLayout                  # Top-level wrapper
-├── TooltipProvider                  # Required by shadcn tooltips
-├── AppSidebar                       # Fixed left sidebar (hidden on mobile)
-│   ├── Logo/brand                   # "P" icon + app name text
-│   ├── Nav sections + items         # Grouped navigation links
-│   └── Toggle                       # Bottom section
-├── AppHeader                        # Sticky top bar
-│   ├── Sheet (mobile sidebar)       # lg:hidden — slides sidebar from left
-│   ├── Collapse toggle              # hidden lg:flex — toggles sidebar
-│   └── Breadcrumb                   # Auto-generated from page component name
-└── <main>                           # Content area — p-6 padding
+AuthenticatedLayout            # app-canvas wrapper + Toaster(theme)
+├── AppSidebar                 # inset rounded panel (250px / 84px), hidden < lg
+├── AppHeader                  # floating glass pills (breadcrumb, theme, bell, account)
+├── MobileTabBar               # fixed bottom glass tab bar, < lg only
+└── <main>                     # px-3/pt-5, pb-28 on mobile
 ```
 
-### Sidebar: Collapsed vs Expanded
-
-- **Expanded:** 240px wide, shows labels
-- **Collapsed:** 68px wide, icons only with tooltips on hover
-- State managed in `AuthenticatedLayout`, passed down as props
-- Toggle button: `ChevronLeft` when expanded, `ChevronRight` when collapsed
-- Always expanded on mobile (inside Sheet)
-
-### Sidebar Navigation
-
-Nav items defined as TypeScript constants in `AppSidebar.tsx`:
-
-```tsx
-interface NavItem { label: string; href: string; icon: LucideIcon; }
-interface NavSection { title: string; items: NavItem[]; }
-```
-
-Sections are grouped with a tiny uppercase label (hidden when collapsed).
-Active item: `bg-sidebar-accent` + `text-sidebar-accent-foreground`.
-Inactive items: `text-sidebar-foreground/60` → `text-sidebar-foreground` on hover.
-
-### Breadcrumbs
-
-Auto-generated from the page component name. The `usePage().component` value (e.g., `"Accounts/Index"`) is used; the last segment becomes the page title. No manual breadcrumb config needed.
-
-### Page Wrapper Convention
-
-Every authenticated page wraps its content in `<AuthenticatedLayout>`:
-
-```tsx
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-
-export default function MyPage() {
-    return (
-        <AuthenticatedLayout>
-            {/* page content */}
-        </AuthenticatedLayout>
-    );
-}
-```
-
-There is also a `GuestLayout` for login/register pages.
+- **AppSidebar:** floating `rounded-3xl` panel with `m-3`, pills for items; active item is a solid primary pill. Width animates with `useSpring` (one value shared with the layout). Collapsed state keeps icons + tooltips. `data-cy="sidebar-toggle"`.
+- **AppHeader:** breadcrumb pill (`data-cy="app-breadcrumb"`) + `ThemeToggle` (`theme-toggle`), notifications bell, user chip, logout. No opaque top bar.
+- **MobileTabBar:** Agentes / Funil / Leads / Contatos / Ajustes; active = primary pill; `data-cy="mobile-tab-<slug>"`.
+- **GuestLayout:** centered `rounded-[28px]` card on the canvas with brand row + theme toggle.
+- **LandingLayout:** floating glass header (brand, anchors, theme toggle, CTAs) + `.app-canvas`.
 
 ## Component Patterns
 
-### shadcn/ui Rules
+### shadcn/ui rules
+- Primitives live in `components/ui/` and are never edited manually. Spatial styling is centralized in `app.css` overrides keyed by `data-slot` (`card`, `button`, dialog/sheet/popover content, input/textarea): cards `rounded-3xl` + `shadow-elevation-1`, buttons pill, overlays `rounded-2xl` + `shadow-elevation-2`.
+- Domain components live in `Components/[Domain]/`.
 
-- Install via `npx shadcn@latest add <component>` — NEVER modify files in `Components/ui/`
-- All shadcn components live in `Components/ui/` (lowercase `ui`)
-- Compose primitives into domain components in `Components/[Domain]/`
-- Custom components in `Components/` (PascalCase: `AppSidebar.tsx`)
-
-### Cards
-
+### Cards / metrics
 ```tsx
-<Card>
-    <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
-            Label
-        </CardTitle>
-    </CardHeader>
-    <CardContent>
-        <p className="text-2xl font-semibold">Value</p>
-    </CardContent>
-</Card>
-```
-
-**Key:** `pb-2` on CardHeader to tighten spacing with CardContent. This prevents the default padding gap from looking loose on metric cards.
-
-### Metric Widget Grid
-
-```tsx
-<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-    {/* metric cards */}
+<div className="rounded-3xl border border-border bg-card p-6 shadow-elevation-1">
+  <p className="text-sm font-medium text-muted-foreground">Label</p>
+  <p className="mt-1 font-mono text-3xl font-semibold tabular-nums">1.284</p>
 </div>
 ```
 
+### Kanban
+Columns are `rounded-2xl` cards (`StageColumn`); opportunity cards `rounded-2xl shadow-elevation-1`. Drag stays on dragula (visual `.gu-mirror` feedback restyled); no momentum engine yet.
+
 ### Forms
-
-Forms use `useForm()` from Inertia with shadcn form primitives:
-
-```tsx
-import { Button } from '@/Components/ui/button';
-import { Input } from '@/Components/ui/input';
-import { Label } from '@/Components/ui/label';
-```
-
-Error display follows Inertia conventions: `form.errors.field` rendered as red text below the input.
+`useForm()` + shadcn primitives; inputs are `rounded-xl` (global override). Errors under the field in `text-destructive`.
 
 ### Buttons
+Pill by default (global override). Variants unchanged: `default` primary, `outline`/`ghost` secondary, `destructive`, `size="icon"` circular.
 
-| Type | Variant | When |
-|------|---------|------|
-| Primary action | `default` (indigo) | Submit, save, main CTA |
-| Secondary | `outline` | Cancel, back |
-| Destructive | `destructive` | Delete, remove |
-| Icon-only | `ghost size="icon"` | Toolbar actions, toggles |
-| Sidebar toggle | `ghost` | Collapse/expand |
+## Motion
 
-## Spacing
+- Springs: damping 0.8 / response ~0.3 for sheets; sidebar collapse uses `useSpring` (velocity-aware, interruptible). Hook: `hooks/use-spring.ts`.
+- Feedback on `:active` (`.pressable`); entrances stagger ~40ms; sheets slide from bottom along the same axis they dismiss.
+- Respect `prefers-reduced-motion` (jump instead of animate) and `prefers-reduced-transparency` (drop blur/gradient).
 
-- Page content: `p-6` (24px) — inside `<main>`
-- Section gaps: `space-y-6` between major sections
-- Card grid: `gap-4` for dashboard widgets, `gap-6` for detail layouts
-- Header height: `h-14` (56px) — fixed
-- Sidebar item: `py-2` vertical, `px-3` horizontal
+## Theme
 
-## File Structure
-
-```
-resources/js/
-├── Components/
-│   ├── ui/                    # shadcn/ui primitives (NEVER edit)
-│   ├── AppSidebar.tsx         # Main sidebar navigation
-│   └── AppHeader.tsx          # Top header bar
-├── Layouts/
-│   ├── AuthenticatedLayout.tsx  # Sidebar + header + main wrapper
-│   └── GuestLayout.tsx
-├── Pages/
-│   └── Home.tsx               # Empty shell page (example)
-├── hooks/                     # Shared hooks
-└── lib/
-    └── utils.ts               # shadcn cn() utility
-```
+- Toggle: `ThemeToggle` (Claro/Escuro/Sistema), posts to `route('theme.update')`, applies instantly and persists on `users.theme`.
+- `<html class="dark">` is rendered server-side for explicit preferences (no FOUC); `system` resolves via inline script + `prefers-color-scheme`.
+- Shared prop `theme` (typed in `types/index.d.ts`); effective scheme via `hooks/use-effective-theme.ts` (used by sonner).
 
 ## Anti-Patterns
 
-- Never hardcode colors — use CSS variables or Tailwind semantic classes
-- Never modify `Components/ui/*` files — they are shadcn-managed
-- Never create inline layout (sidebar+header+main) — always wrap in `AuthenticatedLayout`
-- Never use `@/components/` (lowercase) for our Components — use `@/Components/`
-- Never nest cards inside cards without purpose
-- Never make every button primary — use hierarchy
+- Hardcoding colors/radius/shadows — use tokens.
+- Editing `components/ui/*`.
+- Building the shell inline — always wrap pages in `AuthenticatedLayout`/`GuestLayout`/`LandingLayout`.
+- Opaque header bars, divider-heavy layouts, low-contrast status text in dark mode.
+- Animating only on hover/click (feedback belongs on press).

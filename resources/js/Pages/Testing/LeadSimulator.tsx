@@ -309,9 +309,7 @@ export default function LeadSimulator({
         <AuthenticatedLayout>
             <div className="space-y-6">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">
-                        Simulador de Lead
-                    </h1>
+                    <h1 className="page-title">Simulador de Lead</h1>
                     <p className="text-sm text-muted-foreground">
                         Crie personas, converse com o seu agente como se fosse
                         um lead e acompanhe os sinais de qualificação.

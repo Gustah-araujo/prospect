@@ -16,37 +16,51 @@
     --font-heading: var(--font-sans);
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
+
     --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-canvas: var(--canvas);
+    --color-raised: var(--raised);
+    --color-faint: var(--faint);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    --color-hero: var(--hero);
+    --color-hero-foreground: var(--hero-foreground);
+    --color-hero-border: var(--hero-border);
+    --color-hero-accent: var(--hero-accent);
+    --color-hero-accent-foreground: var(--hero-accent-foreground);
+    --color-hero-muted: var(--hero-muted);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -54,107 +68,188 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    --shadow-elevation-1: var(--elevation-1);
+    --shadow-elevation-2: var(--elevation-2);
+    --shadow-elevation-3: var(--elevation-3);
 }
 
+/*
+   Painel Espacial — light theme.
+   Canvas quente e claro; superfícies flutuantes brancas; hierarquia por
+   elevação; primário índigo preservado.
+*/
 :root {
-    --background: oklch(0.985 0.002 270);
-    --foreground: oklch(0.21 0.01 270);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.21 0.01 270);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.21 0.01 270);
+    --background: oklch(0.958 0.008 276);
+    --foreground: oklch(0.200 0.012 272);
+    --canvas: oklch(0.958 0.008 276);
+    --raised: oklch(1 0 0);
+    --faint: oklch(0.520 0.020 272);
+
+    --card: oklch(1 0 0 / 0.92);
+    --card-foreground: oklch(0.200 0.012 272);
+    --popover: oklch(1 0 0 / 0.96);
+    --popover-foreground: oklch(0.200 0.012 272);
+
     --primary: oklch(0.511 0.262 276.966);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.955 0.005 270);
-    --secondary-foreground: oklch(0.21 0.01 270);
-    --muted: oklch(0.955 0.005 270);
-    --muted-foreground: oklch(0.505 0.02 270);
-    --accent: oklch(0.945 0.03 276.966);
-    --accent-foreground: oklch(0.35 0.18 276.966);
+    --secondary: oklch(0.955 0.008 272);
+    --secondary-foreground: oklch(0.200 0.012 272);
+    --muted: oklch(0.955 0.008 272);
+    --muted-foreground: oklch(0.520 0.020 272);
+    --accent: oklch(0.940 0.040 276.966);
+    --accent-foreground: oklch(0.420 0.160 276.966);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.89 0.01 270);
-    --input: oklch(0.89 0.01 270);
-    --ring: oklch(0.511 0.262 276.966);
+
+    --border: oklch(0.885 0.012 272);
+    --input: oklch(0.820 0.012 272);
+    --ring: oklch(0.511 0.262 276.966 / 0.28);
+
+    --radius: 1rem;
+
+    --elevation-1: 0 1px 2px rgb(23 23 50 / 0.05), 0 12px 28px -18px rgb(23 23 50 / 0.28);
+    --elevation-2: 0 2px 4px rgb(23 23 50 / 0.05), 0 26px 60px -34px rgb(23 23 50 / 0.38);
+    --elevation-3: 0 30px 70px -40px rgb(23 23 50 / 0.35);
+
+    /* Translucent material for floating chrome (sidebar, sheets). */
+    --glass: oklch(1 0 0 / 0.82);
+    --glass-border: oklch(1 0 0 / 0.7);
+
+    --sidebar: oklch(1 0 0 / 0.94);
+    --sidebar-foreground: oklch(0.200 0.012 272);
+    --sidebar-primary: oklch(0.511 0.262 276.966);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.955 0.008 272);
+    --sidebar-accent-foreground: oklch(0.200 0.012 272);
+    --sidebar-border: oklch(0.885 0.012 272);
+    --sidebar-ring: oklch(0.511 0.262 276.966 / 0.28);
+
+    /* Marca escura usada em momentos de destaque da landing (hero, plano
+       destacado, CTA final) — funciona nos dois temas. */
+    --hero: oklch(0.205 0.020 270);
+    --hero-foreground: oklch(0.930 0.010 270);
+    --hero-border: oklch(0.300 0.020 270);
+    --hero-accent: oklch(0.280 0.030 276);
+    --hero-accent-foreground: oklch(0.950 0.010 270);
+    --hero-muted: oklch(0.650 0.020 270);
+
     --chart-1: oklch(0.511 0.262 276.966);
     --chart-2: oklch(0.627 0.194 149.746);
     --chart-3: oklch(0.705 0.213 47.604);
     --chart-4: oklch(0.577 0.245 27.325);
-    --chart-5: oklch(0.49 0.16 304.39);
-    --radius: 0.625rem;
-
-    --sidebar: oklch(0.21 0.02 270);
-    --sidebar-foreground: oklch(0.92 0.01 270);
-    --sidebar-primary: oklch(0.511 0.262 276.966);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.165 0.02 270);
-    --sidebar-accent-foreground: oklch(0.95 0.01 270);
-    --sidebar-border: oklch(0.28 0.02 270);
-    --sidebar-ring: oklch(0.511 0.262 276.966);
+    --chart-5: oklch(0.490 0.160 304.39);
 }
 
+/*
+   Painel Espacial — dark theme.
+   Superfícies elevadas acima do canvas, bordas mais claras para separar
+   materiais, sombras mais profundas e texto de alto contraste.
+*/
 .dark {
-    --background: oklch(0.145 0.01 270);
-    --foreground: oklch(0.92 0.01 270);
-    --card: oklch(0.19 0.01 270);
-    --card-foreground: oklch(0.92 0.01 270);
-    --popover: oklch(0.19 0.01 270);
-    --popover-foreground: oklch(0.92 0.01 270);
-    --primary: oklch(0.648 0.15 276.966);
-    --primary-foreground: oklch(0.145 0.01 270);
-    --secondary: oklch(0.24 0.01 270);
-    --secondary-foreground: oklch(0.92 0.01 270);
-    --muted: oklch(0.24 0.01 270);
-    --muted-foreground: oklch(0.65 0.02 270);
-    --accent: oklch(0.28 0.08 276.966);
-    --accent-foreground: oklch(0.85 0.04 276.966);
+    --background: oklch(0.150 0.012 270);
+    --foreground: oklch(0.920 0.010 270);
+    --canvas: oklch(0.150 0.012 270);
+    --raised: oklch(0.235 0.015 270);
+    --faint: oklch(0.600 0.020 270);
+
+    --card: oklch(0.200 0.012 270 / 0.92);
+    --card-foreground: oklch(0.920 0.010 270);
+    --popover: oklch(0.225 0.012 270 / 0.96);
+    --popover-foreground: oklch(0.920 0.010 270);
+
+    --primary: oklch(0.648 0.150 276.966);
+    --primary-foreground: oklch(0.140 0.010 270);
+    --secondary: oklch(0.235 0.015 270);
+    --secondary-foreground: oklch(0.920 0.010 270);
+    --muted: oklch(0.235 0.015 270);
+    --muted-foreground: oklch(0.680 0.020 270);
+    --accent: oklch(0.270 0.080 276.966);
+    --accent-foreground: oklch(0.850 0.040 276.966);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(0.28 0.02 270);
-    --input: oklch(0.28 0.02 270);
-    --ring: oklch(0.648 0.15 276.966);
-    --chart-1: oklch(0.648 0.15 276.966);
+
+    --border: oklch(0.300 0.020 270);
+    --input: oklch(0.320 0.020 270);
+    --ring: oklch(0.648 0.150 276.966 / 0.45);
+
+    --elevation-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -18px rgb(0 0 0 / 0.6);
+    --elevation-2: 0 2px 6px rgb(0 0 0 / 0.45), 0 26px 60px -30px rgb(0 0 0 / 0.75);
+    --elevation-3: 0 30px 70px -40px rgb(0 0 0 / 0.85);
+
+    --glass: oklch(0.200 0.012 270 / 0.82);
+    --glass-border: oklch(1 0 0 / 0.08);
+
+    --sidebar: oklch(0.185 0.012 270 / 0.94);
+    --sidebar-foreground: oklch(0.920 0.010 270);
+    --sidebar-primary: oklch(0.648 0.150 276.966);
+    --sidebar-primary-foreground: oklch(0.140 0.010 270);
+    --sidebar-accent: oklch(0.260 0.020 270);
+    --sidebar-accent-foreground: oklch(0.920 0.010 270);
+    --sidebar-border: oklch(0.300 0.020 270);
+    --sidebar-ring: oklch(0.648 0.150 276.966 / 0.45);
+
+    --hero: oklch(0.235 0.020 270);
+    --hero-foreground: oklch(0.930 0.010 270);
+    --hero-border: oklch(0.340 0.020 270);
+    --hero-accent: oklch(0.300 0.040 276);
+    --hero-accent-foreground: oklch(0.950 0.010 270);
+    --hero-muted: oklch(0.700 0.020 270);
+
+    --chart-1: oklch(0.648 0.150 276.966);
     --chart-2: oklch(0.627 0.194 149.746);
     --chart-3: oklch(0.705 0.213 47.604);
     --chart-4: oklch(0.704 0.191 22.216);
-    --chart-5: oklch(0.65 0.12 304.39);
+    --chart-5: oklch(0.650 0.120 304.39);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
+  }
   body {
     @apply bg-background text-foreground;
-    }
+  }
   html {
     @apply font-sans;
-    }
+  }
 }
 
-/* Agent chat bubbles (Components/Onboarding/AgentMessage): remap the
-   typography plugin's prose colors onto the design tokens, so rendered
-   markdown inherits the theme instead of the plugin's default gray
-   palette. The bubble itself supplies the background (bg-muted) — only
-   light mode is implemented. */
-.agent-prose {
-  --tw-prose-body: var(--foreground);
-  --tw-prose-headings: var(--foreground);
-  --tw-prose-lead: var(--muted-foreground);
-  --tw-prose-links: var(--primary);
-  --tw-prose-bold: var(--foreground);
-  --tw-prose-counters: var(--muted-foreground);
-  --tw-prose-bullets: var(--muted-foreground);
-  --tw-prose-hr: var(--border);
-  --tw-prose-quotes: var(--foreground);
-  --tw-prose-quote-borders: var(--border);
-  --tw-prose-captions: var(--muted-foreground);
-  --tw-prose-code: var(--foreground);
-  --tw-prose-pre-code: var(--foreground);
-  --tw-prose-pre-bg: var(--background);
-  --tw-prose-th-borders: var(--border);
-  --tw-prose-td-borders: var(--border);
+/* ============================================================
+   Materiais e movimento (Painel Espacial)
+   ============================================================ */
+
+/* Canvas com wash radial da marca — o fundo de todas as telas. */
+.app-canvas {
+    background:
+        radial-gradient(1100px 620px at 85% -10%, color-mix(in oklch, var(--accent) 70%, transparent), transparent 62%),
+        radial-gradient(820px 560px at -10% 112%, oklch(0.920 0.040 304 / 0.35), transparent 58%),
+        var(--background);
 }
 
-/* Slim scrollbar for sidebar navigation */
+.dark .app-canvas {
+    background:
+        radial-gradient(1100px 620px at 85% -10%, color-mix(in oklch, var(--accent) 45%, transparent), transparent 62%),
+        radial-gradient(820px 560px at -10% 112%, oklch(0.240 0.050 304 / 0.35), transparent 58%),
+        var(--background);
+}
+
+/* Material translúcido flutuante (sidebar, sheets, popovers). */
+.glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--glass-border);
+}
+
+/* Feedback físico: afunda no pointer-down, nunca só no hover/click. */
+.pressable {
+    transition: transform 100ms ease-out;
+}
+
+.pressable:active {
+    transform: scale(0.96);
+}
+
+/* Scrollbar fina para navegação lateral. */
 .sidebar-scroll {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in oklch, var(--sidebar-foreground) 25%, transparent) transparent;
@@ -175,4 +270,137 @@
 
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
     background-color: color-mix(in oklch, var(--sidebar-foreground) 45%, transparent);
+}
+
+.scrollbar-none {
+    scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
+}
+
+/* Agent chat bubbles: remap da tipografia para os tokens, nos dois temas. */
+.agent-prose {
+    --tw-prose-body: var(--foreground);
+    --tw-prose-headings: var(--foreground);
+    --tw-prose-lead: var(--muted-foreground);
+    --tw-prose-links: var(--primary);
+    --tw-prose-bold: var(--foreground);
+    --tw-prose-counters: var(--muted-foreground);
+    --tw-prose-bullets: var(--muted-foreground);
+    --tw-prose-hr: var(--border);
+    --tw-prose-quotes: var(--foreground);
+    --tw-prose-quote-borders: var(--border);
+    --tw-prose-captions: var(--muted-foreground);
+    --tw-prose-code: var(--foreground);
+    --tw-prose-pre-code: var(--foreground);
+    --tw-prose-pre-bg: var(--background);
+    --tw-prose-th-borders: var(--border);
+    --tw-prose-td-borders: var(--border);
+}
+
+/* ============================================================
+   Ajuste espacial dos primitivos shadcn
+   Centralizado aqui para não editar arquivos em components/ui/:
+   cartões com raio/elevação do sistema, botões pill, overlays
+   arredondados e campos com raio mais generoso.
+   ============================================================ */
+[data-slot='card'] {
+    border-radius: 1.5rem;
+    box-shadow: var(--elevation-1);
+}
+
+[data-slot='button'] {
+    border-radius: 999px;
+}
+
+[data-slot='dialog-content'],
+[data-slot='sheet-content'],
+[data-slot='dropdown-menu-content'],
+[data-slot='popover-content'] {
+    border-radius: 1.25rem;
+    box-shadow: var(--elevation-2);
+}
+
+[data-slot='input'],
+[data-slot='textarea'] {
+    border-radius: 0.875rem;
+}
+
+/* Título de página do sistema (34px / 750 / tracking apertado). */
+.page-title {
+    font-size: 2rem;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-weight: 750;
+}
+
+/* Cores de status legíveis sobre o tema escuro. */
+.dark .text-emerald-600 {
+    color: oklch(0.78 0.12 149.746);
+}
+
+.dark .text-emerald-700 {
+    color: oklch(0.82 0.10 149.746);
+}
+
+.dark .text-emerald-900 {
+    color: oklch(0.88 0.07 149.746);
+}
+
+.dark .text-amber-600 {
+    color: oklch(0.82 0.10 47.604);
+}
+
+.dark .text-amber-900 {
+    color: oklch(0.88 0.07 47.604);
+}
+
+.dark .text-rose-600 {
+    color: oklch(0.78 0.12 27.325);
+}
+
+.dark .bg-emerald-50 {
+    background-color: oklch(0.28 0.05 149.746 / 0.25);
+}
+
+.dark .bg-amber-50 {
+    background-color: oklch(0.30 0.05 47.604 / 0.25);
+}
+
+.dark .border-emerald-200 {
+    border-color: oklch(0.35 0.05 149.746 / 0.6);
+}
+
+.dark .border-amber-200 {
+    border-color: oklch(0.35 0.05 47.604 / 0.6);
+}
+
+/* Acessibilidade: movimento reduzido e transparência reduzida. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .pressable:active {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .app-canvas {
+        background-image: none;
+    }
+
+    .glass {
+        background: var(--card);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
 }

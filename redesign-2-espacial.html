@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prospect · Redesign 2 — Painel Espacial</title>
+<style>
+/* ============================================================
+   Galeria (chrome neutro, comum aos 3 arquivos)
+   ============================================================ */
+:root{
+  --ink:#17171c; --ink-2:#5b5b66; --ink-3:#8a8a95;
+  --line:#e3e3ea; --page:#f3f3f7; --panel:#fff; --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.ic{width:18px;height:18px;flex:none;display:block}
+.wrap{max-width:1460px;margin:0 auto;padding:52px 32px 96px}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin-bottom:10px}
+.hero h1{font-size:clamp(30px,4vw,46px);line-height:1.02;letter-spacing:-.03em;font-weight:750;margin:0}
+.hero p{margin:12px 0 0;max-width:62ch;color:var(--ink-2);font-size:16px}
+.hero-meta{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink-2);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600}
+.tokens{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:44px}
+.token{background:var(--panel);padding:18px 20px}
+.token h2{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 12px;font-weight:700}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{display:flex;flex-direction:column;gap:5px;font-size:10px;color:var(--ink-3);font-weight:600}
+.sw i{width:26px;height:26px;border-radius:8px;border:1px solid rgb(0 0 0/.07);display:block}
+.type-row{display:flex;flex-direction:column;gap:6px}
+.type-row .t1{font-size:20px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.type-row .t2{font-size:13px;color:var(--ink-2)}
+.radii{display:flex;gap:8px;align-items:center}
+.radii i{width:34px;height:26px;background:#ececf2;border:1px solid var(--line);display:block}
+.motion-list{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink-2)}
+.motion-list b{color:var(--ink);font-weight:650}
+.mono{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.gallery{display:flex;flex-direction:column;gap:56px}
+.shot{margin:0}
+.shot-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.shot-num{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;color:var(--ink-3);font-weight:600}
+.shot-head h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.shot-head span{color:var(--ink-3);font-size:13px}
+.frame{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgb(20 20 40/.05),0 30px 70px -40px rgb(20 20 40/.35)}
+.frame-bar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#fbfbfd;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px}
+.dots i{width:11px;height:11px;border-radius:50%;background:#e0e0e7;display:block}
+.dots i:nth-child(1){background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.frame-url{margin:0 auto;background:#f1f1f5;border:1px solid var(--line);border-radius:8px;padding:5px 14px;font-size:12px;color:var(--ink-3);font-weight:600;display:flex;gap:7px;align-items:center}
+.frame-body{position:relative;height:880px;overflow:hidden;background:#e9e9f0}
+.frame-body.tall{height:940px}
+.frame-body.mid{height:860px}
+.frame-body.short{height:660px}
+
+/* ============================================================
+   Conceito 2 — Painel Espacial
+   Superfícies recuadas, cantos generosos, hierarquia por
+   elevação e molas com momentum. Claro, quente e tátil.
+   ============================================================ */
+.screen{position:absolute;inset:0;display:flex;min-width:1120px;color:var(--fg);background:var(--canvas)}
+.espaco{
+  --canvas:oklch(0.958 0.008 276);
+  --fg:oklch(0.20 0.012 272);
+  --muted:oklch(0.52 0.02 272);
+  --border:oklch(0.885 0.012 272);
+  --card:oklch(1 0 0 / .92);
+  --primary:oklch(0.511 0.262 276.966);
+  --primary-fg:oklch(0.985 0 0);
+  --accent:oklch(0.94 0.04 276.966);
+  --ring:oklch(0.511 0.262 276.966 / .28);
+  --shadow:0 2px 4px rgb(23 23 50/.05),0 26px 60px -34px rgb(23 23 50/.38);
+  --shadow-sm:0 1px 2px rgb(23 23 50/.05),0 12px 28px -18px rgb(23 23 50/.28);
+}
+.espaco.screen{background:
+  radial-gradient(1000px 640px at 88% -10%,oklch(0.88 0.05 276.966 / .7),transparent 60%),
+  radial-gradient(760px 560px at -12% 112%,oklch(0.92 0.04 304 / .55),transparent 58%),
+  var(--canvas)}
+
+/* Painel lateral recuado */
+.side{width:250px;flex:none;margin:14px 0 14px 14px;border-radius:28px;position:relative;z-index:5;
+  display:flex;flex-direction:column;overflow:hidden;color:var(--fg);
+  background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);
+  transition:width .12s linear}
+.side.collapsed{width:84px}
+.brand{height:70px;display:flex;align-items:center;gap:12px;padding:0 18px}
+.mark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:var(--primary);color:var(--primary-fg);font-weight:800;font-size:16px;letter-spacing:-.02em;box-shadow:0 10px 22px -10px var(--primary)}
+.brand-name{font-weight:750;letter-spacing:-.025em;font-size:16px;white-space:nowrap}
+.side.collapsed .brand-name{opacity:0}
+.nav{flex:1;overflow-y:auto;padding:6px 14px;scrollbar-width:none}
+.nav::-webkit-scrollbar{width:0}
+.nav-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3,#8a8a95);font-weight:750;margin:14px 12px 8px;white-space:nowrap}
+.nav-group{margin-bottom:8px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:999px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:650;margin-bottom:4px;transition:background .18s ease,color .18s ease,transform .1s;white-space:nowrap}
+.nav-item:hover{color:var(--fg);background:oklch(0.955 0.008 272)}
+.nav-item:active{transform:scale(.97)}
+.nav-item.active{color:var(--primary-fg);background:var(--primary);box-shadow:0 12px 26px -12px var(--primary)}
+.side.collapsed .nav-item{justify-content:center;padding:11px}
+.side.collapsed .nav-label{opacity:0;height:0;margin:0;overflow:hidden}
+.side-foot{padding:14px}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:999px;border:0;background:oklch(0.955 0.008 272);color:var(--muted);cursor:pointer;transition:background .16s,color .16s,transform .1s}
+.icon-btn:hover{background:oklch(0.93 0.012 272);color:var(--fg)}
+.icon-btn:active{transform:scale(.92)}
+.side.collapsed .icon-btn{width:100%}
+
+/* Conteúdo flutuante, sem barra */
+.content{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;z-index:1}
+.top{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:18px 28px 0}
+.top-left{margin-right:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);font-weight:600}
+.top-left .crumb-pill{background:var(--card);border:1px solid var(--border);border-radius:999px;padding:7px 13px;box-shadow:var(--shadow-sm)}
+.badge-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;box-shadow:var(--shadow-sm);transition:color .16s,transform .1s}
+.badge-btn:hover{color:var(--fg)}
+.badge-btn:active{transform:scale(.92)}
+.count-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--primary);color:var(--primary-fg);font-size:10.5px;font-weight:800;display:grid;place-items:center}
+.user-chip{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:13.5px;font-weight:650;box-shadow:var(--shadow-sm)}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,oklch(0.62 0.16 276.966),oklch(0.55 0.18 304));color:#fff;display:grid;place-items:center;font-size:11px;font-weight:750}
+.main{flex:1;padding:18px 28px 28px;overflow:hidden;display:flex;flex-direction:column;gap:24px}
+.main.has-phone{padding-right:250px}
+.page-head h2{margin:0;font-size:34px;font-weight:780;letter-spacing:-.035em;line-height:1.02}
+.page-head p{margin:9px 0 0;color:var(--muted);font-size:14.5px;max-width:58ch}
+.actions{display:flex;gap:10px;align-items:center;flex:none}
+
+.btn{display:inline-flex;align-items:center;gap:9px;border-radius:999px;padding:11px 19px;font-size:14px;font-weight:700;border:1px solid transparent;cursor:pointer;transition:transform .1s,background .16s,box-shadow .16s,border-color .16s;color:var(--fg)}
+.btn:active{transform:scale(.96)}
+.btn-primary{background:var(--primary);color:var(--primary-fg);box-shadow:0 14px 28px -14px var(--primary)}
+.btn-ghost{background:var(--card);border-color:var(--border);color:var(--fg);box-shadow:var(--shadow-sm)}
+.btn-ghost:hover{border-color:oklch(0.511 0.262 276.966 / .5)}
+.btn .ic{width:16px;height:16px}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.metric{padding:22px;border-radius:24px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.metric .label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.metric .label i{width:26px;height:26px;border-radius:9px;background:var(--accent);color:oklch(0.45 0.15 276.966);display:grid;place-items:center}
+.metric .value{font-size:38px;font-weight:780;letter-spacing:-.04em;line-height:1;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.delta{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:750;padding:5px 11px;border-radius:999px;width:max-content}
+.delta.up{background:oklch(0.94 0.06 149.746);color:oklch(0.4 0.11 149.746)}
+.delta.down{background:oklch(0.94 0.05 27.325);color:oklch(0.45 0.14 27.325)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{border-radius:24px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 0}
+.card-title{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:750;letter-spacing:-.015em}
+.card-icon{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--accent);color:oklch(0.45 0.15 276.966)}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--muted);background:oklch(0.955 0.008 272);border-radius:999px;padding:6px 12px}
+.dot{width:7px;height:7px;border-radius:50%;background:oklch(0.627 0.194 149.746);box-shadow:0 0 0 3px oklch(0.627 0.194 149.746 / .18)}
+.dot.live{animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px oklch(0.627 0.194 149.746 /.18)}50%{box-shadow:0 0 0 7px oklch(0.627 0.194 149.746 /.05)}}
+.card-body{padding:18px 24px 22px;display:flex;flex-direction:column;gap:14px}
+.spec{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:11.5px;font-weight:700;color:var(--muted);background:oklch(0.955 0.008 272);border-radius:999px;padding:6px 12px}
+.run{display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:18px;border:1px solid var(--border);background:oklch(0.99 0 0 / .6)}
+.run .ic{color:var(--muted)}
+.run-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.run-meta b{font-size:13.5px;font-weight:700}
+.run-meta span{font-size:12px;color:var(--muted)}
+.run-val{margin-left:auto;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px;font-weight:700;color:var(--muted)}
+
+/* Kanban com arrasto e momentum */
+.board{display:flex;gap:18px;overflow-x:auto;overflow-y:hidden;flex:1;min-height:0;padding:6px 4px 10px;
+  cursor:grab;touch-action:pan-x;scrollbar-width:none}
+.board.dragging{cursor:grabbing}
+.board::-webkit-scrollbar{width:0}
+.col{flex:0 0 238px;width:238px;display:flex;flex-direction:column;border-radius:24px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-sm);transition:box-shadow .18s}
+.col-head{display:flex;align-items:center;gap:9px;padding:18px 18px 12px;font-size:13px;font-weight:750}
+.col-count{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;font-weight:800;color:var(--muted);background:oklch(0.955 0.008 272);border-radius:999px;padding:3px 9px}
+.col-body{display:flex;flex-direction:column;gap:11px;padding:0 14px 16px;overflow:hidden}
+.opp{border-radius:18px;background:oklch(1 0 0);border:1px solid var(--border);padding:14px;box-shadow:var(--shadow-sm);transition:transform .16s ease,box-shadow .18s ease}
+.opp:hover{transform:translateY(-3px);box-shadow:0 20px 40px -22px rgb(23 23 50/.4)}
+.opp:active{transform:scale(.985)}
+.opp b{display:block;font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+.opp span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.opp .val{margin-top:10px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px;font-weight:800;color:oklch(0.45 0.15 276.966)}
+
+/* Notificações */
+.section-label{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3,#8a8a95);font-weight:750;margin:0 0 12px}
+.notif-list{display:flex;flex-direction:column;gap:11px}
+.notif{display:flex;align-items:flex-start;gap:14px;padding:17px 19px;border-radius:20px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.unread-dot{width:9px;height:9px;border-radius:50%;background:var(--primary);margin-top:6px;flex:none;box-shadow:0 0 0 4px var(--ring)}
+.notif-main{min-width:0;flex:1}
+.notif-main b{display:block;font-size:14px;font-weight:700}
+.notif-main p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.notif-time{font-size:11px;color:var(--ink-3,#8a8a95);margin-top:7px;display:block;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+
+/* Login */
+.guest{position:absolute;inset:0;min-width:1120px;display:grid;place-items:center;padding:40px;
+  background:
+    radial-gradient(880px 620px at 80% 8%,oklch(0.88 0.06 276.966 / .75),transparent 62%),
+    radial-gradient(720px 520px at 10% 92%,oklch(0.92 0.05 304 / .6),transparent 60%),
+    var(--canvas)}
+.login-card{width:420px;border-radius:32px;padding:42px 38px 36px;background:var(--card);border:1px solid var(--border);box-shadow:0 34px 90px -40px rgb(23 23 60/.5)}
+.login-card .mark{width:50px;height:50px;border-radius:16px;font-size:21px;margin-bottom:24px}
+.login-card h2{margin:0;font-size:28px;font-weight:780;letter-spacing:-.035em}
+.login-card>p{margin:9px 0 28px;color:var(--muted);font-size:14px}
+.field{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.field label{font-size:12.5px;font-weight:700;color:var(--ink-2,#5b5b66)}
+.input{height:50px;border-radius:16px;border:1px solid var(--border);background:oklch(1 0 0 / .8);padding:0 16px;font-size:14.5px;color:var(--fg);display:flex;align-items:center;gap:11px;transition:border-color .16s,box-shadow .16s}
+.input:focus-within{border-color:var(--primary);box-shadow:0 0 0 5px var(--ring)}
+.input .ic{color:var(--muted)}
+.check-row{display:flex;align-items:center;gap:10px;margin:4px 0 24px;font-size:13.5px;color:var(--muted)}
+.checkbox{width:19px;height:19px;border-radius:7px;border:1.5px solid var(--border);background:#fff}
+.login-links{display:flex;justify-content:space-between;margin-top:22px;font-size:13.5px}
+.login-links a{color:var(--primary);text-decoration:none;font-weight:700}
+.full{width:100%;justify-content:center;height:52px;border-radius:18px;font-size:15px}
+
+/* Sheet com bounce */
+.sheet-wrap{position:absolute;inset:0;z-index:20;pointer-events:none}
+.sheet-bg{position:absolute;inset:0;background:oklch(0.2 0.02 270 / .3);opacity:0;transition:opacity .22s ease;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sheet-wrap.open{pointer-events:auto}
+.sheet-wrap.open .sheet-bg{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:32px 32px 0 0;background:var(--card);
+  border:1px solid var(--border);border-bottom:0;box-shadow:0 -24px 70px -34px rgb(10 10 40/.55);padding:24px 30px 30px;will-change:transform}
+.sheet-grip{width:44px;height:6px;border-radius:999px;background:var(--border);margin:0 auto 20px}
+.sheet h4{margin:0 0 5px;font-size:18px;font-weight:780;letter-spacing:-.02em}
+.sheet>p{margin:0 0 20px;font-size:13.5px;color:var(--muted)}
+.sheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.hint{font-size:11.5px;color:var(--ink-3,#8a8a95);display:flex;gap:6px;align-items:center;margin-top:16px}
+
+/* Telefone — adaptação para mobile (tab bar inferior) */
+.phone{position:absolute;right:26px;top:78px;width:212px;height:404px;border-radius:36px;z-index:8;
+  background:var(--card);border:1px solid var(--border);box-shadow:0 30px 70px -30px rgb(23 23 60/.55);overflow:hidden;display:flex;flex-direction:column}
+.phone-notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:70px;height:8px;border-radius:999px;background:oklch(0.9 0.005 270);z-index:2}
+.phone-head{padding:26px 16px 10px;font-size:15px;font-weight:780;letter-spacing:-.02em}
+.phone-sub{padding:0 16px 12px;font-size:10.5px;color:var(--muted)}
+.phone-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 12px}
+.pm{border-radius:16px;background:var(--accent);padding:10px}
+.pm b{display:block;font-size:15px;font-weight:800;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.pm span{font-size:9px;color:var(--muted);font-weight:700}
+.phone-list{padding:0 14px;display:flex;flex-direction:column;gap:7px}
+.pi{border-radius:14px;border:1px solid var(--border);background:#fff;padding:10px 11px;font-size:10px}
+.pi b{display:block;font-size:11px;font-weight:750}
+.pi span{color:var(--muted)}
+.tabbar{margin-top:auto;display:flex;justify-content:space-around;align-items:center;padding:10px 8px 14px;border-top:1px solid var(--border);background:oklch(1 0 0 / .9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:8.5px;font-weight:700;color:var(--muted)}
+.tab.active{color:var(--primary)}
+.tab .ic{width:19px;height:19px}
+
+.anim-in{animation:rise .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+@media (max-width:1200px){.frame-body{overflow-x:auto}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13.5" r=".7" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r=".7" fill="currentColor" stroke="none"/><path d="M9.5 16.5h5"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="18" rx="1.6"/><rect x="10" y="3" width="5" height="12" rx="1.6"/><rect x="17" y="3" width="4" height="7" rx="1.6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.6z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.6" cy="9" r="2.4"/><path d="M16 14.7c2.3.2 4 1.6 4.5 4.1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-1 1.46V21a2 2 0 1 1-4 0v-.09a1.6 1.6 0 0 0-1-1.46 1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.6 1.6 0 0 0 4.6 15a1.6 1.6 0 0 0-1.46-1H3a2 2 0 1 1 0-4h.09a1.6 1.6 0 0 0 1.46-1 1.6 1.6 0 0 0-.32-1.77l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.6 1.6 0 0 0 8.83 4.6a1.6 1.6 0 0 0 1-1.46V3a2 2 0 1 1 4 0v.09a1.6 1.6 0 0 0 1 1.46 1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.6 1.6 0 0 0 19.4 9c.24.6.82 1 1.46 1H21a2 2 0 1 1 0 4h-.09c-.64 0-1.22.4-1.51 1z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+  <symbol id="i-checks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-4-4"/><path d="m22 10-7.5 7.5L13 16"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Redesign 2 de 3 · apple-design</p>
+      <h1>Painel Espacial</h1>
+      <p>O chrome recua e o conteúdo flutua em painéis recuados de cantos generosos. Hierarquia por elevação, molas com momentum e uma tab bar no mobile — o sistema inteiro respira.</p>
+    </div>
+    <div class="hero-meta">
+      <span class="chip">Modo claro</span>
+      <span class="chip">Painéis inset</span>
+      <span class="chip">Molas damping 0.8</span>
+      <span class="chip">Tab bar móvel</span>
+    </div>
+  </header>
+
+  <section class="tokens">
+    <div class="token">
+      <h2>Superfícies</h2>
+      <div class="swatches">
+        <span class="sw"><i style="background:oklch(0.958 0.008 276)"></i>canvas</span>
+        <span class="sw"><i style="background:oklch(1 0 0/.92)"></i>card</span>
+        <span class="sw"><i style="background:oklch(0.94 0.04 276.966)"></i>accent</span>
+        <span class="sw"><i style="background:oklch(0.511 0.262 276.966)"></i>primário</span>
+        <span class="sw"><i style="background:oklch(0.885 0.012 272)"></i>borda</span>
+      </div>
+    </div>
+    <div class="token">
+      <h2>Tipografia</h2>
+      <div class="type-row">
+        <span class="t1">Funil de vendas</span>
+        <span class="t2">Título 34px · peso 780 · tracking −0.035em</span>
+        <span class="t2">Corpo 14–15px · tracking 0</span>
+        <span class="t2 mono">Números 38px · tabulares</span>
+      </div>
+    </div>
+    <div class="token">
+      <h2>Raios</h2>
+      <div class="radii">
+        <i style="border-radius:12px"></i>
+        <i style="border-radius:18px"></i>
+        <i style="border-radius:24px"></i>
+        <i style="border-radius:999px"></i>
+      </div>
+    </div>
+    <div class="token">
+      <h2>Motion</h2>
+      <div class="motion-list">
+        <span><b>Sheet</b> · damping 0.8 · response 0.3</span>
+        <span><b>Drag</b> · momentum + rubber-band</span>
+        <span><b>Entrada</b> · stagger 40ms</span>
+        <span><b>Toque</b> · escala 0.96</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="gallery">
+
+    <!-- 01 · Dashboard -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">01</span>
+        <h3>Agentes · dashboard</h3>
+        <span>painel lateral recuado, métricas elevadas e prévia do mobile com tab bar</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/agentes</span></div>
+        <div class="frame-body tall">
+          <div class="screen espaco">
+            <aside class="side">
+              <div class="brand"><span class="mark">P</span><span class="brand-name">Prospect</span></div>
+              <nav class="nav">
+                <p class="nav-label">Vendas</p>
+                <div class="nav-group">
+                  <a class="nav-item active" href="#"><svg class="ic"><use href="#i-bot"/></svg>Agentes</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-board"/></svg>Funil</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-spark"/></svg>Leads</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-users"/></svg>Contatos</a>
+                </div>
+                <p class="nav-label">Geral</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-settings"/></svg>Configurações</a>
+                </div>
+              </nav>
+              <div class="side-foot"><button class="icon-btn" title="Recolher"><svg class="ic"><use href="#i-chev-l"/></svg></button></div>
+            </aside>
+
+            <div class="content">
+              <div class="top">
+                <div class="top-left"><span class="crumb-pill"><b>Prospect</b> / Agentes</span></div>
+                <button class="badge-btn" title="Notificações"><svg class="ic"><use href="#i-bell"/></svg><span class="count-badge">3</span></button>
+                <span class="user-chip"><span class="avatar">GA</span><span>Gustavo</span></span>
+              </div>
+
+              <main class="main has-phone">
+                <div class="page-head anim-in">
+                  <h2>Agentes</h2>
+                  <p>Acompanhe e dispare os jobs do agente de prospecção e do agente de enriquecimento de leads.</p>
+                </div>
+
+                <div class="metrics">
+                  <div class="metric anim-in" style="--d:.02s"><span class="label"><i class="ic"><use href="#i-spark"/></i>Leads qualificados</span><span class="value">1.284</span><span class="delta up">+12,4%</span></div>
+                  <div class="metric anim-in" style="--d:.06s"><span class="label"><i class="ic"><use href="#i-check"/></i>Taxa de conversão</span><span class="value">8,6%</span><span class="delta up">+0,8 p.p.</span></div>
+                  <div class="metric anim-in" style="--d:.10s"><span class="label"><i class="ic"><use href="#i-board"/></i>Oportunidades ativas</span><span class="value">96</span><span class="delta up">+6</span></div>
+                  <div class="metric anim-in" style="--d:.14s"><span class="label"><i class="ic"><use href="#i-users"/></i>Pipeline total</span><span class="value">R$ 1,84 mi</span><span class="delta down">−4,1%</span></div>
+                </div>
+
+                <div class="grid-2">
+                  <section class="card anim-in" style="--d:.18s">
+                    <div class="card-head"><div class="card-title"><span class="card-icon"><svg class="ic"><use href="#i-bot"/></svg></span>Agente de Prospecção</div><span class="status"><span class="dot live"></span>Configurado</span></div>
+                    <div class="card-body">
+                      <div class="spec"><span class="tag">DK Produções</span><span class="tag">8 vagas</span><span class="tag">09:00–18:00</span></div>
+                      <div class="run"><svg class="ic"><use href="#i-check"/></svg><div class="run-meta"><b>Run #4821 · concluída</b><span>há 2 h</span></div><span class="run-val">12 leads</span></div>
+                      <div class="run"><svg class="ic"><use href="#i-check"/></svg><div class="run-meta"><b>Run #4820 · concluída</b><span>ontem</span></div><span class="run-val">9 leads</span></div>
+                      <button class="btn btn-primary" style="justify-content:center">Disparar prospecção</button>
+                    </div>
+                  </section>
+                  <section class="card anim-in" style="--d:.22s">
+                    <div class="card-head"><div class="card-title"><span class="card-icon"><svg class="ic"><use href="#i-spark"/></svg></span>Agente de Enriquecimento</div><span class="status"><span class="dot"></span>Configurado</span></div>
+                    <div class="card-body">
+                      <div class="spec"><span class="tag">Fonte pública</span><span class="tag">Lote Until</span></div>
+                      <div class="run"><svg class="ic"><use href="#i-clock"/></svg><div class="run-meta"><b>Enriquecimento · em andamento</b><span>há 6 min</span></div><span class="run-val">64%</span></div>
+                      <div class="run"><svg class="ic"><use href="#i-check"/></svg><div class="run-meta"><b>Enriquecimento · concluído</b><span>ontem</span></div><span class="run-val">41 leads</span></div>
+                      <button class="btn btn-primary" style="justify-content:center">Enriquecer leads</button>
+                    </div>
+                  </section>
+                </div>
+              </main>
+            </div>
+
+            <!-- Prévia mobile: a mesma navegação vira tab bar -->
+            <div class="phone">
+              <span class="phone-notch"></span>
+              <div class="phone-head">Agentes</div>
+              <p class="phone-sub">2 executando · 12 hoje</p>
+              <div class="phone-metrics">
+                <div class="pm"><b>1.284</b><span>LEADS</span></div>
+                <div class="pm"><b>8,6%</b><span>CONVERSÃO</span></div>
+              </div>
+              <div class="phone-list">
+                <div class="pi"><b>Prospecção</b><span>Run #4821 · 12 leads</span></div>
+                <div class="pi"><b>Enriquecimento</b><span>em andamento · 64%</span></div>
+              </div>
+              <nav class="tabbar">
+                <a class="tab active" href="#"><svg class="ic"><use href="#i-bot"/></svg>Agentes</a>
+                <a class="tab" href="#"><svg class="ic"><use href="#i-board"/></svg>Funil</a>
+                <a class="tab" href="#"><svg class="ic"><use href="#i-spark"/></svg>Leads</a>
+                <a class="tab" href="#"><svg class="ic"><use href="#i-settings"/></svg>Ajustes</a>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 02 · Funil -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">02</span>
+        <h3>Funil · kanban</h3>
+        <span>arraste o quadro: momentum projeta o ponto de parada e rubber-band segura na borda</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/funnel</span></div>
+        <div class="frame-body mid">
+          <div class="screen espaco">
+            <aside class="side">
+              <div class="brand"><span class="mark">P</span><span class="brand-name">Prospect</span></div>
+              <nav class="nav">
+                <p class="nav-label">Vendas</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-bot"/></svg>Agentes</a>
+                  <a class="nav-item active" href="#"><svg class="ic"><use href="#i-board"/></svg>Funil</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-spark"/></svg>Leads</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-users"/></svg>Contatos</a>
+                </div>
+                <p class="nav-label">Geral</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-settings"/></svg>Configurações</a>
+                </div>
+              </nav>
+              <div class="side-foot"><button class="icon-btn" title="Recolher"><svg class="ic"><use href="#i-chev-l"/></svg></button></div>
+            </aside>
+            <div class="content">
+              <div class="top">
+                <div class="top-left"><span class="crumb-pill"><b>Prospect</b> / Funil</span></div>
+                <button class="badge-btn" title="Notificações"><svg class="ic"><use href="#i-bell"/></svg><span class="count-badge">3</span></button>
+                <span class="user-chip"><span class="avatar">GA</span><span>Gustavo</span></span>
+              </div>
+              <main class="main">
+                <div class="page-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:20px">
+                  <div><h2>Funil de vendas</h2><p>Arraste oportunidades entre etapas; o quadro responde ao gesto em 1:1.</p></div>
+                  <div class="actions">
+                    <button class="btn btn-ghost"><svg class="ic"><use href="#i-refresh"/></svg>Atualizar</button>
+                    <button class="btn btn-primary" data-open-sheet><svg class="ic"><use href="#i-plus"/></svg>Nova oportunidade</button>
+                  </div>
+                </div>
+                <div class="board" data-board>
+                  <section class="col"><div class="col-head">Novos <span class="col-count">4</span></div><div class="col-body">
+                    <article class="opp"><b>Ana Ribeiro</b><span>Vetta · Ferro</span><div class="val">R$ 18.000</div></article>
+                    <article class="opp"><b>Berna Luz</b><span>Costela · Arquitetura</span><div class="val">R$ 9.400</div></article>
+                    <article class="opp"><b>Prisma Lab</b><span>Software</span><div class="val">R$ 32.000</div></article>
+                    <article class="opp"><b>Tambo</b><span>Logística</span><div class="val">R$ 21.500</div></article>
+                  </div></section>
+                  <section class="col"><div class="col-head">Qualificação <span class="col-count">6</span></div><div class="col-body">
+                    <article class="opp"><b>Carlos Mota</b><span>Núbia · Serviços</span><div class="val">R$ 42.000</div></article>
+                    <article class="opp"><b>Dona Ibérica</b><span>Alimentação</span><div class="val">R$ 15.000</div></article>
+                    <article class="opp"><b>Eixo Norte</b><span>Indústria</span><div class="val">R$ 58.000</div></article>
+                    <article class="opp"><b>Faro</b><span>Consultoria</span><div class="val">R$ 27.000</div></article>
+                    <article class="opp"><b>Gruma</b><span>Construção</span><div class="val">R$ 73.000</div></article>
+                    <article class="opp"><b>Hélio</b><span>Varejo</span><div class="val">R$ 11.200</div></article>
+                  </div></section>
+                  <section class="col"><div class="col-head">Proposta <span class="col-count">3</span></div><div class="col-body">
+                    <article class="opp"><b>Studio Áureo</b><span>Design</span><div class="val">R$ 96.000</div></article>
+                    <article class="opp"><b>Kamira</b><span>Cosméticos</span><div class="val">R$ 54.000</div></article>
+                    <article class="opp"><b>Orla</b><span>Hotelaria</span><div class="val">R$ 128.000</div></article>
+                  </div></section>
+                  <section class="col"><div class="col-head">Negociação <span class="col-count">2</span></div><div class="col-body">
+                    <article class="opp"><b>Grupo Horizonte</b><span>Serviços</span><div class="val">R$ 210.000</div></article>
+                    <article class="opp"><b>Inês Melo</b><span>Saúde</span><div class="val">R$ 87.500</div></article>
+                  </div></section>
+                  <section class="col"><div class="col-head">Fechado <span class="col-count">5</span></div><div class="col-body">
+                    <article class="opp"><b>Lume</b><span>Cosméticos</span><div class="val">R$ 74.000</div></article>
+                    <article class="opp"><b>Mira</b><span>Tecnologia</span><div class="val">R$ 61.000</div></article>
+                    <article class="opp"><b>Naval</b><span>Pesca</span><div class="val">R$ 39.800</div></article>
+                    <article class="opp"><b>Onda</b><span>Esportes</span><div class="val">R$ 45.200</div></article>
+                    <article class="opp"><b>Pacto</b><span>Jurídico</span><div class="val">R$ 88.000</div></article>
+                  </div></section>
+                </div>
+              </main>
+            </div>
+            <div class="sheet-wrap" data-sheet>
+              <div class="sheet-bg" data-sheet-close></div>
+              <div class="sheet" data-sheet-panel>
+                <div class="sheet-grip"></div>
+                <h4>Nova oportunidade</h4>
+                <p>Gaveta com bounce controlado (damping 0.8) — interrompível a qualquer instante.</p>
+                <div class="sheet-grid">
+                  <span class="input"><span>Contato</span></span><span class="input"><span>Etapa</span></span>
+                  <span class="input"><span>Valor</span></span><span class="input"><span>Prazo</span></span>
+                </div>
+                <button class="btn btn-primary full" data-sheet-close>Criar oportunidade</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 03 · Notificações -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">03</span>
+        <h3>Notificações</h3>
+        <span>elevação suave e entrada escalonada; não lidas com ponto e anel primário</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/notificacoes</span></div>
+        <div class="frame-body short">
+          <div class="screen espaco">
+            <aside class="side">
+              <div class="brand"><span class="mark">P</span><span class="brand-name">Prospect</span></div>
+              <nav class="nav">
+                <p class="nav-label">Vendas</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-bot"/></svg>Agentes</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-board"/></svg>Funil</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-spark"/></svg>Leads</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-users"/></svg>Contatos</a>
+                </div>
+                <p class="nav-label">Geral</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-settings"/></svg>Configurações</a>
+                </div>
+              </nav>
+              <div class="side-foot"><button class="icon-btn" title="Recolher"><svg class="ic"><use href="#i-chev-l"/></svg></button></div>
+            </aside>
+            <div class="content">
+              <div class="top">
+                <div class="top-left"><span class="crumb-pill"><b>Prospect</b> / Notificações</span></div>
+                <button class="badge-btn" title="Notificações"><svg class="ic"><use href="#i-bell"/></svg><span class="count-badge">3</span></button>
+                <span class="user-chip"><span class="avatar">GA</span><span>Gustavo</span></span>
+              </div>
+              <main class="main">
+                <div class="page-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:20px">
+                  <div><h2>Notificações</h2></div>
+                  <div class="actions"><button class="btn btn-ghost"><svg class="ic"><use href="#i-checks"/></svg>Marcar todas como lidas</button></div>
+                </div>
+                <div>
+                  <p class="section-label">Não lidas</p>
+                  <div class="notif-list">
+                    <div class="notif anim-in" style="--d:.05s"><span class="unread-dot"></span><div class="notif-main"><b>Novo lead qualificado</b><p>Ana Ribeiro · Vetta · score 82</p><span class="notif-time">hoje · 09:41</span></div></div>
+                    <div class="notif anim-in" style="--d:.10s"><span class="unread-dot"></span><div class="notif-main"><b>Prospecção concluída</b><p>12 leads encontrados na última run</p><span class="notif-time">hoje · 08:15</span></div></div>
+                    <div class="notif anim-in" style="--d:.15s"><span class="unread-dot"></span><div class="notif-main"><b>Oportunidade movida</b><p>Grupo Horizonte avançou para Negociação</p><span class="notif-time">ontem · 18:02</span></div></div>
+                  </div>
+                </div>
+                <div>
+                  <p class="section-label">Lidas recentemente</p>
+                  <div class="notif-list">
+                    <div class="notif anim-in" style="--d:.20s"><div class="notif-main"><b>Enriquecimento concluído</b><p>41 leads enriquecidos com e-mail e cargo</p><span class="notif-time">ontem · 16:40</span></div></div>
+                    <div class="notif anim-in" style="--d:.25s"><div class="notif-main"><b>Configuração validada</b><p>Agente de prospecção pronto para rodar</p><span class="notif-time">12/12/2026 · 10:05</span></div></div>
+                  </div>
+                </div>
+              </main>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 04 · Login -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">04</span>
+        <h3>Login · visitante</h3>
+        <span>cartão de cantos generosos, campos altos e foco com anel de 5px</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/login</span></div>
+        <div class="frame-body short">
+          <div class="guest">
+            <div class="login-card">
+              <span class="mark">P</span>
+              <h2>Entrar</h2>
+              <p>Acesse sua conta para gerenciar seus contatos e oportunidades.</p>
+              <div class="field"><label>E-mail</label><span class="input"><svg class="ic"><use href="#i-mail"/></svg><span>voce@empresa.com</span></span></div>
+              <div class="field"><label>Senha</label><span class="input"><svg class="ic"><use href="#i-lock"/></svg><span>••••••••</span></span></div>
+              <div class="check-row"><span class="checkbox"></span>Lembrar-me</div>
+              <button class="btn btn-primary full">Entrar</button>
+              <div class="login-links"><a href="#">Esqueceu a senha?</a><a href="#">Criar conta</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Mola com velocidade herdada entre redirecionamentos. */
+  function animate(get, set, to, opts) {
+    opts = opts || {};
+    var stiffness = opts.stiffness || 170, damping = opts.damping || 26, mass = opts.mass || 1;
+    var x = get(), v = opts.velocity || 0, raf = null, t = null;
+    function frame(now) {
+      if (t === null) t = now;
+      var dt = Math.min((now - t) / 1000, 0.064); t = now;
+      v += ((-stiffness * (x - to) - damping * v) / mass) * dt;
+      x += v * dt; set(x);
+      if (Math.abs(v) < 0.6 && Math.abs(x - to) < 0.6) { set(to); opts.onRest && opts.onRest(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    return { cancel: function () { cancelAnimationFrame(raf); }, velocity: function () { return v; } };
+  }
+  var controllers = new WeakMap();
+  function springTo(el, get, set, to, opts) {
+    opts = opts || {};
+    if (reduced) { set(to); return; }
+    var c = controllers.get(el) || { handle: null, v: 0 };
+    if (c.handle) { c.v = c.handle.velocity(); c.handle.cancel(); }
+    c.handle = animate(get, set, to, Object.assign({}, opts, { velocity: c.v, onRest: function () { c.v = 0; opts.onRest && opts.onRest(); } }));
+    controllers.set(el, c);
+  }
+
+  /* Sidebar colapsável. */
+  document.querySelectorAll('.side').forEach(function (side) {
+    var btn = side.querySelector('[data-collapse]') || side.querySelector('.icon-btn');
+    if (!btn) return;
+    var WIDE = 250, NARROW = 84;
+    btn.addEventListener('click', function () {
+      var collapsed = side.classList.toggle('collapsed');
+      var from = side.getBoundingClientRect().width, to = collapsed ? NARROW : WIDE;
+      side.style.width = from + 'px';
+      springTo(side, function () { return parseFloat(side.style.width) || from; }, function (w) { side.style.width = w + 'px'; }, to, { stiffness: 200, damping: 26 });
+      btn.innerHTML = '<svg class="ic"><use href="#i-chev-' + (collapsed ? 'r' : 'l') + '"/></svg>';
+    });
+  });
+
+  /* Gavetas com bounce. */
+  document.querySelectorAll('.frame').forEach(function (frame) {
+    var sheet = frame.querySelector('[data-sheet]'); if (!sheet) return;
+    var panel = sheet.querySelector('[data-sheet-panel]'); var y = 100;
+    function render(v) { y = v; panel.style.transform = 'translateY(' + v + '%)'; }
+    function setState(open) { sheet.classList.toggle('open', open); springTo(panel, function () { return y; }, render, open ? 0 : 100, { stiffness: 220, damping: 20 }); }
+    frame.querySelectorAll('[data-open-sheet]').forEach(function (b) { b.addEventListener('click', function () { setState(true); }); });
+    frame.querySelectorAll('[data-sheet-close]').forEach(function (b) { b.addEventListener('click', function () { setState(false); }); });
+    render(100);
+  });
+
+  /* Kanban: arraste 1:1 com momentum, rubber-band e encaixe na coluna. */
+  function rubberband(overshoot, dimension, constant) {
+    var c = constant || 0.55;
+    return (overshoot * dimension * c) / (dimension + c * Math.abs(overshoot));
+  }
+  document.querySelectorAll('[data-board]').forEach(function (board) {
+    var cols = Array.prototype.slice.call(board.querySelectorAll('.col'));
+    var dragging = false, startX = 0, startScroll = 0, lastX = 0, lastT = 0, vel = 0;
+    var max = function () { return Math.max(0, board.scrollWidth - board.clientWidth); };
+    var targets = function () {
+      var list = [0];
+      cols.forEach(function (c) { list.push(Math.min(c.offsetLeft - 18, max())); });
+      list.push(max());
+      return list.filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+    };
+    function clampScroll(value) {
+      if (value < 0) return -rubberband(-value, board.clientWidth);
+      if (value > max()) return max() + rubberband(value - max(), board.clientWidth);
+      return value;
+    }
+    board.addEventListener('pointerdown', function (e) {
+      dragging = true; board.classList.add('dragging');
+      board.setPointerCapture(e.pointerId);
+      startX = e.clientX; startScroll = board.scrollLeft;
+      lastX = e.clientX; lastT = performance.now(); vel = 0;
+    });
+    board.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var now = performance.now();
+      vel = -((e.clientX - lastX) / Math.max(1, now - lastT)) * 1000;
+      lastX = e.clientX; lastT = now;
+      board.scrollLeft = clampScroll(startScroll - (e.clientX - startX));
+    });
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false; board.classList.remove('dragging');
+      var deceleration = 0.998;
+      var projected = board.scrollLeft + (vel / 1000) * deceleration / (1 - deceleration);
+      projected = Math.max(0, Math.min(projected, max()));
+      var list = targets(), nearest = list[0];
+      list.forEach(function (t) { if (Math.abs(t - projected) < Math.abs(nearest - projected)) nearest = t; });
+      if (reduced) { board.scrollLeft = nearest; return; }
+      springTo(board, function () { return board.scrollLeft; }, function (v) { board.scrollLeft = Math.max(0, Math.min(v, max())); }, nearest, { stiffness: 150, damping: 24 });
+    }
+    board.addEventListener('pointerup', endDrag);
+    board.addEventListener('pointercancel', endDrag);
+  });
+})();
+</script>
+</body>
+</html>

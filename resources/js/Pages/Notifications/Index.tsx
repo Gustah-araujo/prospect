@@ -97,9 +97,7 @@ export default function NotificationsIndex({ unread, read }: Props) {
         <AuthenticatedLayout>
             <div data-cy="notifications-page" className="space-y-6">
                 <div className="flex items-center justify-between gap-3">
-                    <h1 className="text-3xl font-bold tracking-tight">
-                        Notificações
-                    </h1>
+                    <h1 className="page-title">Notificações</h1>
                     {unread.length > 0 && (
                         <Button
                             variant="outline"

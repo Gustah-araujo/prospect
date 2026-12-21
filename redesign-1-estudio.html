@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prospect · Redesign 1 — Estúdio Translúcido</title>
+<style>
+/* ============================================================
+   Galeria (chrome neutro, comum aos 3 arquivos)
+   ============================================================ */
+:root{
+  --ink:#17171c;
+  --ink-2:#5b5b66;
+  --ink-3:#8a8a95;
+  --line:#e3e3ea;
+  --page:#f3f3f7;
+  --panel:#ffffff;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--page);
+  color:var(--ink);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.ic{width:18px;height:18px;flex:none;display:block}
+.wrap{max-width:1460px;margin:0 auto;padding:52px 32px 96px}
+
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin-bottom:10px}
+.hero h1{font-size:clamp(30px,4vw,46px);line-height:1.02;letter-spacing:-.03em;font-weight:750;margin:0}
+.hero p{margin:12px 0 0;max-width:62ch;color:var(--ink-2);font-size:16px}
+.hero-meta{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink-2);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600}
+
+/* Faixa de tokens */
+.tokens{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:44px}
+.token{background:var(--panel);padding:18px 20px}
+.token h2{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 12px;font-weight:700}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{display:flex;flex-direction:column;gap:5px;font-size:10px;color:var(--ink-3);font-weight:600}
+.sw i{width:26px;height:26px;border-radius:8px;border:1px solid rgb(0 0 0/.07);display:block}
+.type-row{display:flex;flex-direction:column;gap:6px}
+.type-row .t1{font-size:20px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.type-row .t2{font-size:13px;color:var(--ink-2)}
+.radii{display:flex;gap:8px;align-items:center}
+.radii i{width:34px;height:26px;background:#ececf2;border:1px solid var(--line);display:block}
+.motion-list{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink-2)}
+.motion-list b{color:var(--ink);font-weight:650}
+.mono{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+/* Galeria de telas */
+.gallery{display:flex;flex-direction:column;gap:56px}
+.shot{margin:0}
+.shot-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.shot-num{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;color:var(--ink-3);font-weight:600}
+.shot-head h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.shot-head span{color:var(--ink-3);font-size:13px}
+.frame{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgb(20 20 40/.05),0 30px 70px -40px rgb(20 20 40/.35)}
+.frame-bar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#fbfbfd;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px}
+.dots i{width:11px;height:11px;border-radius:50%;background:#e0e0e7;display:block}
+.dots i:nth-child(1){background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.frame-url{margin:0 auto;background:#f1f1f5;border:1px solid var(--line);border-radius:8px;padding:5px 14px;font-size:12px;color:var(--ink-3);font-weight:600;display:flex;gap:7px;align-items:center}
+.frame-body{position:relative;height:880px;overflow:hidden;background:#e9e9f0}
+.frame-body.tall{height:900px}
+.frame-body.mid{height:820px}
+.frame-body.short{height:640px}
+.frame-body::-webkit-scrollbar{width:0}
+
+/* ============================================================
+   Conceito 1 — Estúdio Translúcido
+   Chrome como material: vidro flutuante, bordas com fade,
+   elevação suave. Fundo claro, indigo preservado.
+   ============================================================ */
+.screen{position:absolute;inset:0;display:flex;min-width:1120px;color:var(--fg);background:var(--canvas)}
+.estudio{
+  --canvas:oklch(0.978 0.004 276);
+  --fg:oklch(0.21 0.01 270);
+  --muted:oklch(0.505 0.02 270);
+  --border:oklch(0.89 0.01 270);
+  --card:oklch(1 0 0 / .72);
+  --card-solid:oklch(1 0 0);
+  --sidebar:oklch(0.205 0.02 270 / .68);
+  --sidebar-fg:oklch(0.93 0.01 270);
+  --sidebar-muted:oklch(0.93 0.01 270 / .62);
+  --primary:oklch(0.511 0.262 276.966);
+  --primary-fg:oklch(0.985 0 0);
+  --accent:oklch(0.945 0.03 276.966);
+  --ring:oklch(0.511 0.262 276.966 / .35);
+  --shadow:0 1px 2px rgb(20 20 40/.04),0 18px 44px -28px rgb(20 20 40/.30);
+  --blur:dark;
+}
+.estudio.screen{background:
+  radial-gradient(1100px 620px at 82% -8%,oklch(0.86 0.06 276.966 / .55),transparent 60%),
+  radial-gradient(900px 520px at -10% 110%,oklch(0.9 0.04 304 / .35),transparent 55%),
+  var(--canvas)}
+.estudio.screen::before{content:"";position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(oklch(1 0 0 / .5),transparent 22%)}
+
+/* Sidebar flutuante */
+.side{width:248px;flex:none;margin:14px 0 14px 14px;border-radius:20px;position:relative;z-index:5;
+  display:flex;flex-direction:column;overflow:hidden;color:var(--sidebar-fg);
+  background:var(--sidebar);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);
+  border:1px solid oklch(1 0 0 / .09);
+  box-shadow:0 18px 44px -22px rgb(10 10 30/.55),inset 0 1px 0 oklch(1 0 0 / .08);
+  transition:width .12s linear}
+.side.collapsed{width:78px}
+.brand{height:60px;display:flex;align-items:center;gap:11px;padding:0 16px;border-bottom:1px solid oklch(1 0 0 / .08)}
+.mark{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--primary);color:var(--primary-fg);font-weight:800;font-size:15px;letter-spacing:-.02em;box-shadow:0 6px 16px -6px var(--primary)}
+.brand-name{font-weight:700;letter-spacing:-.02em;font-size:15px;white-space:nowrap}
+.side.collapsed .brand-name{opacity:0}
+.nav{flex:1;overflow-y:auto;padding:16px 12px;scrollbar-width:none}
+.nav::-webkit-scrollbar{width:0}
+.nav-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--sidebar-muted);font-weight:700;margin:0 10px 8px;white-space:nowrap}
+.nav-label+.nav-group{margin-top:0}
+.nav-group{margin-bottom:16px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:11px;color:var(--sidebar-muted);text-decoration:none;font-size:13.5px;font-weight:600;margin-bottom:2px;transition:background .16s ease,color .16s ease;white-space:nowrap}
+.nav-item:hover{color:var(--sidebar-fg);background:oklch(1 0 0 / .06)}
+.nav-item:active{transform:scale(.985)}
+.nav-item.active{color:var(--sidebar-fg);background:oklch(1 0 0 / .1);box-shadow:inset 0 0 0 1px oklch(1 0 0 / .07)}
+.side.collapsed .nav-item{justify-content:center;padding:10px}
+.side.collapsed .nav-label{opacity:0;height:0;margin:0;overflow:hidden}
+.side-foot{padding:12px;border-top:1px solid oklch(1 0 0 / .08)}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:var(--sidebar-muted);cursor:pointer;transition:background .16s,color .16s,transform .1s}
+.icon-btn:hover{background:oklch(1 0 0 / .08);color:var(--sidebar-fg)}
+.icon-btn:active{transform:scale(.94)}
+.side.collapsed .icon-btn{width:100%}
+
+/* Coluna de conteúdo + header flutuante */
+.content{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;z-index:1}
+.top{position:sticky;top:0;z-index:6;height:60px;display:flex;align-items:center;gap:14px;padding:0 26px;
+  background:oklch(0.985 0.002 270 / .72);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:16px;pointer-events:none;
+  background:linear-gradient(oklch(0.89 0.01 270 / .55),transparent);mask-image:linear-gradient(#000,transparent)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+.crumb b{color:var(--fg);font-weight:650}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.badge-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;transition:color .16s,border-color .16s,transform .1s}
+.badge-btn:hover{color:var(--fg);border-color:oklch(0.511 0.262 276.966 / .4)}
+.badge-btn:active{transform:scale(.94)}
+.count-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--primary);color:var(--primary-fg);font-size:10px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 6px -1px var(--primary)}
+.user-chip{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:13px;font-weight:600}
+.avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,oklch(0.62 0.16 276.966),oklch(0.55 0.18 304));color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+
+.main{flex:1;padding:26px;overflow:hidden;display:flex;flex-direction:column;gap:22px}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.page-head h2{margin:0;font-size:29px;font-weight:750;letter-spacing:-.03em;line-height:1.05}
+.page-head p{margin:7px 0 0;color:var(--muted);font-size:14px;max-width:60ch}
+.actions{display:flex;gap:10px;align-items:center;flex:none}
+
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:10px 16px;font-size:13.5px;font-weight:650;border:1px solid transparent;cursor:pointer;transition:transform .1s,background .16s,box-shadow .16s,border-color .16s;color:var(--fg)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);color:var(--primary-fg);box-shadow:0 10px 22px -10px var(--primary)}
+.btn-primary:hover{box-shadow:0 12px 26px -8px var(--primary)}
+.btn-ghost{background:var(--card);border-color:var(--border);color:var(--fg)}
+.btn-ghost:hover{border-color:oklch(0.511 0.262 276.966 / .45)}
+.btn .ic{width:16px;height:16px}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.metric{padding:18px 18px 16px;border-radius:18px;background:var(--card);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--border);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+.metric .label{font-size:11.5px;font-weight:650;color:var(--muted);letter-spacing:.01em}
+.metric .value{font-size:31px;font-weight:700;letter-spacing:-.03em;line-height:1;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;width:max-content}
+.delta.up{background:oklch(0.94 0.06 149.746);color:oklch(0.42 0.11 149.746)}
+.delta.down{background:oklch(0.94 0.05 27.325);color:oklch(0.45 0.14 27.325)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border-radius:18px;background:var(--card);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 0}
+.card-title{display:flex;align-items:center;gap:11px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.card-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--accent);color:oklch(0.42 0.16 276.966)}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:oklch(0.627 0.194 149.746);box-shadow:0 0 0 3px oklch(0.627 0.194 149.746 / .18)}
+.dot.live{background:oklch(0.627 0.194 149.746);animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px oklch(0.627 0.194 149.746 /.18)}50%{box-shadow:0 0 0 6px oklch(0.627 0.194 149.746 /.06)}}
+.card-body{padding:14px 20px 18px;display:flex;flex-direction:column;gap:12px}
+.spec{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11px;font-weight:650;color:var(--muted);background:oklch(0.955 0.005 270);border:1px solid var(--border);border-radius:7px;padding:4px 8px}
+.run{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:oklch(1 0 0 / .5)}
+.run .ic{color:var(--muted)}
+.run-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.run-meta b{font-size:13px;font-weight:650}
+.run-meta span{font-size:11.5px;color:var(--muted)}
+.run-val{margin-left:auto;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;font-weight:650;color:var(--muted)}
+
+/* Kanban */
+.board{display:flex;gap:14px;overflow:hidden;flex:1;min-height:0}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;border-radius:16px;background:oklch(1 0 0 / .5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--border)}
+.col-head{display:flex;align-items:center;gap:8px;padding:14px 14px 10px;font-size:12.5px;font-weight:700}
+.col-count{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;font-weight:700;color:var(--muted);background:oklch(0.955 0.005 270);border:1px solid var(--border);border-radius:999px;padding:2px 8px}
+.col-body{display:flex;flex-direction:column;gap:9px;padding:0 12px 12px;overflow:hidden}
+.opp{border-radius:13px;background:var(--card-solid);border:1px solid var(--border);padding:12px 13px;box-shadow:0 1px 2px rgb(20 20 40/.04);transition:transform .12s,box-shadow .16s}
+.opp:hover{transform:translateY(-2px);box-shadow:0 12px 24px -16px rgb(20 20 40/.35)}
+.opp:active{transform:scale(.99)}
+.opp b{display:block;font-size:13px;font-weight:650;letter-spacing:-.01em}
+.opp span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.opp .val{margin-top:9px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;font-weight:700;color:oklch(0.42 0.16 276.966)}
+
+/* Lista de notificações */
+.section-label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 10px}
+.notif-list{display:flex;flex-direction:column;gap:9px}
+.notif{display:flex;align-items:flex-start;gap:13px;padding:14px 16px;border-radius:15px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow)}
+.unread-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);margin-top:6px;flex:none;box-shadow:0 0 0 3px var(--ring)}
+.notif-main{min-width:0;flex:1}
+.notif-main b{display:block;font-size:13.5px;font-weight:650}
+.notif-main p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.notif-time{font-size:11px;color:var(--ink-3);margin-top:6px;display:block;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+
+/* Guest / Login */
+.guest{position:absolute;inset:0;min-width:1120px;display:grid;place-items:center;padding:40px;
+  background:
+    radial-gradient(900px 600px at 78% 12%,oklch(0.85 0.07 276.966 / .6),transparent 62%),
+    radial-gradient(700px 500px at 12% 88%,oklch(0.9 0.05 304 / .45),transparent 60%),
+    oklch(0.975 0.005 276)}
+.login-card{width:400px;border-radius:24px;padding:34px 32px 30px;position:relative;
+  background:oklch(1 0 0 / .78);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+  border:1px solid oklch(1 0 0 / .7);box-shadow:0 24px 70px -34px rgb(20 20 60/.5),inset 0 1px 0 oklch(1 0 0 / .9)}
+.login-card .mark{width:44px;height:44px;border-radius:13px;font-size:19px;margin-bottom:20px}
+.login-card h2{margin:0;font-size:24px;font-weight:750;letter-spacing:-.03em}
+.login-card>p{margin:7px 0 24px;color:var(--muted);font-size:13.5px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:15px}
+.field label{font-size:12px;font-weight:650;color:var(--ink-2,#5b5b66)}
+.input{height:44px;border-radius:12px;border:1px solid var(--border);background:oklch(1 0 0 / .7);padding:0 14px;font-size:14px;color:var(--fg);display:flex;align-items:center;gap:10px;transition:border-color .16s,box-shadow .16s}
+.input:focus-within{border-color:var(--primary);box-shadow:0 0 0 4px var(--ring)}
+.input .ic{color:var(--muted)}
+.input span{color:var(--ink-3,#8a8a95)}
+.check-row{display:flex;align-items:center;gap:9px;margin:2px 0 20px;font-size:13px;color:var(--muted)}
+.checkbox{width:17px;height:17px;border-radius:5px;border:1.5px solid var(--border);background:#fff}
+.login-links{display:flex;justify-content:space-between;margin-top:18px;font-size:13px}
+.login-links a{color:var(--primary);text-decoration:none;font-weight:600}
+.full{width:100%;justify-content:center;height:46px;border-radius:13px;font-size:14px}
+
+/* Sheet (demo de spring interrompível) */
+.sheet-wrap{position:absolute;inset:0;z-index:20;pointer-events:none}
+.sheet-bg{position:absolute;inset:0;background:oklch(0.2 0.02 270 / .28);opacity:0;transition:opacity .22s ease;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.sheet-wrap.open{pointer-events:auto}
+.sheet-wrap.open .sheet-bg{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:24px 24px 0 0;background:var(--card-solid);
+  border:1px solid var(--border);border-bottom:0;box-shadow:0 -20px 60px -30px rgb(10 10 40/.5);padding:22px 26px 26px;will-change:transform}
+.sheet-grip{width:40px;height:5px;border-radius:999px;background:var(--border);margin:0 auto 18px}
+.sheet h4{margin:0 0 4px;font-size:17px;font-weight:750;letter-spacing:-.02em}
+.sheet>p{margin:0 0 18px;font-size:13px;color:var(--muted)}
+.sheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.hint{font-size:11px;color:var(--ink-3,#8a8a95);display:flex;gap:6px;align-items:center;margin-top:14px}
+
+@media (max-width:1200px){
+  .frame-body{overflow-x:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Sprite de ícones (traço, sem dependência externa) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13.5" r=".7" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r=".7" fill="currentColor" stroke="none"/><path d="M9.5 16.5h5"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="18" rx="1.6"/><rect x="10" y="3" width="5" height="12" rx="1.6"/><rect x="17" y="3" width="4" height="7" rx="1.6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.6z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.6" cy="9" r="2.4"/><path d="M16 14.7c2.3.2 4 1.6 4.5 4.1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-1 1.46V21a2 2 0 1 1-4 0v-.09a1.6 1.6 0 0 0-1-1.46 1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.6 1.6 0 0 0 4.6 15a1.6 1.6 0 0 0-1.46-1H3a2 2 0 1 1 0-4h.09a1.6 1.6 0 0 0 1.46-1 1.6 1.6 0 0 0-.32-1.77l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.6 1.6 0 0 0 8.83 4.6a1.6 1.6 0 0 0 1-1.46V3a2 2 0 1 1 4 0v.09a1.6 1.6 0 0 0 1 1.46 1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.6 1.6 0 0 0 19.4 9c.24.6.82 1 1.46 1H21a2 2 0 1 1 0 4h-.09c-.64 0-1.22.4-1.51 1z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+  <symbol id="i-checks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-4-4"/><path d="m22 10-7.5 7.5L13 16"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Redesign 1 de 3 · apple-design</p>
+      <h1>Estúdio Translúcido</h1>
+      <p>O chrome vira material: sidebar e header flutuantes com <em>backdrop blur</em>, bordas que dissolvem no conteúdo em vez de dividir, e molas que respondem no pointer-down. O indigo e a luz do sistema atual permanecem.</p>
+    </div>
+    <div class="hero-meta">
+      <span class="chip">Modo claro</span>
+      <span class="chip">Vidro + luz</span>
+      <span class="chip">Molas damping 1.0 / 0.8</span>
+    </div>
+  </header>
+
+  <section class="tokens">
+    <div class="token">
+      <h2>Superfícies</h2>
+      <div class="swatches">
+        <span class="sw"><i style="background:oklch(0.978 0.004 276)"></i>canvas</span>
+        <span class="sw"><i style="background:oklch(1 0 0/.72)"></i>card</span>
+        <span class="sw"><i style="background:oklch(0.205 0.02 270/.68)"></i>sidebar</span>
+        <span class="sw"><i style="background:oklch(0.511 0.262 276.966)"></i>primário</span>
+        <span class="sw"><i style="background:oklch(0.945 0.03 276.966)"></i>accent</span>
+      </div>
+    </div>
+    <div class="token">
+      <h2>Tipografia</h2>
+      <div class="type-row">
+        <span class="t1">Funil de vendas</span>
+        <span class="t2">Título 29–46px · peso 750 · tracking −0.03em</span>
+        <span class="t2">Corpo 13–15px · tracking 0 · Instrument Sans / SF</span>
+        <span class="t2 mono">Números 1.284 · tabulares</span>
+      </div>
+    </div>
+    <div class="token">
+      <h2>Raios</h2>
+      <div class="radii">
+        <i style="border-radius:8px"></i>
+        <i style="border-radius:12px"></i>
+        <i style="border-radius:18px"></i>
+        <i style="border-radius:24px"></i>
+      </div>
+    </div>
+    <div class="token">
+      <h2>Motion</h2>
+      <div class="motion-list">
+        <span><b>UI</b> · damping 1.0 · response 0.4</span>
+        <span><b>Sheet</b> · damping 0.8 · response 0.3</span>
+        <span><b>Toque</b> · escala 0.97 no pointer-down</span>
+        <span><b>Reduced</b> · cross-fade, sem mola</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="gallery">
+
+    <!-- 01 · Dashboard / Agentes -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">01</span>
+        <h3>Agentes · dashboard</h3>
+        <span>shell autenticado — sidebar flutuante, header com fade, métricas e os dois agentes</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/agentes</span></div>
+        <div class="frame-body tall">
+          <div class="screen estudio">
+            <aside class="side" data-side>
+              <div class="brand"><span class="mark">P</span><span class="brand-name">Prospect</span></div>
+              <nav class="nav">
+                <p class="nav-label">Vendas</p>
+                <div class="nav-group">
+                  <a class="nav-item active" href="#"><svg class="ic"><use href="#i-bot"/></svg>Agentes</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-board"/></svg>Funil</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-spark"/></svg>Leads</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-users"/></svg>Contatos</a>
+                </div>
+                <p class="nav-label">Geral</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-settings"/></svg>Configurações</a>
+                </div>
+              </nav>
+              <div class="side-foot"><button class="icon-btn" data-collapse title="Recolher"><svg class="ic"><use href="#i-chev-l"/></svg></button></div>
+            </aside>
+
+            <div class="content">
+              <header class="top">
+                <div class="crumb"><b>Prospect</b><span>/</span><span>Agentes</span></div>
+                <div class="top-actions">
+                  <button class="badge-btn" title="Notificações"><svg class="ic"><use href="#i-bell"/></svg><span class="count-badge">3</span></button>
+                  <span class="user-chip"><span class="avatar">GA</span><span>Gustavo</span></span>
+                </div>
+              </header>
+
+              <main class="main">
+                <div class="page-head">
+                  <div>
+                    <h2>Agentes</h2>
+                    <p>Acompanhe e dispare os jobs do agente de prospecção e do agente de enriquecimento de leads.</p>
+                  </div>
+                  <div class="actions"><button class="btn btn-ghost"><svg class="ic"><use href="#i-refresh"/></svg>Atualizar</button></div>
+                </div>
+
+                <div class="metrics">
+                  <div class="metric"><span class="label">Leads qualificados</span><span class="value">1.284</span><span class="delta up"><svg class="ic" style="width:12px;height:12px"><use href="#i-arrow-up"/></svg>12,4%</span></div>
+                  <div class="metric"><span class="label">Taxa de conversão</span><span class="value">8,6%</span><span class="delta up"><svg class="ic" style="width:12px;height:12px"><use href="#i-arrow-up"/></svg>0,8 p.p.</span></div>
+                  <div class="metric"><span class="label">Oportunidades ativas</span><span class="value">96</span><span class="delta up"><svg class="ic" style="width:12px;height:12px"><use href="#i-arrow-up"/></svg>6</span></div>
+                  <div class="metric"><span class="label">Pipeline total</span><span class="value">R$ 1,84 mi</span><span class="delta down"><svg class="ic" style="width:12px;height:12px"><use href="#i-arrow-up"/></svg>4,1%</span></div>
+                </div>
+
+                <div class="grid-2">
+                  <section class="card">
+                    <div class="card-head"><div class="card-title"><span class="card-icon"><svg class="ic"><use href="#i-bot"/></svg></span>Agente de Prospecção</div><span class="status"><span class="dot live"></span>Configurado</span></div>
+                    <div class="card-body">
+                      <div class="spec"><span class="tag">DK Produções</span><span class="tag">8 vagas</span><span class="tag">09:00–18:00</span></div>
+                      <div class="run"><svg class="ic"><use href="#i-check"/></svg><div class="run-meta"><b>Run #4821 · concluída</b><span>há 2 h</span></div><span class="run-val">12 leads</span></div>
+                      <div class="run"><svg class="ic"><use href="#i-check"/></svg><div class="run-meta"><b>Run #4820 · concluída</b><span>ontem</span></div><span class="run-val">9 leads</span></div>
+                      <button class="btn btn-primary" style="justify-content:center">Disparar prospecção</button>
+                    </div>
+                  </section>
+                  <section class="card">
+                    <div class="card-head"><div class="card-title"><span class="card-icon"><svg class="ic"><use href="#i-spark"/></svg></span>Agente de Enriquecimento</div><span class="status"><span class="dot"></span>Configurado</span></div>
+                    <div class="card-body">
+                      <div class="spec"><span class="tag">Fonte pública</span><span class="tag">Lote Until</span></div>
+                      <div class="run"><svg class="ic"><use href="#i-clock"/></svg><div class="run-meta"><b>Enriquecimento · em andamento</b><span>há 6 min</span></div><span class="run-val">64%</span></div>
+                      <div class="run"><svg class="ic"><use href="#i-check"/></svg><div class="run-meta"><b>Enriquecimento · concluído</b><span>ontem</span></div><span class="run-val">41 leads</span></div>
+                      <button class="btn btn-primary" style="justify-content:center">Enriquecer leads</button>
+                    </div>
+                  </section>
+                </div>
+              </main>
+            </div>
+
+            <div class="sheet-wrap" data-sheet>
+              <div class="sheet-bg" data-sheet-close></div>
+              <div class="sheet" data-sheet-panel>
+                <div class="sheet-grip"></div>
+                <h4>Nova oportunidade</h4>
+                <p>Abra o formulário com uma mola de gaveta — pode ser interrompida no meio do caminho.</p>
+                <div class="sheet-grid">
+                  <span class="input"><svg class="ic"><use href="#i-users"/></svg><span>Contato</span></span>
+                  <span class="input"><svg class="ic"><use href="#i-board"/></svg><span>Etapa</span></span>
+                  <span class="input"><svg class="ic"><use href="#i-check"/></svg><span>Valor</span></span>
+                  <span class="input"><svg class="ic"><use href="#i-clock"/></svg><span>Prazo</span></span>
+                </div>
+                <button class="btn btn-primary full" data-sheet-close>Criar oportunidade</button>
+                <p class="hint"><svg class="ic" style="width:13px;height:13px"><use href="#i-chev-r"/></svg>Toque no fundo para fechar</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 02 · Funil -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">02</span>
+        <h3>Funil · kanban</h3>
+        <span>colunas como bandejas translúcidas; cards elevados que saem do lugar ao passar o dedo</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/funnel</span></div>
+        <div class="frame-body mid">
+          <div class="screen estudio">
+            <aside class="side">
+              <div class="brand"><span class="mark">P</span><span class="brand-name">Prospect</span></div>
+              <nav class="nav">
+                <p class="nav-label">Vendas</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-bot"/></svg>Agentes</a>
+                  <a class="nav-item active" href="#"><svg class="ic"><use href="#i-board"/></svg>Funil</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-spark"/></svg>Leads</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-users"/></svg>Contatos</a>
+                </div>
+                <p class="nav-label">Geral</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-settings"/></svg>Configurações</a>
+                </div>
+              </nav>
+              <div class="side-foot"><button class="icon-btn" title="Recolher"><svg class="ic"><use href="#i-chev-l"/></svg></button></div>
+            </aside>
+            <div class="content">
+              <header class="top">
+                <div class="crumb"><b>Prospect</b><span>/</span><span>Funil</span></div>
+                <div class="top-actions">
+                  <button class="badge-btn" title="Notificações"><svg class="ic"><use href="#i-bell"/></svg><span class="count-badge">3</span></button>
+                  <span class="user-chip"><span class="avatar">GA</span><span>Gustavo</span></span>
+                </div>
+              </header>
+              <main class="main">
+                <div class="page-head">
+                  <div><h2>Funil de vendas</h2><p>Arraste oportunidades entre etapas. O quadro inteiro acompanha o gesto sem travar.</p></div>
+                  <div class="actions">
+                    <button class="btn btn-ghost"><svg class="ic"><use href="#i-refresh"/></svg>Atualizar</button>
+                    <button class="btn btn-primary" data-open-sheet><svg class="ic"><use href="#i-plus"/></svg>Nova oportunidade</button>
+                  </div>
+                </div>
+                <div class="board">
+                  <section class="col">
+                    <div class="col-head">Novos <span class="col-count">4</span></div>
+                    <div class="col-body">
+                      <article class="opp"><b>Ana Ribeiro</b><span>Vetta · Ferro</span><div class="val">R$ 18.000</div></article>
+                      <article class="opp"><b>Berna Luz</b><span>Costela · Arquitetura</span><div class="val">R$ 9.400</div></article>
+                      <article class="opp"><b>Prisma Lab</b><span>Software</span><div class="val">R$ 32.000</div></article>
+                      <article class="opp"><b>Tambo</b><span>Logística</span><div class="val">R$ 21.500</div></article>
+                    </div>
+                  </section>
+                  <section class="col">
+                    <div class="col-head">Qualificação <span class="col-count">6</span></div>
+                    <div class="col-body">
+                      <article class="opp"><b>Carlos Mota</b><span>Núbia · Serviços</span><div class="val">R$ 42.000</div></article>
+                      <article class="opp"><b>Dona Ibérica</b><span>Alimentação</span><div class="val">R$ 15.000</div></article>
+                      <article class="opp"><b>Eixo Norte</b><span>Indústria</span><div class="val">R$ 58.000</div></article>
+                      <article class="opp"><b>Faro</b><span>Consultoria</span><div class="val">R$ 27.000</div></article>
+                      <article class="opp"><b>Gruma</b><span>Construção</span><div class="val">R$ 73.000</div></article>
+                      <article class="opp"><b>Hélio</b><span>Varejo</span><div class="val">R$ 11.200</div></article>
+                    </div>
+                  </section>
+                  <section class="col">
+                    <div class="col-head">Proposta <span class="col-count">3</span></div>
+                    <div class="col-body">
+                      <article class="opp"><b>Studio Áureo</b><span>Design</span><div class="val">R$ 96.000</div></article>
+                      <article class="opp"><b>Kamira</b><span>Cosméticos</span><div class="val">R$ 54.000</div></article>
+                      <article class="opp"><b>Orla</b><span>Hotelaria</span><div class="val">R$ 128.000</div></article>
+                    </div>
+                  </section>
+                  <section class="col">
+                    <div class="col-head">Negociação <span class="col-count">2</span></div>
+                    <div class="col-body">
+                      <article class="opp"><b>Grupo Horizonte</b><span>Serviços</span><div class="val">R$ 210.000</div></article>
+                      <article class="opp"><b>Inês Melo</b><span>Saúde</span><div class="val">R$ 87.500</div></article>
+                    </div>
+                  </section>
+                  <section class="col">
+                    <div class="col-head">Fechado <span class="col-count">5</span></div>
+                    <div class="col-body">
+                      <article class="opp"><b>Lume</b><span>Cosméticos</span><div class="val">R$ 74.000</div></article>
+                      <article class="opp"><b>Mira</b><span>Tecnologia</span><div class="val">R$ 61.000</div></article>
+                      <article class="opp"><b>Naval</b><span>Pesca</span><div class="val">R$ 39.800</div></article>
+                      <article class="opp"><b>Onda</b><span>Esportes</span><div class="val">R$ 45.200</div></article>
+                      <article class="opp"><b>Pacto</b><span>Jurídico</span><div class="val">R$ 88.000</div></article>
+                    </div>
+                  </section>
+                </div>
+              </main>
+            </div>
+            <div class="sheet-wrap" data-sheet>
+              <div class="sheet-bg" data-sheet-close></div>
+              <div class="sheet" data-sheet-panel>
+                <div class="sheet-grip"></div>
+                <h4>Nova oportunidade</h4>
+                <p>Gaveta com damping 0.8 · response 0.3, partindo do valor atual quando interrompida.</p>
+                <div class="sheet-grid">
+                  <span class="input"><span>Contato</span></span><span class="input"><span>Etapa</span></span>
+                  <span class="input"><span>Valor</span></span><span class="input"><span>Prazo</span></span>
+                </div>
+                <button class="btn btn-primary full" data-sheet-close>Criar oportunidade</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 03 · Notificações -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">03</span>
+        <h3>Notificações</h3>
+        <span>lista com elevação leve; não lidas marcadas por ponto primário em vez de texto</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/notificacoes</span></div>
+        <div class="frame-body short">
+          <div class="screen estudio">
+            <aside class="side">
+              <div class="brand"><span class="mark">P</span><span class="brand-name">Prospect</span></div>
+              <nav class="nav">
+                <p class="nav-label">Vendas</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-bot"/></svg>Agentes</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-board"/></svg>Funil</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-spark"/></svg>Leads</a>
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-users"/></svg>Contatos</a>
+                </div>
+                <p class="nav-label">Geral</p>
+                <div class="nav-group">
+                  <a class="nav-item" href="#"><svg class="ic"><use href="#i-settings"/></svg>Configurações</a>
+                </div>
+              </nav>
+              <div class="side-foot"><button class="icon-btn" title="Recolher"><svg class="ic"><use href="#i-chev-l"/></svg></button></div>
+            </aside>
+            <div class="content">
+              <header class="top">
+                <div class="crumb"><b>Prospect</b><span>/</span><span>Notificações</span></div>
+                <div class="top-actions">
+                  <button class="badge-btn" title="Notificações"><svg class="ic"><use href="#i-bell"/></svg><span class="count-badge">3</span></button>
+                  <span class="user-chip"><span class="avatar">GA</span><span>Gustavo</span></span>
+                </div>
+              </header>
+              <main class="main">
+                <div class="page-head">
+                  <div><h2>Notificações</h2></div>
+                  <div class="actions"><button class="btn btn-ghost"><svg class="ic"><use href="#i-checks"/></svg>Marcar todas como lidas</button></div>
+                </div>
+                <div>
+                  <p class="section-label">Não lidas</p>
+                  <div class="notif-list">
+                    <div class="notif"><span class="unread-dot"></span><div class="notif-main"><b>Novo lead qualificado</b><p>Ana Ribeiro · Vetta · score 82</p><span class="notif-time">hoje · 09:41</span></div></div>
+                    <div class="notif"><span class="unread-dot"></span><div class="notif-main"><b>Prospecção concluída</b><p>12 leads encontrados na última run</p><span class="notif-time">hoje · 08:15</span></div></div>
+                    <div class="notif"><span class="unread-dot"></span><div class="notif-main"><b>Oportunidade movida</b><p>Grupo Horizonte avançou para Negociação</p><span class="notif-time">ontem · 18:02</span></div></div>
+                  </div>
+                </div>
+                <div>
+                  <p class="section-label">Lidas recentemente</p>
+                  <div class="notif-list">
+                    <div class="notif"><div class="notif-main"><b>Enriquecimento concluído</b><p>41 leads enriquecidos com e-mail e cargo</p><span class="notif-time">ontem · 16:40</span></div></div>
+                    <div class="notif"><div class="notif-main"><b>Configuração validada</b><p>Agente de prospecção pronto para rodar</p><span class="notif-time">12/12/2026 · 10:05</span></div></div>
+                  </div>
+                </div>
+              </main>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 04 · Login -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">04</span>
+        <h3>Login · visitante</h3>
+        <span>cartão de vidro sobre o canvas; foco no campo com anel de 4px</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/login</span></div>
+        <div class="frame-body short">
+          <div class="guest">
+            <div class="login-card">
+              <span class="mark">P</span>
+              <h2>Entrar</h2>
+              <p>Acesse sua conta para gerenciar seus contatos e oportunidades.</p>
+              <div class="field"><label for="e1">E-mail</label><span class="input"><svg class="ic"><use href="#i-mail"/></svg><span>voce@empresa.com</span></span></div>
+              <div class="field"><label for="p1">Senha</label><span class="input"><svg class="ic"><use href="#i-lock"/></svg><span>••••••••</span></span></div>
+              <div class="check-row"><span class="checkbox"></span>Lembrar-me</div>
+              <button class="btn btn-primary full">Entrar</button>
+              <div class="login-links"><a href="#">Esqueceu a senha?</a><a href="#">Criar conta</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+  </div>
+</div>
+
+<script>
+/* Motor de mola mínimo: sempre parte do valor atual (apresentação),
+   é interrompível e mantém a velocidade entre redirecionamentos. */
+(function () {
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function animate(get, set, to, opts) {
+    opts = opts || {};
+    var stiffness = opts.stiffness || 170;
+    var damping = opts.damping || 26;
+    var mass = opts.mass || 1;
+    var x = get(), v = opts.velocity || 0, raf = null, t = null;
+    function frame(now) {
+      if (t === null) t = now;
+      var dt = Math.min((now - t) / 1000, 0.064);
+      t = now;
+      var force = -stiffness * (x - to) - damping * v;
+      v += (force / mass) * dt;
+      x += v * dt;
+      set(x);
+      if (Math.abs(v) < 0.6 && Math.abs(x - to) < 0.6) { set(to); opts.onRest && opts.onRest(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    return { cancel: function () { cancelAnimationFrame(raf); }, velocity: function () { return v; } };
+  }
+
+  var controllers = new WeakMap();
+  function springTo(el, get, set, to, opts) {
+    opts = opts || {};
+    if (reduced) { set(to); return; }
+    var c = controllers.get(el) || { handle: null, v: 0 };
+    if (c.handle) { c.v = c.handle.velocity(); c.handle.cancel(); }
+    c.handle = animate(get, set, to, Object.assign({}, opts, {
+      velocity: c.v,
+      onRest: function () { c.v = 0; opts.onRest && opts.onRest(); }
+    }));
+    controllers.set(el, c);
+  }
+
+  /* Sidebar colapsável (largura animada com mola, labels fazem fade). */
+  document.querySelectorAll('[data-side]').forEach(function (side) {
+    var btn = side.querySelector('[data-collapse]');
+    var WIDE = 248, NARROW = 78;
+    btn && btn.addEventListener('click', function () {
+      var collapsed = side.classList.toggle('collapsed');
+      var from = side.getBoundingClientRect().width;
+      var to = collapsed ? NARROW : WIDE;
+      side.style.width = from + 'px';
+      springTo(side,
+        function () { return parseFloat(side.style.width) || from; },
+        function (w) { side.style.width = w + 'px'; },
+        to, { stiffness: 190, damping: 27 });
+      btn.innerHTML = '<svg class="ic"><use href="#i-chev-' + (collapsed ? 'r' : 'l') + '"/></svg>';
+    });
+  });
+
+  /* Gavetas (sheets) com mola interrompível. */
+  document.querySelectorAll('.frame').forEach(function (frame) {
+    var sheet = frame.querySelector('[data-sheet]');
+    if (!sheet) return;
+    var panel = sheet.querySelector('[data-sheet-panel]');
+    var y = 100;
+    function render(v) { y = v; panel.style.transform = 'translateY(' + v + '%)'; }
+    function setState(open) {
+      sheet.classList.toggle('open', open);
+      springTo(panel, function () { return y; }, render, open ? 0 : 100,
+        { stiffness: 210, damping: 24, velocity: 0 });
+    }
+    frame.querySelectorAll('[data-open-sheet]').forEach(function (b) { b.addEventListener('click', function () { setState(true); }); });
+    frame.querySelectorAll('[data-sheet-close]').forEach(function (b) { b.addEventListener('click', function () { setState(false); }); });
+    render(100);
+  });
+})();
+</script>
+</body>
+</html>

@@ -196,7 +196,7 @@ export default function OpportunityCard({
             data-id={id}
             data-stage={stage}
             className={cn(
-                'rounded-md border bg-card p-3 shadow-sm',
+                'rounded-2xl border bg-card p-3.5 shadow-elevation-1 transition-transform duration-150',
                 is_potential && 'border-amber-600/50 bg-amber-600/5',
                 terminal || actionsDisabled
                     ? 'cursor-default'

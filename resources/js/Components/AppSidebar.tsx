@@ -10,7 +10,6 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import {
     Tooltip,
     TooltipContent,
@@ -33,9 +32,16 @@ interface NavSection {
 interface Props {
     collapsed: boolean;
     onToggle: () => void;
+    /** Animated width shared with the layout column. */
+    width: number;
 }
 
-export default function AppSidebar({ collapsed, onToggle }: Props) {
+/**
+ * Inset spatial navigation panel. Floating rounded surface over the app
+ * canvas; items are pills, the active one is a solid primary pill. When
+ * collapsed, icons stay reachable and expose labels via tooltip.
+ */
+export default function AppSidebar({ collapsed, onToggle, width }: Props) {
     const navigation: NavSection[] = [
         {
             title: 'Vendas',
@@ -91,39 +97,34 @@ export default function AppSidebar({ collapsed, onToggle }: Props) {
 
     return (
         <aside
+            data-cy="app-sidebar"
+            style={{ width }}
             className={cn(
-                'fixed inset-y-0 left-0 z-40 flex flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border transition-all duration-300',
-                collapsed ? 'w-[68px]' : 'w-[240px]',
+                'm-3 hidden shrink-0 flex-col overflow-hidden rounded-3xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-elevation-2 transition-colors lg:flex',
+                collapsed && 'items-center',
             )}
         >
             <div
                 className={cn(
-                    'flex items-center h-14 px-4 border-b border-sidebar-border',
-                    collapsed ? 'justify-center' : 'gap-3',
+                    'flex h-16 shrink-0 items-center gap-3 px-4',
+                    collapsed && 'justify-center px-0',
                 )}
             >
+                <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
+                    P
+                </div>
                 {!collapsed && (
-                    <>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground font-bold text-sm">
-                            P
-                        </div>
-                        <span className="font-semibold tracking-tight">
-                            Prospect
-                        </span>
-                    </>
-                )}
-                {collapsed && (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground font-bold text-sm">
-                        P
-                    </div>
+                    <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight">
+                        Prospect
+                    </span>
                 )}
             </div>
 
-            <nav className="flex-1 overflow-y-auto py-3 px-2 sidebar-scroll">
+            <nav className="sidebar-scroll flex-1 space-y-5 overflow-y-auto px-3 py-3">
                 {navigation.map((section) => (
-                    <div key={section.title} className="mb-4">
+                    <div key={section.title}>
                         {!collapsed && (
-                            <h3 className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+                            <h3 className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
                                 {section.title}
                             </h3>
                         )}
@@ -135,14 +136,14 @@ export default function AppSidebar({ collapsed, onToggle }: Props) {
                                         key={item.testId}
                                         href={item.href}
                                         className={cn(
-                                            'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                                            'flex items-center gap-3 whitespace-nowrap rounded-full px-3.5 py-2.5 text-sm font-medium transition-colors',
                                             active
-                                                ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                                                : 'text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground',
-                                            collapsed && 'justify-center px-2',
+                                                ? 'bg-primary text-primary-foreground'
+                                                : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground',
+                                            collapsed && 'justify-center px-0',
                                         )}
                                     >
-                                        <item.icon className="h-4 w-4 shrink-0" />
+                                        <item.icon className="h-[18px] w-[18px] shrink-0" />
                                         {!collapsed && (
                                             <span>{item.label}</span>
                                         )}
@@ -157,10 +158,7 @@ export default function AppSidebar({ collapsed, onToggle }: Props) {
                                                     {link}
                                                 </span>
                                             </TooltipTrigger>
-                                            <TooltipContent
-                                                side="right"
-                                                className="flex items-center gap-2"
-                                            >
+                                            <TooltipContent side="right">
                                                 {item.label}
                                             </TooltipContent>
                                         </Tooltip>
@@ -181,22 +179,24 @@ export default function AppSidebar({ collapsed, onToggle }: Props) {
                 ))}
             </nav>
 
-            <Separator className="bg-sidebar-border" />
-
-            <div className="p-3">
+            <div
+                className={cn(
+                    'shrink-0 border-t border-sidebar-border p-3',
+                    collapsed && 'flex justify-center',
+                )}
+            >
                 <Button
                     variant="ghost"
                     size="icon"
-                    className={cn(
-                        'mt-2 w-full text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-sidebar-accent/50',
-                        collapsed && 'mt-1',
-                    )}
                     onClick={onToggle}
+                    className="w-full rounded-full text-muted-foreground hover:text-sidebar-foreground"
+                    aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+                    data-cy="sidebar-toggle"
                 >
                     {collapsed ? (
-                        <ChevronRight className="h-4 w-4 shrink-0" />
+                        <ChevronRight className="h-4 w-4" />
                     ) : (
-                        <ChevronLeft className="h-4 w-4 shrink-0" />
+                        <ChevronLeft className="h-4 w-4" />
                     )}
                 </Button>
             </div>

@@ -25,6 +25,7 @@ use Laravel\Ai\Concerns\HasConversations;
  * @property string $email
  * @property string|null $password
  * @property string|null $remember_token
+ * @property string $theme
  * @property Carbon|null $email_verified_at
  * @property Carbon $created_at
  * @property Carbon $updated_at

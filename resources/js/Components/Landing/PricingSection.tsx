@@ -87,7 +87,7 @@ export default function PricingSection({ tiers }: PricingSectionProps) {
                                 data-cy={`plan-card-${tier.id}`}
                                 className={
                                     featured
-                                        ? 'relative flex h-full flex-col gap-7 rounded-2xl bg-sidebar p-8 text-sidebar-foreground shadow-xl lg:-translate-y-4'
+                                        ? 'relative flex h-full flex-col gap-7 rounded-3xl bg-hero p-8 text-hero-foreground shadow-elevation-2 lg:-translate-y-4'
                                         : 'relative flex h-full flex-col gap-7 rounded-2xl border bg-card p-8'
                                 }
                             >
@@ -104,7 +104,7 @@ export default function PricingSection({ tiers }: PricingSectionProps) {
                                     <p
                                         className={
                                             featured
-                                                ? 'text-sm text-sidebar-foreground/70'
+                                                ? 'text-sm text-hero-foreground/70'
                                                 : 'text-sm text-muted-foreground'
                                         }
                                     >
@@ -136,7 +136,7 @@ export default function PricingSection({ tiers }: PricingSectionProps) {
                                                 <span
                                                     className={
                                                         featured
-                                                            ? 'text-base font-normal text-sidebar-foreground/60'
+                                                            ? 'text-base font-normal text-hero-foreground/60'
                                                             : 'text-base font-normal text-muted-foreground'
                                                     }
                                                 >
@@ -146,7 +146,7 @@ export default function PricingSection({ tiers }: PricingSectionProps) {
                                             <p
                                                 className={
                                                     featured
-                                                        ? 'text-xs text-sidebar-foreground/60'
+                                                        ? 'text-xs text-hero-foreground/60'
                                                         : 'text-xs text-muted-foreground'
                                                 }
                                             >
@@ -181,7 +181,7 @@ export default function PricingSection({ tiers }: PricingSectionProps) {
                                             <span
                                                 className={
                                                     featured
-                                                        ? 'text-sidebar-foreground/85'
+                                                        ? 'text-hero-foreground/85'
                                                         : ''
                                                 }
                                             >

@@ -58,9 +58,7 @@ export default function FunnelIndex({ opportunities, contacts }: Props) {
                 {!configComplete && <AgentConfigPendingAlert />}
 
                 <div className="flex items-center justify-between">
-                    <h1 className="text-3xl font-bold tracking-tight">
-                        Funil de vendas
-                    </h1>
+                    <h1 className="page-title">Funil de vendas</h1>
                     <div className="flex items-center gap-2">
                         {/* Auto-refresh a cada 30s (pulada com a aba inativa)
                             — ver o hook use-refresh. */}

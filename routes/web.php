@@ -18,6 +18,7 @@ use App\Http\Controllers\LeadSimulationController;
 use App\Http\Controllers\NotificationsController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OpportunityController;
+use App\Http\Controllers\ThemeController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\WhatsappNumberController;
 use App\Models\Contact;
@@ -113,6 +114,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('agent-config.edit');
     Route::put('/configuracoes', [AgentConfigController::class, 'update'])
         ->name('agent-config.update');
+
+    // Interface theme preference (light/dark/system). The chosen value is
+    // applied by the root Blade view on the next full render.
+    Route::post('/configuracoes/tema', [ThemeController::class, 'update'])
+        ->name('theme.update');
 
     // WhatsApp setup (seção da tela de configurações): cria o número e a
     // instância na Evolution, e remove o número. O QR code é entregue pelo

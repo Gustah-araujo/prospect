@@ -72,9 +72,7 @@ export default function AgentsIndex({
 
                 <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
-                        <h1 className="text-3xl font-bold tracking-tight">
-                            Agentes
-                        </h1>
+                        <h1 className="page-title">Agentes</h1>
                         <p className="text-sm text-muted-foreground">
                             Acompanhe e dispare os jobs do agente de prospecção
                             e do agente de enriquecimento de leads.

@@ -43,7 +43,7 @@ export default function LeadsIndex({ leads }: Props) {
                 {!configComplete && <AgentConfigPendingAlert />}
 
                 <div className="flex items-center justify-between">
-                    <h1 className="text-3xl font-bold tracking-tight">Leads</h1>
+                    <h1 className="page-title">Leads</h1>
                     <Button
                         variant="outline"
                         onClick={refresh}

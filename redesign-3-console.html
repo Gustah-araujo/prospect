@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prospect · Redesign 3 — Console Escuro</title>
+<style>
+/* ============================================================
+   Galeria (chrome neutro, comum aos 3 arquivos)
+   ============================================================ */
+:root{
+  --ink:#17171c; --ink-2:#5b5b66; --ink-3:#8a8a95;
+  --line:#e3e3ea; --page:#f3f3f7; --panel:#fff; --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.ic{width:18px;height:18px;flex:none;display:block}
+.wrap{max-width:1460px;margin:0 auto;padding:52px 32px 96px}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}
+.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin-bottom:10px}
+.hero h1{font-size:clamp(30px,4vw,46px);line-height:1.02;letter-spacing:-.03em;font-weight:750;margin:0}
+.hero p{margin:12px 0 0;max-width:62ch;color:var(--ink-2);font-size:16px}
+.hero-meta{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink-2);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600}
+.tokens{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:44px}
+.token{background:var(--panel);padding:18px 20px}
+.token h2{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 12px;font-weight:700}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{display:flex;flex-direction:column;gap:5px;font-size:10px;color:var(--ink-3);font-weight:600}
+.sw i{width:26px;height:26px;border-radius:8px;border:1px solid rgb(0 0 0/.12);display:block}
+.type-row{display:flex;flex-direction:column;gap:6px}
+.type-row .t1{font-size:20px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.type-row .t2{font-size:13px;color:var(--ink-2)}
+.radii{display:flex;gap:8px;align-items:center}
+.radii i{width:34px;height:26px;background:#ececf2;border:1px solid var(--line);display:block}
+.motion-list{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink-2)}
+.motion-list b{color:var(--ink);font-weight:650}
+.mono{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.gallery{display:flex;flex-direction:column;gap:56px}
+.shot{margin:0}
+.shot-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.shot-num{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;color:var(--ink-3);font-weight:600}
+.shot-head h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.shot-head span{color:var(--ink-3);font-size:13px}
+.frame{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgb(20 20 40/.05),0 30px 70px -40px rgb(20 20 40/.35)}
+.frame-bar{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#fbfbfd;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px}
+.dots i{width:11px;height:11px;border-radius:50%;background:#e0e0e7;display:block}
+.dots i:nth-child(1){background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.frame-url{margin:0 auto;background:#f1f1f5;border:1px solid var(--line);border-radius:8px;padding:5px 14px;font-size:12px;color:var(--ink-3);font-weight:600;display:flex;gap:7px;align-items:center}
+.frame-body{position:relative;height:880px;overflow:hidden;background:#0d0d12}
+.frame-body.tall{height:920px}
+.frame-body.mid{height:860px}
+.frame-body.short{height:660px}
+
+/* ============================================================
+   Conceito 3 — Console Escuro
+   Trilho denso, uma coluna de sessões, palette de comando.
+   Materiais pesados (rail) vs. leves (superfícies). Quieto.
+   ============================================================ */
+.screen{position:absolute;inset:0;display:flex;min-width:1120px;color:var(--fg);background:var(--bg)}
+.console{
+  --bg:oklch(0.145 0.01 270);
+  --bg-2:oklch(0.125 0.012 270);
+  --panel:oklch(0.19 0.01 270);
+  --panel-2:oklch(0.215 0.012 270);
+  --fg:oklch(0.92 0.01 270);
+  --muted:oklch(0.65 0.02 270);
+  --faint:oklch(0.5 0.02 270);
+  --border:oklch(0.28 0.02 270);
+  --primary:oklch(0.648 0.15 276.966);
+  --primary-fg:oklch(0.14 0.01 270);
+  --accent:oklch(0.28 0.08 276.966);
+  --ring:oklch(0.648 0.15 276.966 / .45);
+}
+.console.screen{background:
+  radial-gradient(900px 500px at 85% -10%,oklch(0.24 0.06 276.966 / .5),transparent 60%),
+  var(--bg)}
+
+/* Trilho de ícones — expande ao passar o dedo */
+.rail{width:78px;flex:none;position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;
+  color:var(--muted);background:var(--bg-2);border-right:1px solid var(--border);transition:width .12s linear}
+.brand{height:60px;display:flex;align-items:center;justify-content:center}
+.mark{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--primary);color:var(--primary-fg);font-weight:800;font-size:15px;letter-spacing:-.02em}
+.nav{flex:1;width:100%;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:3px;overflow:hidden}
+.nav-label{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:750;margin:12px 0 4px;white-space:nowrap;overflow:hidden;width:100%;text-align:center}
+.rail:not(:hover) .nav-label{opacity:0;height:0;margin:0}
+.nav-item{position:relative;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:var(--muted);text-decoration:none;transition:background .16s,color .16s,transform .1s}
+.nav-item:hover{background:var(--panel-2);color:var(--fg)}
+.nav-item:active{transform:scale(.93)}
+.nav-item.active{background:var(--accent);color:oklch(0.9 0.04 276.966)}
+.nav-item.active::before{content:"";position:absolute;left:-13px;top:50%;transform:translateY(-50%);width:3px;height:20px;border-radius:999px;background:var(--primary)}
+.rail:hover .nav-item{width:190px;justify-content:flex-start;padding:0 14px;gap:12px}
+.rail .nav-item span{overflow:hidden;white-space:nowrap;font-size:13.5px;font-weight:650}
+.rail:not(:hover) .nav-item span{display:none}
+.tip{position:fixed;pointer-events:none;background:oklch(0.16 0.012 270);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:650;opacity:0;transform:translateX(-4px);transition:opacity .14s,transform .14s;white-space:nowrap;z-index:50}
+.tip.show{opacity:1;transform:none}
+.side-foot{padding:12px 0;width:100%;display:flex;justify-content:center}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,oklch(0.62 0.16 276.966),oklch(0.5 0.2 304));color:#fff;display:grid;place-items:center;font-size:11px;font-weight:750}
+
+/* Coluna de conteúdo */
+.content{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;z-index:1}
+.top{height:60px;display:flex;align-items:center;gap:14px;padding:0 26px;border-bottom:1px solid var(--border);background:oklch(0.145 0.01 270 / .86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:650;white-space:nowrap}
+.crumb b{color:var(--fg)}
+.palette-trigger{margin:0 auto;display:flex;align-items:center;gap:10px;height:38px;width:min(420px,100%);border-radius:11px;border:1px solid var(--border);background:var(--panel);color:var(--faint);font-size:13px;font-weight:600;padding:0 13px;cursor:pointer;transition:border-color .16s,color .16s}
+.palette-trigger:hover{border-color:var(--ring);color:var(--muted)}
+kbd{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;font-weight:700;color:var(--muted);border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:2px 6px;background:var(--panel-2)}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--muted);cursor:pointer;transition:color .16s,transform .1s,border-color .16s}
+.icon-btn:hover{color:var(--fg);border-color:var(--ring)}
+.icon-btn:active{transform:scale(.93)}
+.count-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--primary);color:var(--primary-fg);font-size:10px;font-weight:800;display:grid;place-items:center}
+
+.main{flex:1;padding:26px 0 40px;overflow:hidden}
+.inner{width:100%;max-width:1120px;margin:0 auto;padding:0 30px;display:flex;flex-direction:column;gap:26px}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.page-head h2{margin:0;font-size:30px;font-weight:750;letter-spacing:-.03em;line-height:1.05}
+.page-head p{margin:7px 0 0;color:var(--muted);font-size:14px;max-width:58ch}
+.actions{display:flex;gap:10px;align-items:center;flex:none}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:10px 16px;font-size:13.5px;font-weight:700;border:1px solid transparent;cursor:pointer;transition:transform .1s,background .16s,border-color .16s,color .16s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);color:var(--primary-fg)}
+.btn-ghost{background:var(--panel);border-color:var(--border);color:var(--fg)}
+.btn-ghost:hover{border-color:var(--ring)}
+.btn .ic{width:16px;height:16px}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.metric{background:var(--panel);padding:18px 20px;display:flex;flex-direction:column;gap:9px}
+.metric .label{font-size:11.5px;font-weight:700;color:var(--muted)}
+.metric .value{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:750;padding:3px 8px;border-radius:6px;width:max-content;background:var(--panel-2);color:var(--muted)}
+.delta.up{color:oklch(0.78 0.12 149.746)}
+.delta.down{color:oklch(0.78 0.12 27.325)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border-radius:14px;background:var(--panel);border:1px solid var(--border);overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 0}
+.card-title{display:flex;align-items:center;gap:11px;font-size:14.5px;font-weight:750;letter-spacing:-.015em}
+.card-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--accent);color:oklch(0.85 0.05 276.966)}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:oklch(0.627 0.194 149.746)}
+.dot.live{animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.card-body{padding:14px 18px 18px;display:flex;flex-direction:column;gap:11px}
+.spec{display:flex;flex-wrap:wrap;gap:7px}
+.tag{font-size:11px;font-weight:700;color:var(--muted);background:var(--panel-2);border-radius:7px;padding:5px 9px}
+.run{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2)}
+.run .ic{color:var(--muted)}
+.run-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.run-meta b{font-size:13px;font-weight:700}
+.run-meta span{font-size:11.5px;color:var(--muted)}
+.run-val{margin-left:auto;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px;font-weight:700;color:var(--muted)}
+
+/* Kanban */
+.board{display:flex;gap:12px;overflow-x:auto;flex:1;min-height:0;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.board::-webkit-scrollbar{height:6px}
+.board::-webkit-scrollbar-thumb{background:var(--border);border-radius:999px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;border-radius:12px;background:var(--panel);border:1px solid var(--border)}
+.col-head{display:flex;align-items:center;gap:8px;padding:13px 14px 10px;font-size:12.5px;font-weight:750}
+.col-count{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;font-weight:800;color:var(--muted);background:var(--panel-2);border-radius:999px;padding:2px 8px}
+.col-body{display:flex;flex-direction:column;gap:8px;padding:0 11px 12px;overflow:hidden}
+.opp{border-radius:10px;background:var(--panel-2);border:1px solid var(--border);padding:11px 12px;transition:border-color .16s,transform .16s}
+.opp:hover{border-color:var(--ring);transform:translateY(-1px)}
+.opp b{display:block;font-size:12.5px;font-weight:700}
+.opp span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.opp .val{margin-top:8px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;font-weight:750;color:oklch(0.8 0.08 276.966)}
+
+/* Lista */
+.section-label{font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:750;margin:0 0 10px}
+.notif-list{display:flex;flex-direction:column;gap:8px}
+.notif{display:flex;align-items:flex-start;gap:13px;padding:14px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--border)}
+.unread-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);margin-top:6px;flex:none;box-shadow:0 0 0 4px var(--ring)}
+.notif-main{min-width:0;flex:1}
+.notif-main b{display:block;font-size:13.5px;font-weight:700}
+.notif-main p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.notif-time{font-size:11px;color:var(--faint);margin-top:6px;display:block;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+
+/* Login */
+.guest{position:absolute;inset:0;min-width:1120px;display:grid;place-items:center;padding:40px;
+  background:
+    radial-gradient(820px 540px at 80% 8%,oklch(0.26 0.07 276.966 / .55),transparent 60%),
+    radial-gradient(640px 460px at 12% 92%,oklch(0.24 0.05 304 / .4),transparent 60%),
+    var(--bg)}
+.login-card{width:400px;border-radius:18px;padding:36px 34px 32px;background:var(--panel);border:1px solid var(--border)}
+.login-card .mark{width:46px;height:46px;border-radius:13px;font-size:19px;margin-bottom:22px}
+.login-card h2{margin:0;font-size:25px;font-weight:750;letter-spacing:-.03em}
+.login-card>p{margin:8px 0 26px;color:var(--muted);font-size:13.5px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.field label{font-size:12px;font-weight:700;color:var(--muted)}
+.input{height:46px;border-radius:11px;border:1px solid var(--border);background:var(--bg-2);padding:0 14px;font-size:14px;color:var(--fg);display:flex;align-items:center;gap:10px;transition:border-color .16s,box-shadow .16s}
+.input:focus-within{border-color:var(--primary);box-shadow:0 0 0 4px var(--ring)}
+.input .ic{color:var(--faint)}
+.check-row{display:flex;align-items:center;gap:9px;margin:2px 0 22px;font-size:13px;color:var(--muted)}
+.checkbox{width:17px;height:17px;border-radius:6px;border:1.5px solid var(--border);background:var(--bg-2)}
+.login-links{display:flex;justify-content:space-between;margin-top:20px;font-size:13px}
+.login-links a{color:var(--primary);text-decoration:none;font-weight:700}
+.full{width:100%;justify-content:center;height:48px;border-radius:11px;font-size:14px}
+
+/* Paleta de comando */
+.palette{position:absolute;inset:0;z-index:40;display:none;align-items:flex-start;justify-content:center;padding:90px 20px 20px;background:oklch(0.12 0.01 270 / .55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.palette.open{display:flex}
+.pal-panel{width:min(560px,100%);border-radius:16px;background:var(--panel);border:1px solid var(--border);box-shadow:0 30px 80px -30px rgb(0 0 0 /.7);overflow:hidden;animation:pal-in .18s cubic-bezier(.2,.7,.2,1) both}
+@keyframes pal-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.pal-input{display:flex;align-items:center;gap:11px;padding:15px 18px;border-bottom:1px solid var(--border)}
+.pal-input input{flex:1;background:none;border:0;outline:0;color:var(--fg);font-size:15px;font-weight:600}
+.pal-input input::placeholder{color:var(--faint)}
+.pal-list{list-style:none;margin:0;padding:8px;max-height:280px;overflow:auto}
+.pal-list li{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:10px;font-size:13.5px;font-weight:650;color:var(--muted);cursor:pointer}
+.pal-list li .ic{color:var(--faint)}
+.pal-list li.selected,.pal-list li:hover{background:var(--accent);color:var(--fg)}
+.pal-list li.selected .ic,.pal-list li:hover .ic{color:oklch(0.85 0.05 276.966)}
+.pal-foot{display:flex;align-items:center;gap:14px;padding:10px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--faint);font-weight:650}
+
+@media (max-width:1200px){.frame-body{overflow-x:auto}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13.5" r=".7" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r=".7" fill="currentColor" stroke="none"/><path d="M9.5 16.5h5"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="18" rx="1.6"/><rect x="10" y="3" width="5" height="12" rx="1.6"/><rect x="17" y="3" width="4" height="7" rx="1.6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.6z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.6" cy="9" r="2.4"/><path d="M16 14.7c2.3.2 4 1.6 4.5 4.1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-1 1.46V21a2 2 0 1 1-4 0v-.09a1.6 1.6 0 0 0-1-1.46 1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.6 1.6 0 0 0 4.6 15a1.6 1.6 0 0 0-1.46-1H3a2 2 0 1 1 0-4h.09a1.6 1.6 0 0 0 1.46-1 1.6 1.6 0 0 0-.32-1.77l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.6 1.6 0 0 0 8.83 4.6a1.6 1.6 0 0 0 1-1.46V3a2 2 0 1 1 4 0v.09a1.6 1.6 0 0 0 1 1.46 1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.6 1.6 0 0 0 19.4 9c.24.6.82 1 1.46 1H21a2 2 0 1 1 0 4h-.09c-.64 0-1.22.4-1.51 1z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></symbol>
+  <symbol id="i-checks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-4-4"/><path d="m22 10-7.5 7.5L13 16"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Redesign 3 de 3 · apple-design</p>
+      <h1>Console Escuro</h1>
+      <p>Ativa os tokens <em>.dark</em> já definidos no projeto. Trilho denso de ícones, uma coluna de sessões agrupadas e uma palette de comando — feito para quem vive dentro do sistema.</p>
+    </div>
+    <div class="hero-meta">
+      <span class="chip">Modo escuro</span>
+      <span class="chip">Trilho de ícones</span>
+      <span class="chip">⌘K</span>
+      <span class="chip">Molas damping 1.0</span>
+    </div>
+  </header>
+
+  <section class="tokens">
+    <div class="token">
+      <h2>Superfícies</h2>
+      <div class="swatches">
+        <span class="sw"><i style="background:oklch(0.145 0.01 270)"></i>fundo</span>
+        <span class="sw"><i style="background:oklch(0.19 0.01 270)"></i>panel</span>
+        <span class="sw"><i style="background:oklch(0.125 0.012 270)"></i>rail</span>
+        <span class="sw"><i style="background:oklch(0.648 0.15 276.966)"></i>primário</span>
+        <span class="sw"><i style="background:oklch(0.28 0.08 276.966)"></i>accent</span>
+      </div>
+    </div>
+    <div class="token">
+      <h2>Tipografia</h2>
+      <div class="type-row">
+        <span class="t1" style="color:#111">Funil de vendas</span>
+        <span class="t2">Título 30px · peso 750 · tracking −0.03em</span>
+        <span class="t2">Corpo 13–14px · alto contraste 0.92</span>
+        <span class="t2 mono">Números tabulares 30px</span>
+      </div>
+    </div>
+    <div class="token">
+      <h2>Raios</h2>
+      <div class="radii">
+        <i style="border-radius:8px"></i>
+        <i style="border-radius:10px"></i>
+        <i style="border-radius:14px"></i>
+        <i style="border-radius:999px"></i>
+      </div>
+    </div>
+    <div class="token">
+      <h2>Motion</h2>
+      <div class="motion-list">
+        <span><b>UI</b> · damping 1.0 · response 0.3</span>
+        <span><b>Palette</b> · 180ms ease-out</span>
+        <span><b>Tema</b> · cross-fade</span>
+        <span><b>Reduced</b> · sem mola</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="gallery">
+
+    <!-- 01 · Dashboard -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">01</span>
+        <h3>Agentes · dashboard</h3>
+        <span>trilho que expande no hover, palette ⌘K e métricas em coluna única</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/agentes</span></div>
+        <div class="frame-body tall">
+          <div class="screen console">
+            <aside class="rail" data-rail>
+              <div class="brand"><span class="mark">P</span></div>
+              <nav class="nav">
+                <p class="nav-label">Vendas</p>
+                <a class="nav-item active" href="#" data-tip="Agentes"><svg class="ic"><use href="#i-bot"/></svg><span>Agentes</span></a>
+                <a class="nav-item" href="#" data-tip="Funil"><svg class="ic"><use href="#i-board"/></svg><span>Funil</span></a>
+                <a class="nav-item" href="#" data-tip="Leads"><svg class="ic"><use href="#i-spark"/></svg><span>Leads</span></a>
+                <a class="nav-item" href="#" data-tip="Contatos"><svg class="ic"><use href="#i-users"/></svg><span>Contatos</span></a>
+                <p class="nav-label">Geral</p>
+                <a class="nav-item" href="#" data-tip="Configurações"><svg class="ic"><use href="#i-settings"/></svg><span>Configurações</span></a>
+              </nav>
+              <div class="side-foot"><span class="avatar">GA</span></div>
+            </aside>
+
+            <div class="content">
+              <header class="top">
+                <div class="crumb"><b>Prospect</b><span>/</span><span>Agentes</span></div>
+                <button class="palette-trigger" data-palette-trigger><svg class="ic"><use href="#i-search"/></svg>Buscar ou agir…<kbd>⌘K</kbd></button>
+                <div class="top-actions">
+                  <button class="icon-btn" title="Notificações" style="position:relative"><svg class="ic"><use href="#i-bell"/></svg><span class="count-badge">3</span></button>
+                </div>
+              </header>
+
+              <main class="main">
+                <div class="inner">
+                  <div class="page-head">
+                    <div><h2>Agentes</h2><p>Acompanhe e dispare os jobs do agente de prospecção e do agente de enriquecimento.</p></div>
+                    <div class="actions"><button class="btn btn-ghost"><svg class="ic"><use href="#i-refresh"/></svg>Atualizar</button></div>
+                  </div>
+
+                  <div class="metrics">
+                    <div class="metric"><span class="label">Leads qualificados</span><span class="value">1.284</span><span class="delta up">▲ 12,4%</span></div>
+                    <div class="metric"><span class="label">Taxa de conversão</span><span class="value">8,6%</span><span class="delta up">▲ 0,8 p.p.</span></div>
+                    <div class="metric"><span class="label">Oportunidades ativas</span><span class="value">96</span><span class="delta up">▲ 6</span></div>
+                    <div class="metric"><span class="label">Pipeline total</span><span class="value">R$ 1,84 mi</span><span class="delta down">▼ 4,1%</span></div>
+                  </div>
+
+                  <div class="grid-2">
+                    <section class="card">
+                      <div class="card-head"><div class="card-title"><span class="card-icon"><svg class="ic"><use href="#i-bot"/></svg></span>Agente de Prospecção</div><span class="status"><span class="dot live"></span>Configurado</span></div>
+                      <div class="card-body">
+                        <div class="spec"><span class="tag">DK Produções</span><span class="tag">8 vagas</span><span class="tag">09:00–18:00</span></div>
+                        <div class="run"><svg class="ic"><use href="#i-check"/></svg><div class="run-meta"><b>Run #4821 · concluída</b><span>há 2 h</span></div><span class="run-val">12 leads</span></div>
+                        <div class="run"><svg class="ic"><use href="#i-check"/></svg><div class="run-meta"><b>Run #4820 · concluída</b><span>ontem</span></div><span class="run-val">9 leads</span></div>
+                        <button class="btn btn-primary" style="justify-content:center">Disparar prospecção</button>
+                      </div>
+                    </section>
+                    <section class="card">
+                      <div class="card-head"><div class="card-title"><span class="card-icon"><svg class="ic"><use href="#i-spark"/></svg></span>Agente de Enriquecimento</div><span class="status"><span class="dot"></span>Configurado</span></div>
+                      <div class="card-body">
+                        <div class="spec"><span class="tag">Fonte pública</span><span class="tag">Lote Until</span></div>
+                        <div class="run"><svg class="ic"><use href="#i-clock"/></svg><div class="run-meta"><b>Enriquecimento · em andamento</b><span>há 6 min</span></div><span class="run-val">64%</span></div>
+                        <div class="run"><svg class="ic"><use href="#i-check"/></svg><div class="run-meta"><b>Enriquecimento · concluído</b><span>ontem</span></div><span class="run-val">41 leads</span></div>
+                        <button class="btn btn-primary" style="justify-content:center">Enriquecer leads</button>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </main>
+            </div>
+
+            <div class="palette" data-palette>
+              <div class="pal-panel" role="dialog" aria-label="Paleta de comando">
+                <div class="pal-input"><svg class="ic"><use href="#i-search"/></svg><input placeholder="Buscar ou agir…" aria-label="Buscar" /><kbd>esc</kbd></div>
+                <ul class="pal-list">
+                  <li class="selected"><svg class="ic"><use href="#i-plus"/></svg>Nova oportunidade</li>
+                  <li><svg class="ic"><use href="#i-bot"/></svg>Disparar prospecção</li>
+                  <li><svg class="ic"><use href="#i-board"/></svg>Abrir funil</li>
+                  <li><svg class="ic"><use href="#i-checks"/></svg>Marcar todas como lidas</li>
+                  <li><svg class="ic"><use href="#i-settings"/></svg>Configurações do agente</li>
+                </ul>
+                <div class="pal-foot"><span>↑↓ navegar</span><span>↵ abrir</span><span>esc fechar</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 02 · Funil -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">02</span>
+        <h3>Funil · kanban</h3>
+        <span>colunas densas com hairlines; valor em mono e etapa por rótulo</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/funnel</span></div>
+        <div class="frame-body mid">
+          <div class="screen console">
+            <aside class="rail">
+              <div class="brand"><span class="mark">P</span></div>
+              <nav class="nav">
+                <p class="nav-label">Vendas</p>
+                <a class="nav-item" href="#"><svg class="ic"><use href="#i-bot"/></svg><span>Agentes</span></a>
+                <a class="nav-item active" href="#"><svg class="ic"><use href="#i-board"/></svg><span>Funil</span></a>
+                <a class="nav-item" href="#"><svg class="ic"><use href="#i-spark"/></svg><span>Leads</span></a>
+                <a class="nav-item" href="#"><svg class="ic"><use href="#i-users"/></svg><span>Contatos</span></a>
+                <p class="nav-label">Geral</p>
+                <a class="nav-item" href="#"><svg class="ic"><use href="#i-settings"/></svg><span>Configurações</span></a>
+              </nav>
+              <div class="side-foot"><span class="avatar">GA</span></div>
+            </aside>
+            <div class="content">
+              <header class="top">
+                <div class="crumb"><b>Prospect</b><span>/</span><span>Funil</span></div>
+                <button class="palette-trigger" data-palette-trigger><svg class="ic"><use href="#i-search"/></svg>Buscar ou agir…<kbd>⌘K</kbd></button>
+                <div class="top-actions"><button class="icon-btn" title="Notificações" style="position:relative"><svg class="ic"><use href="#i-bell"/></svg><span class="count-badge">3</span></button></div>
+              </header>
+              <main class="main">
+                <div class="inner">
+                  <div class="page-head">
+                    <div><h2>Funil de vendas</h2><p>Arraste oportunidades entre etapas. O quadro inteiro acompanha o gesto.</p></div>
+                    <div class="actions">
+                      <button class="btn btn-ghost"><svg class="ic"><use href="#i-refresh"/></svg>Atualizar</button>
+                      <button class="btn btn-primary"><svg class="ic"><use href="#i-plus"/></svg>Nova oportunidade</button>
+                    </div>
+                  </div>
+                  <div class="board">
+                    <section class="col"><div class="col-head">Novos <span class="col-count">4</span></div><div class="col-body">
+                      <article class="opp"><b>Ana Ribeiro</b><span>Vetta · Ferro</span><div class="val">R$ 18.000</div></article>
+                      <article class="opp"><b>Berna Luz</b><span>Costela · Arquitetura</span><div class="val">R$ 9.400</div></article>
+                      <article class="opp"><b>Prisma Lab</b><span>Software</span><div class="val">R$ 32.000</div></article>
+                      <article class="opp"><b>Tambo</b><span>Logística</span><div class="val">R$ 21.500</div></article>
+                    </div></section>
+                    <section class="col"><div class="col-head">Qualificação <span class="col-count">6</span></div><div class="col-body">
+                      <article class="opp"><b>Carlos Mota</b><span>Núbia · Serviços</span><div class="val">R$ 42.000</div></article>
+                      <article class="opp"><b>Dona Ibérica</b><span>Alimentação</span><div class="val">R$ 15.000</div></article>
+                      <article class="opp"><b>Eixo Norte</b><span>Indústria</span><div class="val">R$ 58.000</div></article>
+                      <article class="opp"><b>Faro</b><span>Consultoria</span><div class="val">R$ 27.000</div></article>
+                      <article class="opp"><b>Gruma</b><span>Construção</span><div class="val">R$ 73.000</div></article>
+                      <article class="opp"><b>Hélio</b><span>Varejo</span><div class="val">R$ 11.200</div></article>
+                    </div></section>
+                    <section class="col"><div class="col-head">Proposta <span class="col-count">3</span></div><div class="col-body">
+                      <article class="opp"><b>Studio Áureo</b><span>Design</span><div class="val">R$ 96.000</div></article>
+                      <article class="opp"><b>Kamira</b><span>Cosméticos</span><div class="val">R$ 54.000</div></article>
+                      <article class="opp"><b>Orla</b><span>Hotelaria</span><div class="val">R$ 128.000</div></article>
+                    </div></section>
+                    <section class="col"><div class="col-head">Negociação <span class="col-count">2</span></div><div class="col-body">
+                      <article class="opp"><b>Grupo Horizonte</b><span>Serviços</span><div class="val">R$ 210.000</div></article>
+                      <article class="opp"><b>Inês Melo</b><span>Saúde</span><div class="val">R$ 87.500</div></article>
+                    </div></section>
+                    <section class="col"><div class="col-head">Fechado <span class="col-count">5</span></div><div class="col-body">
+                      <article class="opp"><b>Lume</b><span>Cosméticos</span><div class="val">R$ 74.000</div></article>
+                      <article class="opp"><b>Mira</b><span>Tecnologia</span><div class="val">R$ 61.000</div></article>
+                      <article class="opp"><b>Naval</b><span>Pesca</span><div class="val">R$ 39.800</div></article>
+                      <article class="opp"><b>Onda</b><span>Esportes</span><div class="val">R$ 45.200</div></article>
+                      <article class="opp"><b>Pacto</b><span>Jurídico</span><div class="val">R$ 88.000</div></article>
+                    </div></section>
+                  </div>
+                </div>
+              </main>
+            </div>
+            <div class="palette" data-palette>
+              <div class="pal-panel" role="dialog" aria-label="Paleta de comando">
+                <div class="pal-input"><svg class="ic"><use href="#i-search"/></svg><input placeholder="Buscar ou agir…" aria-label="Buscar" /><kbd>esc</kbd></div>
+                <ul class="pal-list">
+                  <li class="selected"><svg class="ic"><use href="#i-plus"/></svg>Nova oportunidade</li>
+                  <li><svg class="ic"><use href="#i-board"/></svg>Mover para proposta</li>
+                  <li><svg class="ic"><use href="#i-users"/></svg>Ver contatos</li>
+                  <li><svg class="ic"><use href="#i-settings"/></svg>Configurações</li>
+                </ul>
+                <div class="pal-foot"><span>↑↓ navegar</span><span>↵ abrir</span><span>esc fechar</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 03 · Notificações -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">03</span>
+        <h3>Notificações</h3>
+        <span>linhas densas separadas por hairline; não lidas com ponto e anel primário</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/notificacoes</span></div>
+        <div class="frame-body short">
+          <div class="screen console">
+            <aside class="rail">
+              <div class="brand"><span class="mark">P</span></div>
+              <nav class="nav">
+                <p class="nav-label">Vendas</p>
+                <a class="nav-item" href="#"><svg class="ic"><use href="#i-bot"/></svg><span>Agentes</span></a>
+                <a class="nav-item" href="#"><svg class="ic"><use href="#i-board"/></svg><span>Funil</span></a>
+                <a class="nav-item" href="#"><svg class="ic"><use href="#i-spark"/></svg><span>Leads</span></a>
+                <a class="nav-item" href="#"><svg class="ic"><use href="#i-users"/></svg><span>Contatos</span></a>
+                <p class="nav-label">Geral</p>
+                <a class="nav-item" href="#"><svg class="ic"><use href="#i-settings"/></svg><span>Configurações</span></a>
+              </nav>
+              <div class="side-foot"><span class="avatar">GA</span></div>
+            </aside>
+            <div class="content">
+              <header class="top">
+                <div class="crumb"><b>Prospect</b><span>/</span><span>Notificações</span></div>
+                <button class="palette-trigger" data-palette-trigger><svg class="ic"><use href="#i-search"/></svg>Buscar ou agir…<kbd>⌘K</kbd></button>
+                <div class="top-actions"><button class="icon-btn" title="Notificações" style="position:relative"><svg class="ic"><use href="#i-bell"/></svg><span class="count-badge">3</span></button></div>
+              </header>
+              <main class="main">
+                <div class="inner">
+                  <div class="page-head">
+                    <div><h2>Notificações</h2></div>
+                    <div class="actions"><button class="btn btn-ghost"><svg class="ic"><use href="#i-checks"/></svg>Marcar todas como lidas</button></div>
+                  </div>
+                  <div>
+                    <p class="section-label">Não lidas</p>
+                    <div class="notif-list">
+                      <div class="notif"><span class="unread-dot"></span><div class="notif-main"><b>Novo lead qualificado</b><p>Ana Ribeiro · Vetta · score 82</p><span class="notif-time">hoje · 09:41</span></div></div>
+                      <div class="notif"><span class="unread-dot"></span><div class="notif-main"><b>Prospecção concluída</b><p>12 leads encontrados na última run</p><span class="notif-time">hoje · 08:15</span></div></div>
+                      <div class="notif"><span class="unread-dot"></span><div class="notif-main"><b>Oportunidade movida</b><p>Grupo Horizonte avançou para Negociação</p><span class="notif-time">ontem · 18:02</span></div></div>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="section-label">Lidas recentemente</p>
+                    <div class="notif-list">
+                      <div class="notif"><div class="notif-main"><b>Enriquecimento concluído</b><p>41 leads enriquecidos com e-mail e cargo</p><span class="notif-time">ontem · 16:40</span></div></div>
+                      <div class="notif"><div class="notif-main"><b>Configuração validada</b><p>Agente de prospecção pronto para rodar</p><span class="notif-time">12/12/2026 · 10:05</span></div></div>
+                    </div>
+                  </div>
+                </div>
+              </main>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- 04 · Login -->
+    <figure class="shot">
+      <div class="shot-head">
+        <span class="shot-num">04</span>
+        <h3>Login · visitante</h3>
+        <span>cartão escuro com foco em anel de 4px e contraste alto</span>
+      </div>
+      <div class="frame">
+        <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="frame-url"><svg class="ic" style="width:12px;height:12px"><use href="#i-lock"/></svg>prospect.local/login</span></div>
+        <div class="frame-body short">
+          <div class="guest">
+            <div class="login-card">
+              <span class="mark">P</span>
+              <h2>Entrar</h2>
+              <p>Acesse sua conta para gerenciar seus contatos e oportunidades.</p>
+              <div class="field"><label>E-mail</label><span class="input"><svg class="ic"><use href="#i-mail"/></svg><span>voce@empresa.com</span></span></div>
+              <div class="field"><label>Senha</label><span class="input"><svg class="ic"><use href="#i-lock"/></svg><span>••••••••</span></span></div>
+              <div class="check-row"><span class="checkbox"></span>Lembrar-me</div>
+              <button class="btn btn-primary full">Entrar</button>
+              <div class="login-links"><a href="#">Esqueceu a senha?</a><a href="#">Criar conta</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Mola mínima: parte do valor atual e é interrompível. */
+  function animate(get, set, to, opts) {
+    opts = opts || {};
+    var stiffness = opts.stiffness || 170, damping = opts.damping || 26, mass = opts.mass || 1;
+    var x = get(), v = opts.velocity || 0, raf = null, t = null;
+    function frame(now) {
+      if (t === null) t = now;
+      var dt = Math.min((now - t) / 1000, 0.064); t = now;
+      v += ((-stiffness * (x - to) - damping * v) / mass) * dt;
+      x += v * dt; set(x);
+      if (Math.abs(v) < 0.6 && Math.abs(x - to) < 0.6) { set(to); opts.onRest && opts.onRest(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    return { cancel: function () { cancelAnimationFrame(raf); }, velocity: function () { return v; } };
+  }
+  var controllers = new WeakMap();
+  function springTo(el, get, set, to, opts) {
+    opts = opts || {};
+    if (reduced) { set(to); return; }
+    var c = controllers.get(el) || { handle: null, v: 0 };
+    if (c.handle) { c.v = c.handle.velocity(); c.handle.cancel(); }
+    c.handle = animate(get, set, to, Object.assign({}, opts, { velocity: c.v, onRest: function () { c.v = 0; opts.onRest && opts.onRest(); } }));
+    controllers.set(el, c);
+  }
+
+  /* Trilho: expande ao passar o dedo, recolhe ao sair. */
+  document.querySelectorAll('[data-rail]').forEach(function (rail) {
+    var WIDE = 210, NARROW = 78;
+    function set(open) {
+      var from = rail.getBoundingClientRect().width, to = open ? WIDE : NARROW;
+      rail.style.width = from + 'px';
+      springTo(rail, function () { return parseFloat(rail.style.width) || from; }, function (w) { rail.style.width = w + 'px'; }, to, { stiffness: 180, damping: 26 });
+    }
+    rail.addEventListener('mouseenter', function () { set(true); });
+    rail.addEventListener('mouseleave', function () { set(false); });
+  });
+
+  /* Tooltips do trilho. */
+  var tip = document.createElement('div');
+  tip.className = 'tip'; document.body.appendChild(tip);
+  document.querySelectorAll('[data-tip]').forEach(function (el) {
+    el.addEventListener('mouseenter', function () {
+      var r = el.getBoundingClientRect();
+      tip.textContent = el.getAttribute('data-tip');
+      tip.style.left = (r.right + 10) + 'px';
+      tip.style.top = (r.top + r.height / 2 - 12) + 'px';
+      tip.classList.add('show');
+    });
+    el.addEventListener('mouseleave', function () { tip.classList.remove('show'); });
+  });
+
+  /* Paleta de comando. */
+  document.querySelectorAll('.frame').forEach(function (frame) {
+    var pal = frame.querySelector('[data-palette]');
+    if (!pal) return;
+    function set(open) {
+      pal.classList.toggle('open', open);
+      if (open) { var input = pal.querySelector('input'); input && setTimeout(function () { input.focus(); }, 30); }
+    }
+    frame.querySelectorAll('[data-palette-trigger]').forEach(function (b) { b.addEventListener('click', function () { set(true); }); });
+    pal.addEventListener('mousedown', function (e) { if (e.target === pal) set(false); });
+    pal.querySelectorAll('li').forEach(function (li) {
+      li.addEventListener('click', function () {
+        pal.querySelectorAll('li').forEach(function (x) { x.classList.remove('selected'); });
+        li.classList.add('selected');
+      });
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    var pal = document.querySelector('[data-palette].open');
+    if (e.key === 'Escape' && pal) { pal.classList.remove('open'); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      var target = document.querySelector('[data-palette]');
+      if (target) target.classList.toggle('open');
+    }
+  });
+})();
+</script>
+</body>
+</html>

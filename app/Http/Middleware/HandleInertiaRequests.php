@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Enums\Theme;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\AgentConfigService;
@@ -22,6 +23,9 @@ class HandleInertiaRequests extends Middleware
         $shared['auth'] = [
             'user' => $user ? (new UserResource($user))->resolve() : null,
         ];
+
+        // Interface theme preference shared with the UI (light/dark/system).
+        $shared['theme'] = $user instanceof User ? $user->theme : Theme::System->value;
 
         // CONF-02: base shared props — the read-only gate state the UI uses
         // to route the user to the configuration flow, and the badge count.

@@ -26,9 +26,7 @@ export default function ConfigAdjust({
         <AuthenticatedLayout>
             <div className="space-y-6">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">
-                        Ajustar configurações
-                    </h1>
+                    <h1 className="page-title">Ajustar configurações</h1>
                     <p className="text-sm text-muted-foreground">
                         Converse com o assistente para ajustar os dados do seu
                         agente — o que você pedir para mudar, muda; o resto fica

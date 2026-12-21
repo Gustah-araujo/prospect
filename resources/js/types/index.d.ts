@@ -1,3 +1,5 @@
+import type { Theme } from './theme';
+
 declare module '@inertiajs/core' {
     interface PageProps {
         auth: {
@@ -15,6 +17,8 @@ declare module '@inertiajs/core' {
         whatsapp: {
             phone_override_configured: boolean;
         };
+        /** Interface theme preference (light/dark/system). */
+        theme: Theme;
         status: string | null;
         flash?: {
             success?: string;

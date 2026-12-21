@@ -38,9 +38,7 @@ export default function AgentSettings({
             <div className="space-y-6">
                 <div className="flex items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">
-                            Configurações do agente
-                        </h1>
+                        <h1 className="page-title">Configurações do agente</h1>
                         <p className="text-sm text-muted-foreground">
                             Identidade que o agente usa para representar você
                             nas conversas com leads.

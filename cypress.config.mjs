@@ -14,5 +14,7 @@ export default defineConfig({
     },
     env: {
         MAILPIT_PORT: process.env.CYPRESS_MAILPIT_PORT || '8025',
+        MAILPIT_HOST:
+            process.env.CYPRESS_MAILPIT_HOST || 'localhost',
     },
 });

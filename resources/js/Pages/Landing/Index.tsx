@@ -52,11 +52,11 @@ export default function LandingIndex({ tiers, features }: Props) {
             {/* Hero */}
             <section
                 data-cy="landing-hero"
-                className="bg-sidebar text-sidebar-foreground"
+                className="bg-hero text-hero-foreground"
             >
                 <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-24 pt-36 lg:grid-cols-[1.1fr_0.9fr] lg:pb-32">
                     <div>
-                        <span className="inline-flex items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent px-3 py-1 text-xs font-medium text-sidebar-accent-foreground">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-hero-border bg-hero-accent px-3 py-1 text-xs font-medium text-hero-accent-foreground">
                             <Bot className="size-3.5" />
                             Agentes de IA no WhatsApp
                         </span>
@@ -87,7 +87,7 @@ export default function LandingIndex({ tiers, features }: Props) {
                                 asChild
                                 size="lg"
                                 variant="outline"
-                                className="border-sidebar-border bg-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                                className="border-hero-border bg-transparent text-hero-foreground hover:bg-hero-accent hover:text-hero-accent-foreground"
                             >
                                 <a href="#planos" data-cy="hero-cta-secondary">
                                     Ver planos
@@ -181,7 +181,7 @@ export default function LandingIndex({ tiers, features }: Props) {
             <FaqSection />
 
             {/* Final CTA */}
-            <section className="bg-sidebar text-sidebar-foreground">
+            <section className="bg-hero text-hero-foreground">
                 <div className="mx-auto max-w-3xl px-4 py-24 text-center">
                     <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
                         Comece a prospectar hoje.

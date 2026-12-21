@@ -102,9 +102,7 @@ export default function ContactsIndex({ contacts, search }: Props) {
         <AuthenticatedLayout>
             <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                    <h1 className="text-3xl font-bold tracking-tight">
-                        Contatos
-                    </h1>
+                    <h1 className="page-title">Contatos</h1>
                     {configPending ? (
                         <Tooltip>
                             {/* Span wrapper: a disabled button swallows

@@ -1,4 +1,8 @@
-const MAILPIT_API = `http://localhost:${Cypress.env('MAILPIT_PORT') || '8025'}/api/v1`;
+// Cypress 16 removed `Cypress.env()`; reading the env through the config
+// works on both 15 and 16. `MAILPIT_HOST` lets containerized runs point at
+// the compose service name (default: localhost).
+const CYPRESS_ENV = Cypress.config('env') ?? {};
+const MAILPIT_API = `http://${CYPRESS_ENV.MAILPIT_HOST || 'localhost'}:${CYPRESS_ENV.MAILPIT_PORT || '8025'}/api/v1`;
 
 Cypress.Commands.add(
     'register',

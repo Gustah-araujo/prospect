@@ -262,7 +262,7 @@ export default function FunnelBoard({
         <>
             <div
                 data-cy="funnel-board"
-                className="flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2"
+                className="scrollbar-none flex min-h-0 flex-1 gap-4 overflow-x-auto pb-2"
             >
                 {OPPORTUNITY_STAGES.map((stage) => (
                     <StageColumn

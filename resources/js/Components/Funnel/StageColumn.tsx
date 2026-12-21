@@ -38,15 +38,15 @@ export default function StageColumn({
         <div
             data-cy={`column-${stage}`}
             className={cn(
-                'flex min-w-60 flex-1 flex-col rounded-lg border bg-card',
+                'flex min-w-60 flex-1 flex-col rounded-2xl border bg-card shadow-elevation-1',
                 className,
             )}
         >
-            <div className="flex items-center justify-between border-b px-3 py-2">
-                <h2 className="text-sm font-medium text-muted-foreground">
+            <div className="flex items-center justify-between px-4 py-3">
+                <h2 className="text-sm font-semibold text-foreground">
                     {label}
                 </h2>
-                <span className="text-xs font-medium text-muted-foreground">
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                     {opportunities.length}
                 </span>
             </div>
@@ -54,7 +54,7 @@ export default function StageColumn({
             <div
                 ref={registerList}
                 data-stage={stage}
-                className="flex min-h-20 flex-1 flex-col gap-2 overflow-y-auto p-2"
+                className="flex min-h-20 flex-1 flex-col gap-2.5 overflow-y-auto p-3"
             >
                 {opportunities.map((opportunity) => (
                     <OpportunityCard
